@@ -1,0 +1,16 @@
+{
+  "name": "Zenexis Bloom — Stationery & Creative Studio",
+  "short_name": "Zenexis Bloom",
+  "description": "Offline-ready Sri Lankan bookshop, name sticker, A4 print, worksheet, CV & document creative studio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef4fb",
+  "theme_color": "#1f63b9",
+  "icons": [
+    {
+      "src": "/bookshop-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
