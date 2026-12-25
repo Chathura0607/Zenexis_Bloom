@@ -1,16 +1,24 @@
 # Zenexis Bloom — Stationery & Creative Studio
 
-A full-featured Sri Lankan bookshop & creative print studio built with Next.js 15, React 19, Tailwind CSS v4, jsPDF, and IndexedDB.
+A full-featured Sri Lankan bookshop & creative print studio built with Next.js 15, React 19, Tailwind CSS v4, jsPDF, IndexedDB, and **Neon Postgres** backend licensing.
 
-## Built-in Accounts
+## Device ID Activation & Admin System
 
-- **Free Trial Demo**: `T123` / `1234` (create & preview freely; unlock PDF/print/Past Papers with a license key)
-- **Full Pro Access**: `ZB100` / `zenexis2026` (all 20 modules, A4 PDF export, printing & Past Papers unlocked)
-- **Studio Owner (Admin)**: `ADMIN` / `admin123` (Full Access + Seller White-Label Brand & License Key Manager in **Settings**)
+- Customers open the studio and receive a persistent **Device ID** (`ZB-<32 hex>`).
+- They send the Device ID via WhatsApp and receive an **Ed25519 cryptographically signed** activation code bound to that exact device.
+- Paid customers, activations, revocations, device transfers, expiry dates, and audit logs are managed through the protected **`/admin`** dashboard.
+- Optional **Try Free Demo** mode can be toggled on/off from **`/admin` → App Settings**.
 
-## License Keys
+## Required Environment Variables (Vercel)
 
-Any trial user (`T123`) can unlock full access inside the app using a valid license key such as `ZB-PRO-2026` or any key generated from the **Admin → Settings → Seller White-Label & Customer License Manager**.
+- `DATABASE_URL` — Auto-provisioned by **Neon Postgres** (Vercel Marketplace)
+- `LICENSE_SIGNING_PRIVATE_KEY` — Base64 PKCS8 DER Ed25519 private key (server-only)
+- `LICENSE_SIGNING_PUBLIC_KEY` — Base64 SPKI DER Ed25519 public key
+- `ADMIN_USERNAME` — Admin login username (default: `admin`)
+- `ADMIN_PASSWORD` — Admin login password
+- `ADMIN_SESSION_SECRET` — Random 32+ char secret for signing HttpOnly session cookies
+
+Database tables (`licenses`, `activation_logs`, `app_settings`) are created automatically on first API request.
 
 ## Development
 
@@ -21,6 +29,6 @@ npm run dev
 
 ## Deploy to Vercel
 
-1. Push this repository to GitHub (or install Vercel CLI: `npm i -g vercel`).
-2. Run `vercel` (or import the GitHub repo at https://vercel.com/new).
-3. Framework Preset: **Next.js** (zero environment variables required).
+1. Connect **Neon Postgres** in Vercel Storage (auto-adds `DATABASE_URL`).
+2. Add the environment variables listed above in **Project Settings → Environment Variables**.
+3. Push to `main` to deploy automatically.

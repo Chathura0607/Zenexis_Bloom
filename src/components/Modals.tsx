@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { BrandConfig } from "@/lib/types";
-import { activateLicenseForUser } from "@/lib/accounts";
+import { BrandConfig, UserSession } from "@/lib/types";
+import { getSavedDeviceId } from "@/lib/device";
 import { StudioMarkIcon } from "./BrandMark";
-import { KeyRound, Lock, Mail, MessageCircle, Phone, Sparkles, X, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, KeyRound, Lock, Mail, MessageCircle, Phone, Sparkles, X, Loader2 } from "lucide-react";
 
 export function AboutModal({
   brand,
@@ -72,6 +72,7 @@ export function TrialWelcomeModal({
   onOpenActivate: () => void;
 }) {
   if (!open) return null;
+  const deviceId = getSavedDeviceId();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
       <div className="w-full max-w-lg rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-6 shadow-2xl relative">
@@ -98,7 +99,7 @@ export function TrialWelcomeModal({
           <div className="p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
             <p className="font-bold mb-1">🇬🇧 In English</p>
             <p className="text-[var(--muted)] leading-relaxed">
-              Create, customize, and preview stickers freely in this demo. Activate a license key or sign in with a Pro account for full PDF & A4 printing.
+              Create, customize, and preview stickers freely in this demo. Send your Device ID via WhatsApp to receive a signed activation code for full access.
             </p>
           </div>
         </div>
@@ -111,7 +112,9 @@ export function TrialWelcomeModal({
             </p>
           </div>
           <a
-            href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(`Hi, I would like to get ${brand.brandName} Full Access.`)}`}
+            href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(
+              `Hi, I would like to get ${brand.brandName} Full Access.\nDevice ID: ${deviceId}`
+            )}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
@@ -130,7 +133,7 @@ export function TrialWelcomeModal({
             }}
             className="px-4 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-semibold hover:bg-[var(--surface-input)]"
           >
-            Activate License Key
+            Activate with Code
           </button>
           <button
             type="button"
@@ -147,37 +150,63 @@ export function TrialWelcomeModal({
 
 export function FullAccessModal({
   brand,
-  username,
+  deviceId,
   open,
   reason,
   onClose,
   onActivated,
 }: {
   brand: BrandConfig;
-  username: string;
+  deviceId?: string;
   open: boolean;
   reason?: string;
   onClose: () => void;
-  onActivated: (key: string) => void;
+  onActivated: (session: UserSession) => void;
 }) {
-  const [keyInput, setKeyInput] = useState("");
+  const [codeInput, setCodeInput] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (!open) return null;
 
-  const handleActivate = (e: React.FormEvent) => {
+  const activeDeviceId = deviceId || getSavedDeviceId();
+
+  const handleCopy = async () => {
+    if (!activeDeviceId) return;
+    await navigator.clipboard.writeText(activeDeviceId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const handleActivate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (activateLicenseForUser(username, keyInput)) {
-      setError("");
+    if (!activeDeviceId || !codeInput.trim()) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/license/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: activeDeviceId, activationCode: codeInput }),
+      });
+      const data = (await res.json()) as { ok?: boolean; session?: UserSession; error?: string };
+      if (!res.ok || !data.ok || !data.session) {
+        setError(data.error || "Invalid license signature.");
+        return;
+      }
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
-        onActivated(keyInput.trim().toUpperCase());
+        setCodeInput("");
+        onActivated(data.session!);
         onClose();
       }, 650);
-    } else {
-      setError("Invalid license key. Check the key or contact support.");
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -200,14 +229,30 @@ export function FullAccessModal({
         </p>
         <h3 className="text-lg font-bold mt-1">{reason || "Full access required for this feature"}</h3>
         <p className="text-xs text-[var(--muted)] mt-1.5">
-          You can create, edit, and preview designs in the demo. Activate your license key to unlock A4 PDF export,
-          printing, and Past Papers right in the browser.
+          Send your Device ID via WhatsApp to get a signed activation code, then paste it below to unlock A4 PDF export,
+          printing, and Past Papers.
         </p>
 
-        <div className="my-4 p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
+        {activeDeviceId && (
+          <div className="mt-3 p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] flex items-center justify-between gap-2 text-left">
+            <span className="font-mono text-[11px] font-bold break-all">{activeDeviceId}</span>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--line-blue)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+        )}
+
+        <div className="my-3.5 p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
           <p className="text-2xl font-extrabold text-[var(--ink)]">රු. {brand.promoPrice.toLocaleString()}</p>
           <a
-            href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(`Hi, I want a license key for ${brand.brandName} (User: ${username})`)}`}
+            href={`https://wa.me/${brand.whatsapp}?text=${encodeURIComponent(
+              `Hi, I want an activation code for ${brand.brandName}.\nDevice ID: ${activeDeviceId}`
+            )}`}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
@@ -220,23 +265,24 @@ export function FullAccessModal({
         <form onSubmit={handleActivate} className="text-left space-y-2 border-t border-[var(--line-blue)] pt-4">
           <label className="text-xs font-semibold flex items-center gap-1.5">
             <KeyRound className="w-3.5 h-3.5 text-[var(--primary-blue)]" />
-            Already have a license key?
+            Paste your activation code
           </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              placeholder="e.g. ZB-PRO-2026"
-              className="flex-1 h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3 text-xs font-mono uppercase outline-none focus:border-[var(--primary-blue)]"
-            />
-            <button
-              type="submit"
-              className="px-4 h-9 rounded-xl bg-[var(--primary-blue)] hover:bg-[var(--primary-blue-hover)] text-white text-xs font-semibold"
-            >
-              Activate
-            </button>
-          </div>
+          <textarea
+            rows={3}
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            placeholder="Paste signed activation code..."
+            spellCheck={false}
+            className="w-full rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3 py-2 text-[11.5px] font-mono outline-none focus:border-[var(--primary-blue)] resize-y"
+          />
+          <button
+            type="submit"
+            disabled={submitting || !codeInput.trim()}
+            className="w-full h-9 rounded-xl bg-[var(--primary-blue)] hover:bg-[var(--primary-blue-hover)] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Activate
+          </button>
           {error && <p className="text-xs text-rose-600">{error}</p>}
           {success && (
             <p className="text-xs text-emerald-600 flex items-center gap-1">

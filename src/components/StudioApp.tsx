@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getBrandConfig } from "@/lib/accounts";
+import { getOrCreateDeviceId } from "@/lib/device";
 import { UI_COPY } from "@/lib/i18n";
 import { getSettings, idbDelete, idbGetAll, idbPut, saveSettings } from "@/lib/storage";
 import { FEATURED_TEMPLATES, createDesignFromTemplate } from "@/lib/templates";
@@ -31,8 +32,8 @@ import { CustomPrintStudioScreen } from "./screens/CustomPrintStudioScreen";
 import { CvBuilderScreen } from "./screens/CvBuilderScreen";
 import { DesignsLibraryScreen } from "./screens/DesignsLibraryScreen";
 import { DocumentsFormsScreen } from "./screens/DocumentsFormsScreen";
+import { ActivationScreen } from "./screens/ActivationScreen";
 import { HomeScreen } from "./screens/HomeScreen";
-import { LoginScreen } from "./screens/LoginScreen";
 import { NoticeTemplatesScreen } from "./screens/NoticeTemplatesScreen";
 import { PastPapersScreen } from "./screens/PastPapersScreen";
 import { PhotoLabelsScreen } from "./screens/PhotoLabelsScreen";
@@ -104,14 +105,71 @@ export function StudioApp() {
   // Modals
   const [trialWelcomeOpen, setTrialWelcomeOpen] = useState(false);
   const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [authChecking, setAuthChecking] = useState(true);
+  const [activationNotice, setActivationNotice] = useState("");
 
   // Apply theme & hydrate local IndexedDB data
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);
   }, [settings.theme]);
 
+  // Fetch public brand settings from backend & verify device license session
   useEffect(() => {
-    setBrand(getBrandConfig());
+    let cancelled = false;
+
+    const syncBrandAndVerify = async (initial = false) => {
+      try {
+        const brandRes = await fetch("/api/config/public");
+        if (brandRes.ok) {
+          const data = (await brandRes.json()) as { brand?: BrandConfig };
+          if (!cancelled && data.brand) setBrand(data.brand);
+        }
+      } catch {
+        // Fallback to cached default brand
+      }
+
+      try {
+        const deviceId = await getOrCreateDeviceId();
+        const verifyRes = await fetch("/api/license/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId }),
+        });
+        const vData = (await verifyRes.json()) as {
+          active?: boolean;
+          session?: UserSession;
+          reason?: string;
+          transient?: boolean;
+        };
+        if (cancelled) return;
+        if (vData.active && vData.session) {
+          setSession(vData.session);
+          setActivationNotice("");
+        } else if (!vData.transient) {
+          setSession(null);
+          if (vData.reason) setActivationNotice(vData.reason);
+        }
+      } catch {
+        // Keep current session on transient offline state
+      } finally {
+        if (!cancelled && initial) setAuthChecking(false);
+      }
+    };
+
+    syncBrandAndVerify(true);
+
+    const interval = window.setInterval(() => syncBrandAndVerify(false), 5 * 60 * 1000);
+    const onFocus = () => syncBrandAndVerify(false);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  useEffect(() => {
     setSettings(getSettings(session?.storageSuffix || "global"));
     Promise.all([
       idbGetAll<SavedDesign>("designs"),
@@ -207,16 +265,26 @@ export function StudioApp() {
     setCustomTemplates((prev) => [tpl, ...prev]);
   };
 
+  if (authChecking) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#0f1d32] text-slate-200 text-sm font-medium">
+        Verifying device license...
+      </div>
+    );
+  }
+
   if (!session) {
     return (
-      <LoginScreen
+      <ActivationScreen
         brand={brand}
         language={settings.language}
         theme={settings.theme}
+        initialError={activationNotice}
         onChangeLanguage={(lang) => updateSettings({ ...settings, language: lang })}
         onToggleTheme={() => updateSettings({ ...settings, theme: settings.theme === "light" ? "dark" : "light" })}
-        onLoginSuccess={(s) => {
+        onActivated={(s) => {
           setSession(s);
+          setActivationNotice("");
           setActiveNav("home");
           setHistory([]);
           if (s.role === "trial") setTrialWelcomeOpen(true);
@@ -393,7 +461,10 @@ export function StudioApp() {
             )}
             <button
               type="button"
-              onClick={() => setSession(null)}
+              onClick={async () => {
+                await fetch("/api/license/logout", { method: "POST" }).catch(() => undefined);
+                setSession(null);
+              }}
               className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-rose-600 font-semibold cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -817,14 +888,12 @@ export function StudioApp() {
 
       <FullAccessModal
         brand={brand}
-        username={session.username}
+        deviceId={session.deviceId}
         open={upgradeModal.open}
         reason={upgradeModal.reason}
         onClose={() => setUpgradeModal({ open: false })}
-        onActivated={(key) => {
-          setSession((prev) =>
-            prev ? { ...prev, role: "full", displayName: `${brand.brandName} Pro`, activatedKey: key } : prev
-          );
+        onActivated={(newSession) => {
+          setSession(newSession);
         }}
       />
 

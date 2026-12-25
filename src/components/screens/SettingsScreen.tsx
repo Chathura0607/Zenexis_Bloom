@@ -1,18 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  AccountRecord,
-  deleteCustomAccount,
-  generateLicenseKey,
-  getCustomAccounts,
-  saveBrandConfig,
-  saveCustomAccount,
-} from "@/lib/accounts";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { StorageSummary, getStorageSummary, idbClearAll } from "@/lib/storage";
 import { AppSettings, BrandConfig, DesignLanguage, TypingMode, UserSession } from "@/lib/types";
-import { KeyRound, Moon, Plus, Save, Shield, Sun, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Moon, Plus, ShieldCheck, Sun, Trash2 } from "lucide-react";
 
 interface SettingsScreenProps {
   session: UserSession;
@@ -26,28 +18,23 @@ interface SettingsScreenProps {
 export function SettingsScreen({
   session,
   settings,
-  brand,
   onChangeSettings,
-  onChangeBrand,
   onOpenActivateModal,
 }: SettingsScreenProps) {
   const [newSubject, setNewSubject] = useState("");
   const [storage, setStorage] = useState<StorageSummary | null>(null);
-  const [brandDraft, setBrandDraft] = useState<BrandConfig>(brand);
-  const [keyTag, setKeyTag] = useState("SHOP");
-  const [generatedKey, setGeneratedKey] = useState("");
-  const [customAccs, setCustomAccs] = useState<AccountRecord[]>([]);
-  const [newUsername, setNewUsername] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"full" | "trial">("full");
-  const [savedMsg, setSavedMsg] = useState("");
+  const [copiedDid, setCopiedDid] = useState(false);
 
   useEffect(() => {
     getStorageSummary().then(setStorage);
-    setCustomAccs(getCustomAccounts());
   }, []);
 
-  const showAdminTools = session.role === "admin";
+  const copyDeviceId = async () => {
+    if (!session.deviceId) return;
+    await navigator.clipboard.writeText(session.deviceId);
+    setCopiedDid(true);
+    setTimeout(() => setCopiedDid(false), 1500);
+  };
 
   return (
     <div className="space-y-5 max-w-4xl">
@@ -56,8 +43,7 @@ export function SettingsScreen({
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">PREFERENCES</p>
           <h1 className="text-xl font-extrabold mt-0.5">Settings</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Signed in as <strong>{session.username}</strong> ({session.role.toUpperCase()})
-            {session.activatedKey && ` · Key: ${session.activatedKey}`}
+            Signed in as <strong>{session.displayName}</strong> ({session.role.toUpperCase()})
           </p>
         </div>
 
@@ -67,8 +53,48 @@ export function SettingsScreen({
             onClick={onOpenActivateModal}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
           >
-            <KeyRound className="w-3.5 h-3.5" /> Activate License Key
+            <KeyRound className="w-3.5 h-3.5" /> Activate License Code
           </button>
+        )}
+      </div>
+
+      {/* License & Device Status */}
+      <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-3 text-xs">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <h2 className="text-sm font-bold">License & Device Status</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
+            <p className="text-[11px] text-[var(--muted)]">Plan</p>
+            <p className="text-sm font-extrabold uppercase mt-0.5">{session.plan || session.role}</p>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
+            <p className="text-[11px] text-[var(--muted)]">Expires</p>
+            <p className="text-sm font-extrabold mt-0.5">
+              {session.expiresAt ? new Date(session.expiresAt).toLocaleDateString() : "Lifetime"}
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
+            <p className="text-[11px] text-[var(--muted)]">License ID</p>
+            <p className="text-xs font-mono font-bold mt-1">{session.licenseId || "Trial Session"}</p>
+          </div>
+        </div>
+        {session.deviceId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
+            <div>
+              <p className="text-[11px] text-[var(--muted)]">Device ID</p>
+              <p className="font-mono text-xs font-bold break-all">{session.deviceId}</p>
+            </div>
+            <button
+              type="button"
+              onClick={copyDeviceId}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] font-semibold cursor-pointer"
+            >
+              {copiedDid ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedDid ? "Copied" : "Copy Device ID"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -222,167 +248,6 @@ export function SettingsScreen({
           <strong>Sinhala ({SINHALA_FONTS.length}):</strong> {SINHALA_FONTS.join(", ")}
         </p>
       </div>
-
-      {/* Seller / Admin White-Label & License Key Manager */}
-      {showAdminTools && (
-        <div className="rounded-2xl bg-[var(--surface)] border-2 border-[var(--brand)] p-5 space-y-4 text-xs">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[var(--brand)]" />
-            <h2 className="text-sm font-bold">Seller White-Label & Customer License Manager (Admin)</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              value={brandDraft.brandName}
-              onChange={(e) => setBrandDraft({ ...brandDraft, brandName: e.target.value })}
-              placeholder="Brand Name"
-              className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-            />
-            <input
-              type="text"
-              value={brandDraft.phone}
-              onChange={(e) => setBrandDraft({ ...brandDraft, phone: e.target.value })}
-              placeholder="Support Phone"
-              className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-            />
-            <input
-              type="text"
-              value={brandDraft.whatsapp}
-              onChange={(e) => setBrandDraft({ ...brandDraft, whatsapp: e.target.value })}
-              placeholder="WhatsApp (9477...)"
-              className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-            />
-            <input
-              type="number"
-              value={brandDraft.promoPrice}
-              onChange={(e) => setBrandDraft({ ...brandDraft, promoPrice: Number(e.target.value) || 0 })}
-              placeholder="Your Selling Price (Rs.)"
-              className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={brandDraft.enableTrialMode}
-                onChange={(e) => setBrandDraft({ ...brandDraft, enableTrialMode: e.target.checked })}
-              />
-              Enable Trial Lock for T123 Demo Account
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                saveBrandConfig(brandDraft);
-                onChangeBrand(brandDraft);
-                setSavedMsg("Brand settings updated!");
-                setTimeout(() => setSavedMsg(""), 2000);
-              }}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--brand)] text-white font-bold cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" /> Save Brand Config
-            </button>
-          </div>
-          {savedMsg && <p className="text-emerald-600 font-bold">{savedMsg}</p>}
-
-          {/* Generate Customer License Key */}
-          <div className="border-t border-[var(--line-blue)] pt-3 space-y-2">
-            <p className="font-bold">Generate Customer License Key (unlocks any T123 demo account)</p>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                maxLength={4}
-                value={keyTag}
-                onChange={(e) => setKeyTag(e.target.value.toUpperCase())}
-                placeholder="4-char tag"
-                className="w-28 h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3 font-mono uppercase"
-              />
-              <button
-                type="button"
-                onClick={() => setGeneratedKey(generateLicenseKey(keyTag))}
-                className="px-4 h-9 rounded-xl bg-[var(--primary-blue)] text-white font-bold cursor-pointer"
-              >
-                Generate Key
-              </button>
-              {generatedKey && (
-                <span className="h-9 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 flex items-center font-mono font-bold text-emerald-700 dark:text-emerald-300">
-                  {generatedKey}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Add Custom User Account */}
-          <div className="border-t border-[var(--line-blue)] pt-3 space-y-2">
-            <p className="font-bold">Create Customer Login Account (saved in this browser)</p>
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={newUsername}
-                onChange={(e) => setNewUsername(e.target.value)}
-                placeholder="Username"
-                className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-              />
-              <input
-                type="text"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Password"
-                className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-              />
-              <select
-                value={newRole}
-                onChange={(e) => setNewRole(e.target.value as "full" | "trial")}
-                className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
-              >
-                <option value="full">Full Access</option>
-                <option value="trial">Trial Demo</option>
-              </select>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!newUsername.trim() || !newPassword) return;
-                  saveCustomAccount({
-                    username: newUsername.trim(),
-                    password: newPassword,
-                    displayName: `${brandDraft.brandName} (${newUsername.trim()})`,
-                    role: newRole,
-                  });
-                  setCustomAccs(getCustomAccounts());
-                  setNewUsername("");
-                  setNewPassword("");
-                }}
-                className="inline-flex items-center gap-1 px-4 h-9 rounded-xl bg-[var(--brand)] text-white font-bold cursor-pointer"
-              >
-                <UserPlus className="w-3.5 h-3.5" /> Add Account
-              </button>
-            </div>
-            {customAccs.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {customAccs.map((a) => (
-                  <span
-                    key={a.username}
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]"
-                  >
-                    <strong>{a.username}</strong> ({a.role})
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteCustomAccount(a.username);
-                        setCustomAccs(getCustomAccounts());
-                      }}
-                      className="text-rose-500 font-bold"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
