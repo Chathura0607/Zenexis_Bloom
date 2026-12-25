@@ -45,6 +45,10 @@ export interface UserSession {
   displayName: string;
   role: "trial" | "full" | "admin";
   storageSuffix: string;
+  deviceId?: string;
+  plan?: "lifetime" | "yearly" | "monthly" | "trial";
+  expiresAt?: string | null;
+  licenseId?: string;
   activatedKey?: string;
 }
 
