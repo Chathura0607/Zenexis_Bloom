@@ -145,7 +145,7 @@ export function StickerCanvas({
                 transform: `translate(-50%, -50%) rotate(${dec.rotation}deg)`,
                 zIndex: dec.zIndex,
               }}
-              className={`absolute object-contain ${interactive ? "cursor-move" : "pointer-events-none"} ${
+              className={`absolute object-contain ${dec.src.endsWith(".jpg") && design.mode !== "cover" ? "mix-blend-multiply" : ""} ${interactive ? "cursor-move" : "pointer-events-none"} ${
                 isSel ? "ring-2 ring-[var(--primary-blue)] rounded-md" : ""
               }`}
             />

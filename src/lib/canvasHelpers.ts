@@ -1,125 +1,86 @@
 import { jsPDF } from "jspdf";
 
 export const PLATE_AND_CERT_FONTS = [
+  "Playfair Display",
+  "Lora",
   "Georgia",
   "Segoe Script",
+  "Montserrat",
   "Arial",
   "Noto Sans Sinhala",
+  "Abhaya Libre",
   "Times New Roman",
   "Verdana",
   "Courier New",
   "Impact",
 ];
 
-// Procedural Sri Lankan-inspired golden crest emblem drawn cleanly onto canvas
+// Cached real Sri Lankan National Emblem loaded from /emblem-lk.svg
+let _emblemImg: HTMLImageElement | null = null;
+let _emblemLoading = false;
+const _emblemListeners: Set<() => void> = new Set();
+
+export function getNationalEmblemImage(onLoad?: () => void): HTMLImageElement | null {
+  if (typeof window === "undefined") return null;
+  if (_emblemImg && _emblemImg.complete && _emblemImg.naturalWidth > 0) {
+    return _emblemImg;
+  }
+  if (onLoad) _emblemListeners.add(onLoad);
+  if (!_emblemLoading) {
+    _emblemLoading = true;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      _emblemImg = img;
+      _emblemLoading = false;
+      _emblemListeners.forEach((cb) => cb());
+      _emblemListeners.clear();
+    };
+    img.onerror = () => {
+      _emblemLoading = false;
+      _emblemListeners.clear();
+    };
+    img.src = "/emblem-lk.svg";
+  }
+  return null;
+}
+
 export function drawNationalEmblem(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  size: number
+  size: number,
+  onAsyncLoad?: () => void
 ): void {
+  const img = getNationalEmblemImage(onAsyncLoad);
+  if (!img) return;
+  const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+  let drawW = size;
+  let drawH = size;
+  if (aspect > 1) drawH = drawW / aspect;
+  else drawW = drawH * aspect;
   ctx.save();
-  ctx.translate(cx, cy);
-  const r = size * 0.44;
-
-  // Outer golden petal ring
-  ctx.fillStyle = "#0e4d92";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 1.02, 0, Math.PI * 2);
-  ctx.fill();
-
-  const petals = 16;
-  ctx.strokeStyle = "#f2c14e";
-  ctx.fillStyle = "#f2c14e";
-  ctx.lineWidth = Math.max(1, r * 0.05);
-  for (let i = 0; i < petals; i++) {
-    const a = (i / petals) * Math.PI * 2;
-    ctx.save();
-    ctx.rotate(a);
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.9, r * 0.13, r * 0.22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#8a5a12";
-    ctx.lineWidth = Math.max(0.5, r * 0.02);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // White/gold inner collar
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#e6b43c";
-  ctx.lineWidth = Math.max(1.2, r * 0.08);
-  ctx.stroke();
-
-  // Blue ring
-  ctx.fillStyle = "#1657a3";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Maroon shield centre
-  ctx.fillStyle = "#8e1c2c";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#f2c14e";
-  ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.stroke();
-
-  // Stylized golden lion emblem silhouette
-  ctx.fillStyle = "#f7cf5b";
-  ctx.beginPath();
-  ctx.arc(0, -r * 0.08, r * 0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.04, r * 0.1, r * 0.22, r * 0.12, -0.25, 0, Math.PI * 2);
-  ctx.fill();
-  // Sword
-  ctx.strokeStyle = "#f7cf5b";
-  ctx.lineWidth = Math.max(1.2, r * 0.055);
-  ctx.beginPath();
-  ctx.moveTo(r * 0.14, r * 0.04);
-  ctx.lineTo(r * 0.26, -r * 0.25);
-  ctx.stroke();
-
-  // Top Dharma wheel
-  ctx.save();
-  ctx.translate(0, -r * 1.18);
-  ctx.fillStyle = "#0e4d92";
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#f2c14e";
-  ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.stroke();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24);
-    ctx.stroke();
-  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
   ctx.restore();
+}
 
-  // Bottom decorative pedestal bar
-  ctx.fillStyle = "#1657a3";
-  ctx.beginPath();
-  ctx.roundRect(-r * 0.85, r * 0.82, r * 1.7, r * 0.28, r * 0.08);
-  ctx.fill();
-  ctx.strokeStyle = "#f2c14e";
-  ctx.lineWidth = Math.max(1, r * 0.05);
-  ctx.stroke();
-
-  ctx.fillStyle = "#f7cf5b";
-  ctx.beginPath();
-  ctx.arc(-r * 0.52, r * 0.96, r * 0.13, 0, Math.PI * 2);
-  ctx.arc(r * 0.52, r * 0.96, r * 0.13, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
+export function makeGoldGradient(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number
+): CanvasGradient {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, "#7c5212");
+  g.addColorStop(0.22, "#d8a440");
+  g.addColorStop(0.42, "#fae6a2");
+  g.addColorStop(0.58, "#b78122");
+  g.addColorStop(0.8, "#f3d57a");
+  g.addColorStop(1, "#7b5012");
+  return g;
 }
 
 export function drawRibbonBadge(
@@ -134,33 +95,53 @@ export function drawRibbonBadge(
   ctx.translate(cx, cy);
   const r = diameter * 0.42;
 
-  // Ribbon tails
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.52, r * 0.35);
-  ctx.lineTo(-r * 0.72, r * 1.48);
-  ctx.lineTo(-r * 0.28, r * 1.25);
-  ctx.lineTo(-r * 0.05, r * 1.52);
-  ctx.lineTo(0, r * 0.4);
-  ctx.closePath();
-  ctx.fill();
+  // Soft realistic cast shadow behind whole seal
+  ctx.save();
+  ctx.shadowColor = "rgba(15, 23, 42, 0.28)";
+  ctx.shadowBlur = Math.max(6, r * 0.3);
+  ctx.shadowOffsetY = Math.max(2, r * 0.12);
 
-  ctx.beginPath();
-  ctx.moveTo(r * 0.52, r * 0.35);
-  ctx.lineTo(r * 0.72, r * 1.48);
-  ctx.lineTo(r * 0.28, r * 1.25);
-  ctx.lineTo(r * 0.05, r * 1.52);
-  ctx.lineTo(0, r * 0.4);
-  ctx.closePath();
-  ctx.fill();
+  // Left & Right pleated satin ribbon tails
+  const tailGrad = ctx.createLinearGradient(-r, 0, r, r * 1.6);
+  tailGrad.addColorStop(0, color);
+  tailGrad.addColorStop(0.5, "#11182744");
+  tailGrad.addColorStop(1, color);
 
-  // Scalloped rosette outer edge
-  const points = 24;
-  ctx.fillStyle = "#d9a441";
+  const drawTail = (dir: -1 | 1) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(dir * r * 0.12, r * 0.3);
+    ctx.lineTo(dir * r * 0.54, r * 0.3);
+    ctx.lineTo(dir * r * 0.78, r * 1.54);
+    ctx.lineTo(dir * r * 0.42, r * 1.28);
+    ctx.lineTo(dir * r * 0.1, r * 1.56);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle metallic trim edge on ribbon tails
+    ctx.strokeStyle = "#f4d37c";
+    ctx.lineWidth = Math.max(0.8, r * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(dir * r * 0.47, r * 0.35);
+    ctx.lineTo(dir * r * 0.67, r * 1.44);
+    ctx.stroke();
+  };
+  drawTail(-1);
+  drawTail(1);
+  ctx.restore();
+
+  // Outer gold-foil scalloped rosette burst
+  const outerGold = makeGoldGradient(ctx, -r, -r, r, r);
+  const teeth = 36;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.22)";
+  ctx.shadowBlur = Math.max(4, r * 0.18);
+  ctx.shadowOffsetY = Math.max(1.5, r * 0.07);
+  ctx.fillStyle = outerGold;
   ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const a = (i / (points * 2)) * Math.PI * 2;
-    const rad = i % 2 === 0 ? r * 1.04 : r * 0.9;
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i / (teeth * 2)) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r * 1.07 : r * 0.93;
     const x = Math.cos(a) * rad;
     const y = Math.sin(a) * rad;
     if (i === 0) ctx.moveTo(x, y);
@@ -168,19 +149,39 @@ export function drawRibbonBadge(
   }
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
 
-  // Inner circle
+  // Inner embossed metallic collar
+  ctx.fillStyle = "#fff6d6";
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  const innerGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.08, 0, 0, r * 0.82);
+  innerGrad.addColorStop(0, color);
+  innerGrad.addColorStop(1, "#0f172a66");
+
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.79, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#fde68a";
-  ctx.lineWidth = Math.max(1, r * 0.07);
-  ctx.stroke();
+  ctx.fillStyle = innerGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.79, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Symbol / text
+  // Fine dotted gold ring inside seal
+  ctx.setLineDash([Math.max(1.5, r * 0.08), Math.max(1.5, r * 0.07)]);
+  ctx.strokeStyle = "#fde68a";
+  ctx.lineWidth = Math.max(1, r * 0.05);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.67, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Center symbol / text
   ctx.fillStyle = "#fef3c7";
-  ctx.font = `700 ${Math.max(10, r * 0.85)}px Georgia, "Noto Sans Sinhala", serif`;
+  ctx.font = `700 ${Math.max(10, r * 0.74)}px "Playfair Display", Georgia, "Noto Sans Sinhala", serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text || "★", 0, r * 0.04);
@@ -202,7 +203,7 @@ export function drawFittedTextLine(
   if (!text) return { width: 0, height: fontSizePx };
   ctx.save();
   const weight = bold ? "700" : "400";
-  const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`;
+  const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, sans-serif`;
   let actualSize = fontSizePx;
   ctx.font = `${weight} ${actualSize}px ${fontStack}`;
   let measured = ctx.measureText(text).width;

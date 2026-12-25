@@ -7,6 +7,7 @@ import {
   downloadCanvasPng,
   drawFittedTextLine,
   drawNationalEmblem,
+  getNationalEmblemImage,
   printCanvasOnA4,
 } from "@/lib/canvasHelpers";
 import {
@@ -57,6 +58,7 @@ function renderPlateToCanvas(
     lines: CanvasTextLine[];
     selectedLineId?: string | null;
   },
+  onAsyncLoad?: () => void,
   scale = 4
 ) {
   const w = Math.max(200, Math.round(state.widthMm * scale));
@@ -109,7 +111,7 @@ function renderPlateToCanvas(
     else drawW = drawH * aspect;
     ctx.drawImage(state.logoImg, lx - drawW / 2, ly - drawH / 2, drawW, drawH);
   } else if (state.showEmblem) {
-    drawNationalEmblem(ctx, lx, ly, logoPx);
+    drawNationalEmblem(ctx, lx, ly, logoPx, onAsyncLoad);
   }
 
   // Text lines
@@ -157,6 +159,11 @@ export function NumberPlatesScreen({ language, isTrial, onRequestUpgrade }: Numb
   const [drafts, setDrafts] = useState<NumberPlateDraft[]>([]);
   const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
+  const [emblemTick, setEmblemTick] = useState(0);
+
+  useEffect(() => {
+    getNationalEmblemImage(() => setEmblemTick((t) => t + 1));
+  }, []);
 
   useEffect(() => {
     idbGetAll<NumberPlateDraft>("numberPlates").then((all) =>
@@ -196,7 +203,8 @@ export function NumberPlatesScreen({ language, isTrial, onRequestUpgrade }: Numb
         selectedLineId: includeSelection ? selectedLineId : null,
       });
     },
-    [vehicleType, presetId, widthMm, heightMm, bgColor, frameColor, accentColor, borderThickness, showEmblem, logoImg, logoSize, logoX, logoY, lines, selectedLineId]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [vehicleType, presetId, widthMm, heightMm, bgColor, frameColor, accentColor, borderThickness, showEmblem, logoImg, logoSize, logoX, logoY, lines, selectedLineId, emblemTick]
   );
 
   useEffect(() => {
@@ -444,15 +452,21 @@ export function NumberPlatesScreen({ language, isTrial, onRequestUpgrade }: Numb
                       color: p.textColor,
                       border: `2.5px solid ${p.frameColor}`,
                       boxShadow: p.doubleBorder ? `inset 0 0 0 2px ${p.bgColor}, inset 0 0 0 3px ${p.accentColor}` : undefined,
-                      fontSize: vehicleType === "car" ? "9px" : "10px",
+                      fontSize: vehicleType === "car" ? "8px" : "10px",
                       lineHeight: 1.05,
                     }}
                   >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/emblem-lk.svg" alt="" className={vehicleType === "car" ? "w-3.5 h-4 shrink-0 object-contain" : "w-3.5 h-4 shrink-0 object-contain hidden"} />
                     {vehicleType === "car" ? (
                       <span className="truncate">WP ABC - 1234</span>
                     ) : (
                       <div className="flex flex-col items-center">
-                        <span className="text-[7px] opacity-90">WP ABC</span>
+                        <span className="text-[7px] opacity-90 flex items-center gap-0.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/emblem-lk.svg" alt="" className="w-2.5 h-3 inline-block object-contain" />
+                          WP ABC
+                        </span>
                         <span className="text-[11px]">1234</span>
                       </div>
                     )}

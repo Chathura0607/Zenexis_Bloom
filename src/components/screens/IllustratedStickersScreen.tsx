@@ -1,119 +1,362 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { BUILT_IN_ASSETS } from "@/lib/assets";
-import { ALL_TEMPLATES } from "@/lib/templates";
 import { AppLanguage, StickerTemplate } from "@/lib/types";
-import { Heart, Sparkles } from "lucide-react";
+import { Heart } from "lucide-react";
 
 interface IllustratedStickersScreenProps {
   language: AppLanguage;
   onSelectTemplate: (tpl: StickerTemplate, presetMode: "full" | "subject-only" | "name-only") => void;
 }
 
-const THEMED_CARDS = [
-  { name: "Science · Little Scholars", subject: "Science", bg: "#eff6ff", border: "#2563eb", accent: "#1d4ed8", assetId: "coral-axolotl" },
-  { name: "Mathematics · Book Club", subject: "Mathematics", bg: "#fefce8", border: "#ca8a04", accent: "#a16207", assetId: "woodland-hedgehog" },
-  { name: "Sinhala · Orchid Fairy", subject: "Sinhala", bg: "#fdf4ff", border: "#c026d3", accent: "#86198f", assetId: "labubu-elf" },
-  { name: "English · Daisy Days", subject: "English", bg: "#fff1f2", border: "#e11d48", accent: "#9f1239", assetId: "rose-garden" },
-  { name: "Geography · Blue Quest", subject: "Geography", bg: "#f0f9ff", border: "#0284c7", accent: "#075985", assetId: "map-van" },
-  { name: "ICT · Golden Lab", subject: "ICT", bg: "#fffbeb", border: "#d97706", accent: "#92400e", assetId: "cement-mixer" },
-  { name: "Music · Petal Fairy", subject: "Music", bg: "#fdf2f8", border: "#db2777", accent: "#9d174d", assetId: "princess-kitty" },
-  { name: "Buddhism · Mint Pixie", subject: "Buddhism", bg: "#ecfdf5", border: "#059669", accent: "#065f46", assetId: "moon-cat" },
-  { name: "History · School Explorer", subject: "History", bg: "#fff7ed", border: "#ea580c", accent: "#9a3412", assetId: "tiger-trail" },
-  { name: "Civic Education · Lavender Reader", subject: "Civic Education", bg: "#f5f3ff", border: "#7c3aed", accent: "#5b21b6", assetId: "maple-mage" },
+interface DesignerStickerCard {
+  id: string;
+  name: string;
+  subjectEn: string;
+  subjectSi: string;
+  border: string;
+  accent: string;
+  pillBg: string;
+  imgSrc: string;
+  assetId: string;
+  sizeLabel: string;
+}
+
+const DESIGNER_STICKERS: DesignerStickerCard[] = [
+  {
+    id: "st-rainbow-unicorn",
+    name: "Rainbow Unicorn",
+    subjectEn: "Art & crafts",
+    subjectSi: "චිත්‍ර සහ අත්කම්",
+    border: "#ec4899",
+    accent: "#be185d",
+    pillBg: "#fdf2f8",
+    imgSrc: "/art/rainbow-unicorn.jpg",
+    assetId: "rainbow-unicorn",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-lotus-temple",
+    name: "Lotus Temple",
+    subjectEn: "Buddhism",
+    subjectSi: "බුද්ධ ධර්මය",
+    border: "#2563eb",
+    accent: "#1d4ed8",
+    pillBg: "#eff6ff",
+    imgSrc: "/art/lotus-temple.jpg",
+    assetId: "lotus-temple",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-teddy-daisies",
+    name: "Daisy Bear",
+    subjectEn: "Health",
+    subjectSi: "සෞඛ්‍යය",
+    border: "#eab308",
+    accent: "#b45309",
+    pillBg: "#fefce8",
+    imgSrc: "/art/teddy-daisies.jpg",
+    assetId: "teddy-daisies",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-rose-princess",
+    name: "Rose Bow",
+    subjectEn: "Sinhala",
+    subjectSi: "සිංහල",
+    border: "#ec4899",
+    accent: "#be185d",
+    pillBg: "#fdf2f8",
+    imgSrc: "/art/rose-princess.jpg",
+    assetId: "rose-princess",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-gingham-bunny",
+    name: "Gingham Bunny",
+    subjectEn: "Music",
+    subjectSi: "සංගීතය",
+    border: "#f472b6",
+    accent: "#be185d",
+    pillBg: "#fff1f2",
+    imgSrc: "/art/gingham-bunny.jpg",
+    assetId: "gingham-bunny",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-book-buddy",
+    name: "Book Buddy",
+    subjectEn: "Mathematics",
+    subjectSi: "ගණිතය",
+    border: "#3b82f6",
+    accent: "#1d4ed8",
+    pillBg: "#eff6ff",
+    imgSrc: "/art/book-buddy.jpg",
+    assetId: "book-buddy",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-school-bus",
+    name: "School Bus",
+    subjectEn: "History",
+    subjectSi: "ඉතිහාසය",
+    border: "#f59e0b",
+    accent: "#b45309",
+    pillBg: "#fffbeb",
+    imgSrc: "/art/school-bus.jpg",
+    assetId: "school-bus",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-space-astronaut",
+    name: "Space Explorer",
+    subjectEn: "Science",
+    subjectSi: "විද්‍යාව",
+    border: "#4f46e5",
+    accent: "#4338ca",
+    pillBg: "#eef2ff",
+    imgSrc: "/art/space-astronaut.jpg",
+    assetId: "space-astronaut",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-football-hero",
+    name: "Football Hero",
+    subjectEn: "Sports",
+    subjectSi: "ක්‍රීඩා",
+    border: "#0284c7",
+    accent: "#0369a1",
+    pillBg: "#f0f9ff",
+    imgSrc: "/art/football-hero.jpg",
+    assetId: "football-hero",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-moon-cat",
+    name: "Moon Kitten",
+    subjectEn: "English",
+    subjectSi: "ඉංග්‍රීසි",
+    border: "#7c3aed",
+    accent: "#6d28d9",
+    pillBg: "#f5f3ff",
+    imgSrc: "/art/moon-cat.png",
+    assetId: "moon-cat",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-labubu-elf",
+    name: "Woodland Elf",
+    subjectEn: "Civic Education",
+    subjectSi: "පුරවැසි අධ්‍යාපනය",
+    border: "#0d9488",
+    accent: "#0f766e",
+    pillBg: "#f0fdfa",
+    imgSrc: "/art/labubu-elf.png",
+    assetId: "labubu-elf",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-stitch-cute",
+    name: "Blue Buddy",
+    subjectEn: "ICT",
+    subjectSi: "තොරතුරු තාක්ෂණය",
+    border: "#2563eb",
+    accent: "#1e40af",
+    pillBg: "#eff6ff",
+    imgSrc: "/art/stitch-cute.png",
+    assetId: "stitch-cute",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-coral-axolotl",
+    name: "Coral Axolotl",
+    subjectEn: "Geography",
+    subjectSi: "භූගෝල විද්‍යාව",
+    border: "#f43f5e",
+    accent: "#be123c",
+    pillBg: "#fff1f2",
+    imgSrc: "/art/coral-axolotl.png",
+    assetId: "coral-axolotl",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-woodland-hedgehog",
+    name: "Little Hedgehog",
+    subjectEn: "Agriculture",
+    subjectSi: "කෘෂිකර්මය",
+    border: "#16a34a",
+    accent: "#15803d",
+    pillBg: "#f0fdf4",
+    imgSrc: "/art/woodland-hedgehog.png",
+    assetId: "woodland-hedgehog",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-princess-kitty",
+    name: "Princess Kitty",
+    subjectEn: "Dance",
+    subjectSi: "නැටුම්",
+    border: "#db2777",
+    accent: "#9d174d",
+    pillBg: "#fdf2f8",
+    imgSrc: "/art/princess-kitty.png",
+    assetId: "princess-kitty",
+    sizeLabel: "90 × 60 mm",
+  },
+  {
+    id: "st-tiger-trail",
+    name: "Tiger Trail",
+    subjectEn: "Environment",
+    subjectSi: "පරිසරය",
+    border: "#ea580c",
+    accent: "#c2410c",
+    pillBg: "#fff7ed",
+    imgSrc: "/art/tiger-trail.png",
+    assetId: "tiger-trail",
+    sizeLabel: "90 × 60 mm",
+  },
 ];
+
+function cardToTemplate(card: DesignerStickerCard): StickerTemplate {
+  const asset = BUILT_IN_ASSETS.find((a) => a.id === card.assetId);
+  return {
+    id: card.id,
+    name: card.name,
+    category: "Premium Reference Designs",
+    widthMm: 90,
+    heightMm: 60,
+    bgFillStyle: "solid",
+    bgColor: "#ffffff",
+    bgColor2: card.pillBg,
+    borderColor: card.border,
+    borderThicknessMm: 1.4,
+    borderStyle: "solid",
+    borderRadiusPx: 16,
+    accentColor: card.accent,
+    textColor: "#1e293b",
+    pattern: "none",
+    assetIds: asset ? [asset.id] : [],
+  };
+}
 
 export function IllustratedStickersScreen({ language, onSelectTemplate }: IllustratedStickersScreenProps) {
   const isSi = language === "si";
-  const [section, setSection] = useState<"all" | "full" | "subject" | "name" | "themed">("all");
+  const [section, setSection] = useState<"all" | "full" | "subject" | "name">("all");
   const [favs, setFavs] = useState<string[]>([]);
-
-  const stickerTemplates = useMemo(
-    () => ALL_TEMPLATES.filter((t) => t.category !== "Notebook covers" && t.assetIds.length > 0),
-    []
-  );
-
-  const fullDetails = useMemo(() => stickerTemplates.slice(0, 16), [stickerTemplates]);
-  const subjectOnly = useMemo(() => stickerTemplates.slice(0, 12), [stickerTemplates]);
-  const nameOnly = useMemo(() => stickerTemplates.slice(0, 8), [stickerTemplates]);
-
-  const getAssetSrc = (id?: string) => (id ? BUILT_IN_ASSETS.find((a) => a.id === id)?.src : "");
 
   const toggleFav = (id: string) =>
     setFavs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-  const renderCard = (tpl: StickerTemplate, mode: "full" | "subject-only" | "name-only") => {
-    const imgSrc = getAssetSrc(tpl.assetIds[0]);
-    const isFav = favs.includes(`${mode}-${tpl.id}`);
+  const renderCard = (card: DesignerStickerCard, mode: "full" | "subject-only" | "name-only") => {
+    const key = `${mode}-${card.id}`;
+    const isFav = favs.includes(key);
+
     return (
       <div
-        key={`${mode}-${tpl.id}`}
-        className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] overflow-hidden hover:border-[var(--primary-blue)] transition-all"
+        key={key}
+        className="group rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] overflow-hidden hover:border-[var(--primary-blue)] hover:shadow-xl transition-all"
       >
         <button
           type="button"
-          onClick={() => onSelectTemplate(tpl, mode)}
+          onClick={() => onSelectTemplate(cardToTemplate(card), mode)}
           className="w-full p-3 cursor-pointer text-left"
         >
+          {/* Die-Cut Clean White Commercial Sticker Card */}
           <div
-            className="w-full rounded-xl p-2.5 flex items-center gap-2.5"
+            className="w-full rounded-[14px] bg-white p-2 flex items-center gap-2 shadow-sm overflow-hidden relative"
             style={{
-              aspectRatio: "90 / 56",
-              background:
-                tpl.bgFillStyle === "gradient"
-                  ? `linear-gradient(125deg, ${tpl.bgColor}, ${tpl.bgColor2})`
-                  : tpl.bgColor,
-              border: `2.5px solid ${tpl.borderColor}`,
+              aspectRatio: "90 / 60",
+              border: `2.8px solid ${card.border}`,
+              boxShadow: `0 0 0 1px rgba(255,255,255,0.9), inset 0 0 0 1.5px ${card.pillBg}`,
             }}
           >
-            <div className="w-[46%] h-full rounded-lg overflow-hidden bg-white/60 flex items-center justify-center shrink-0">
-              {imgSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imgSrc} alt={tpl.name} className="w-full h-full object-contain" />
-              ) : (
-                <Sparkles className="w-6 h-6 opacity-40" style={{ color: tpl.accentColor }} />
-              )}
+            {/* Subtle corner tint behind illustration */}
+            <div
+              className="pointer-events-none absolute -left-6 -bottom-6 w-28 h-28 rounded-full opacity-55"
+              style={{ background: card.pillBg }}
+            />
+
+            {/* Crisp Full-Height Character Illustration */}
+            <div className="relative z-10 w-[47%] h-full flex items-center justify-center shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={card.imgSrc}
+                alt={card.name}
+                className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+              />
             </div>
-            <div className="flex-1 min-w-0 text-center space-y-0.5">
+
+            {/* Clean Typography Column */}
+            <div className="relative z-10 flex-1 min-w-0 flex flex-col items-center justify-center text-center px-1">
               {mode === "full" && (
                 <>
-                  <p className="text-[11px] font-extrabold text-slate-800 truncate">
+                  <p
+                    className="text-[12.5px] font-extrabold leading-tight truncate w-full"
+                    style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                  >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
-                  <p className="text-[9.5px] font-semibold text-slate-600">Grade 4</p>
-                  <p className="text-[8.5px] text-slate-500 truncate">Zenexis Primary School</p>
-                  <p className="text-[10px] font-extrabold pt-0.5 truncate" style={{ color: tpl.accentColor }}>
-                    Art &amp; crafts
+                  <p className="text-[10px] font-bold text-slate-600 mt-0.5">
+                    {isSi ? "4 ශ්‍රේණිය" : "Grade 4"}
                   </p>
+                  <p className="text-[8.5px] font-medium text-slate-500 truncate w-full mt-0.5">
+                    {isSi ? "විලෝ ප්‍රාථමික විද්‍යාලය" : "Zenexis Primary School"}
+                  </p>
+                  <span
+                    className="mt-1.5 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold truncate max-w-full"
+                    style={{
+                      background: card.pillBg,
+                      color: card.accent,
+                      border: `1px solid ${card.border}55`,
+                    }}
+                  >
+                    {isSi ? card.subjectSi : card.subjectEn}
+                  </span>
                 </>
               )}
+
               {mode === "subject-only" && (
-                <p className="text-sm font-extrabold truncate" style={{ color: tpl.accentColor }}>
-                  Mathematics
-                </p>
+                <span
+                  className="px-3 py-1.5 rounded-xl text-sm font-extrabold leading-tight text-center"
+                  style={{
+                    background: card.pillBg,
+                    color: card.accent,
+                    fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                  }}
+                >
+                  {isSi ? card.subjectSi : card.subjectEn}
+                </span>
               )}
+
               {mode === "name-only" && (
                 <>
-                  <p className="text-xs font-extrabold text-slate-800 truncate">
+                  <p
+                    className="text-[13.5px] font-extrabold leading-tight w-full"
+                    style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                  >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
-                  <p className="text-[10px] text-slate-600">Grade 4 - A</p>
+                  <span
+                    className="mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                    style={{ background: card.pillBg, color: card.accent }}
+                  >
+                    {isSi ? "4 ශ්‍රේණිය - A" : "Grade 4 - A"}
+                  </span>
                 </>
               )}
             </div>
           </div>
         </button>
+
         <div className="px-3.5 pb-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-bold truncate">{tpl.name}</p>
-            <p className="text-[10.5px] font-mono text-[var(--muted)]">
-              {tpl.widthMm} × {tpl.heightMm} mm
-            </p>
+            <p className="text-xs font-extrabold truncate">{card.name}</p>
+            <p className="text-[10.5px] font-mono text-[var(--muted)]">{card.sizeLabel}</p>
           </div>
           <button
             type="button"
-            onClick={() => toggleFav(`${mode}-${tpl.id}`)}
+            onClick={() => toggleFav(key)}
             className="p-1.5 rounded-lg hover:bg-[var(--surface-input)] cursor-pointer"
           >
             <Heart className={`w-4 h-4 ${isFav ? "fill-rose-500 text-rose-500" : "text-[var(--muted)]"}`} />
@@ -128,15 +371,15 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
-            {isSi ? "චිත්‍ර එකතුව" : "ILLUSTRATED COLLECTION"}
+            {isSi ? "ස්ටුඩියෝ චිත්‍ර එකතුව" : "STUDIO EDITION COLLECTION"}
           </p>
           <h1 className="text-xl font-extrabold mt-0.5">
             {isSi ? "චිත්‍ර සහිත නාම ස්ටිකර්" : "Illustrated name stickers"}
           </h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
             {isSi
-              ? "සම්පූර්ණ විස්තර, විෂය පමණක්, නම පමණක් හෝ තේමා කාඩ්පත් තෝරන්න."
-              : "Pick a Full Details, Subject Only, Name Only, or themed subject card sticker."}
+              ? "මුද්‍රණයට සුදුසු උසස් තත්ත්වයේ චිත්‍ර සමග සම්පූර්ණ විස්තර, විෂය පමණක් හෝ නම පමණක් ස්ටිකර්."
+              : "Print-ready graphic-designer sticker cards with crisp high-resolution character artwork."}
           </p>
         </div>
 
@@ -146,13 +389,12 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
             { id: "full", label: isSi ? "සම්පූර්ණ විස්තර" : "Full Details" },
             { id: "subject", label: isSi ? "විෂය පමණක්" : "Subject Only" },
             { id: "name", label: isSi ? "නම පමණක්" : "Name Only" },
-            { id: "themed", label: isSi ? "තේමා කාඩ්පත්" : "Themed Cards" },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setSection(tab.id as typeof section)}
-              className={`px-3 py-1.5 rounded-full font-semibold cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full font-semibold cursor-pointer ${
                 section === tab.id
                   ? "bg-[var(--primary-blue)] text-white"
                   : "bg-[var(--surface-input)] border border-[var(--line-blue)] text-[var(--muted)] hover:text-[var(--ink)]"
@@ -166,96 +408,33 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
 
       {(section === "all" || section === "full") && (
         <section className="space-y-3">
-          <h2 className="text-sm font-extrabold">{isSi ? "සම්පූර්ණ විස්තර" : "Full Details"} ({fullDetails.length})</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {fullDetails.map((t) => renderCard(t, "full"))}
+          <h2 className="text-sm font-extrabold">
+            {isSi ? "සම්පූර්ණ විස්තර" : "Full Details"} ({DESIGNER_STICKERS.length})
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {DESIGNER_STICKERS.map((c) => renderCard(c, "full"))}
           </div>
         </section>
       )}
 
       {(section === "all" || section === "subject") && (
         <section className="space-y-3">
-          <h2 className="text-sm font-extrabold">{isSi ? "විෂය පමණක්" : "Subject Only"} ({subjectOnly.length})</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {subjectOnly.map((t) => renderCard(t, "subject-only"))}
+          <h2 className="text-sm font-extrabold">
+            {isSi ? "විෂය පමණක්" : "Subject Only"} ({DESIGNER_STICKERS.slice(0, 12).length})
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {DESIGNER_STICKERS.slice(0, 12).map((c) => renderCard(c, "subject-only"))}
           </div>
         </section>
       )}
 
       {(section === "all" || section === "name") && (
         <section className="space-y-3">
-          <h2 className="text-sm font-extrabold">{isSi ? "නම පමණක්" : "Name Only"} ({nameOnly.length})</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {nameOnly.map((t) => renderCard(t, "name-only"))}
-          </div>
-        </section>
-      )}
-
-      {(section === "all" || section === "themed") && (
-        <section className="space-y-3">
           <h2 className="text-sm font-extrabold">
-            {isSi ? "විෂය තේමා කාඩ්පත්" : "Themed Subject Cards"} ({THEMED_CARDS.length})
+            {isSi ? "නම පමණක්" : "Name Only"} ({DESIGNER_STICKERS.slice(0, 8).length})
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-            {THEMED_CARDS.map((card) => {
-              const imgSrc = getAssetSrc(card.assetId);
-              const tpl: StickerTemplate = {
-                id: `themed-${card.subject.toLowerCase().replace(/\s+/g, "-")}`,
-                name: card.name,
-                category: "Name stickers",
-                widthMm: 90,
-                heightMm: 56,
-                bgFillStyle: "solid",
-                bgColor: card.bg,
-                bgColor2: card.bg,
-                borderColor: card.border,
-                borderThicknessMm: 1.2,
-                borderStyle: "solid",
-                borderRadiusPx: 14,
-                accentColor: card.accent,
-                textColor: "#1e293b",
-                assetIds: [card.assetId],
-              };
-              return (
-                <div
-                  key={card.name}
-                  className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-3 flex flex-col gap-2.5"
-                >
-                  <div
-                    className="rounded-xl p-2.5 flex items-center gap-2"
-                    style={{ background: card.bg, border: `2px solid ${card.border}` }}
-                  >
-                    {imgSrc && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imgSrc} alt={card.name} className="w-12 h-12 object-contain rounded" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-extrabold truncate" style={{ color: card.accent }}>
-                        {card.subject}
-                      </p>
-                      <p className="text-[10px] text-slate-600 truncate">90 × 56 mm</p>
-                    </div>
-                  </div>
-                  <p className="text-xs font-bold truncate">{card.name}</p>
-                  <div className="flex flex-col gap-1.5 mt-auto">
-                    <button
-                      type="button"
-                      onClick={() => onSelectTemplate(tpl, "full")}
-                      className="w-full py-1.5 rounded-lg bg-[var(--primary-blue)] text-white text-[11px] font-bold cursor-pointer"
-                    >
-                      {isSi ? "ශිෂ්‍ය විස්තර සමග" : "With student details"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectTemplate(tpl, "subject-only")}
-                      className="w-full py-1.5 rounded-lg border border-[var(--line-blue)] bg-[var(--surface-input)] text-[11px] font-semibold cursor-pointer"
-                    >
-                      {isSi ? "විෂය පමණක්" : "Subject only"}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {DESIGNER_STICKERS.slice(0, 8).map((c) => renderCard(c, "name-only"))}
           </div>
         </section>
       )}

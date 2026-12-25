@@ -1,4 +1,4 @@
-import { drawFittedTextLine, drawNationalEmblem, drawRibbonBadge } from "./canvasHelpers";
+import { drawFittedTextLine, drawNationalEmblem, drawRibbonBadge, makeGoldGradient } from "./canvasHelpers";
 import { CertificateTemplate } from "./certificatesData";
 import { CanvasTextLine } from "./types";
 
@@ -22,41 +22,189 @@ export interface CertificateRenderState {
   lines: CanvasTextLine[];
 }
 
-function drawLotusCorner(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+function drawPaperBase(ctx: CanvasRenderingContext2D, w: number, h: number, bgColor: string) {
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle luxury parchment radial sheen (gives print depth without muddiness)
+  const rad = ctx.createRadialGradient(w * 0.5, h * 0.42, w * 0.05, w * 0.5, h * 0.5, w * 0.65);
+  rad.addColorStop(0, "rgba(255,255,255,0.48)");
+  rad.addColorStop(0.65, "rgba(255,255,255,0.06)");
+  rad.addColorStop(1, "rgba(15,23,42,0.06)");
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawFineOrnamentalDivider(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  halfLen: number,
+  color: string | CanvasGradient,
+  lw: number
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(cx - halfLen, cy);
+  ctx.lineTo(cx - lw * 5, cy);
+  ctx.moveTo(cx + lw * 5, cy);
+  ctx.lineTo(cx + halfLen, cy);
+  ctx.stroke();
+
+  // Center diamond & flanking dots
+  const d = lw * 3.2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - d);
+  ctx.lineTo(cx + d, cy);
+  ctx.lineTo(cx, cy + d);
+  ctx.lineTo(cx - d, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx - halfLen, cy, lw * 1.4, 0, Math.PI * 2);
+  ctx.arc(cx + halfLen, cy, lw * 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCornerFlourish(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  sx: 1 | -1,
+  sy: 1 | -1,
+  color: string | CanvasGradient,
+  accent: string | CanvasGradient,
+  lw: number
+) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(sx, sy);
+
+  // Outer scrolled acanthus curves
   ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, r * 0.025);
+  ctx.lineWidth = lw * 1.15;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.92);
+  ctx.bezierCurveTo(size * 0.05, size * 0.35, size * 0.35, size * 0.05, size * 0.92, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = lw * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.14, size * 0.65);
+  ctx.bezierCurveTo(size * 0.14, size * 0.28, size * 0.28, size * 0.14, size * 0.65, size * 0.14);
+  ctx.stroke();
+
+  // Inner spiral curl
+  ctx.beginPath();
+  ctx.moveTo(size * 0.1, size * 0.42);
+  ctx.quadraticCurveTo(size * 0.44, size * 0.42, size * 0.42, size * 0.1);
+  ctx.stroke();
+
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(size * 0.22, size * 0.22, Math.max(1.8, lw * 1.5), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(size * 0.92, 0, Math.max(1.2, lw * 1.1), 0, Math.PI * 2);
+  ctx.arc(0, size * 0.92, Math.max(1.2, lw * 1.1), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLotusMandala(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  primary: string,
+  accent: string | CanvasGradient
+) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Outer fine scalloped halo
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = Math.max(0.8, r * 0.015);
+  ctx.globalAlpha = 0.28;
+  for (let i = 0; i < 20; i++) {
+    ctx.save();
+    ctx.rotate((i / 20) * Math.PI * 2);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.62, r * 0.11, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Main golden petal layer
+  ctx.globalAlpha = 0.72;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = Math.max(1, r * 0.02);
   for (let i = 0; i < 12; i++) {
     ctx.save();
     ctx.rotate((i / 12) * Math.PI * 2);
     ctx.beginPath();
-    ctx.ellipse(0, -r * 0.55, r * 0.14, r * 0.48, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -r * 0.14);
+    ctx.quadraticCurveTo(r * 0.2, -r * 0.5, 0, -r * 0.85);
+    ctx.quadraticCurveTo(-r * 0.2, -r * 0.5, 0, -r * 0.14);
     ctx.stroke();
     ctx.restore();
   }
+
+  // Inner rosette ring
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = primary;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = Math.max(1, r * 0.025);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.21, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }
 
-function drawLaurelSprig(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string, flip: 1 | -1) {
+function drawLaurelWreathSide(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: string | CanvasGradient,
+  flip: 1 | -1
+) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(flip, 1);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(1.2, r * 0.03);
+  ctx.lineWidth = Math.max(1.2, r * 0.028);
+
+  // Curved stem
   ctx.beginPath();
-  ctx.arc(0, 0, r, Math.PI * 0.65, Math.PI * 1.45);
+  ctx.arc(0, 0, r, Math.PI * 0.62, Math.PI * 1.44);
   ctx.stroke();
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * (0.7 + i * 0.11);
+
+  // Pairs of pointed leaves
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (0.68 + i * 0.09);
     const lx = Math.cos(a) * r;
     const ly = Math.sin(a) * r;
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(a + 0.5);
     ctx.beginPath();
-    ctx.ellipse(0, -r * 0.09, r * 0.06, r * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(-r * 0.055, -r * 0.08, r * 0.042, r * 0.125, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(r * 0.055, -r * 0.08, r * 0.042, r * 0.125, 0.45, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -73,109 +221,153 @@ function drawBackgroundStyle(
   accentColor: string,
   borderThickness: number
 ) {
-  const b = Math.max(0, borderThickness) * (w / 1120);
+  const s = w / 1120;
+  const b = Math.max(0.8, borderThickness * s);
   const pad = w * 0.036;
+  const gold = makeGoldGradient(ctx, 0, 0, w, h);
 
-  // Base paper
-  ctx.fillStyle = bgColor;
-  ctx.fillRect(0, 0, w, h);
+  drawPaperBase(ctx, w, h, bgColor);
 
   switch (tpl.styleKind) {
     case "onyx-gala": {
-      // Dramatic dark angled side bands + gold swooshes
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.28)";
+      ctx.shadowBlur = 22 * s;
+      // Top sculpted sweeping dark canopy
       ctx.fillStyle = frameColor;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(w, 0);
-      ctx.lineTo(w, h * 0.22);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.05, 0, h * 0.22);
+      ctx.lineTo(w, h * 0.24);
+      ctx.bezierCurveTo(w * 0.72, h * 0.06, w * 0.28, h * 0.06, 0, h * 0.24);
       ctx.closePath();
       ctx.fill();
 
+      // Bottom sweeping tuxedo band
       ctx.beginPath();
       ctx.moveTo(0, h);
       ctx.lineTo(w, h);
       ctx.lineTo(w, h * 0.72);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.96, 0, h * 0.72);
+      ctx.bezierCurveTo(w * 0.72, h * 0.96, w * 0.28, h * 0.96, 0, h * 0.72);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(2, b * 0.9);
+      // Double gold-foil trim curves
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(2.5, b * 0.9);
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.22);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.06, w, h * 0.22);
+      ctx.moveTo(0, h * 0.245);
+      ctx.bezierCurveTo(w * 0.72, h * 0.065, w * 0.28, h * 0.065, w, h * 0.245);
       ctx.stroke();
+
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.73);
-      ctx.quadraticCurveTo(w * 0.5, h * 0.96, w, h * 0.73);
+      ctx.moveTo(0, h * 0.718);
+      ctx.bezierCurveTo(w * 0.72, h * 0.958, w * 0.28, h * 0.958, w, h * 0.718);
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(1, b * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.265);
+      ctx.bezierCurveTo(w * 0.72, h * 0.088, w * 0.28, h * 0.088, w, h * 0.265);
       ctx.stroke();
       break;
     }
     case "navy-pennant":
     case "varsity": {
-      // Top-left diagonal pennant ribbon + bottom-right sweep
+      ctx.save();
+      ctx.shadowColor = "rgba(15,23,42,0.22)";
+      ctx.shadowBlur = 18 * s;
+      // Right sweeping corner wave
       ctx.fillStyle = frameColor;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(w * 0.22, 0);
-      ctx.lineTo(0, h * 0.34);
-      ctx.closePath();
-      ctx.fill();
-
       ctx.beginPath();
       ctx.moveTo(w, h);
-      ctx.lineTo(w * 0.74, h);
-      ctx.quadraticCurveTo(w * 0.92, h * 0.85, w, h * 0.62);
+      ctx.lineTo(w * 0.72, h);
+      ctx.bezierCurveTo(w * 0.86, h * 0.92, w * 0.94, h * 0.78, w, h * 0.56);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(2, b * 0.75);
+      // Subtle double hairline frame
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.5, b * 0.5);
       ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+      ctx.strokeStyle = `${frameColor}33`;
+      ctx.lineWidth = Math.max(1, b * 0.25);
+      ctx.strokeRect(pad * 1.32, pad * 1.32, w - pad * 2.64, h - pad * 2.64);
 
-      // Left vertical hanging pennant
+      // Left royal hanging ribbon pennant with cast shadow
+      ctx.save();
+      ctx.shadowColor = "rgba(15,23,42,0.32)";
+      ctx.shadowBlur = 16 * s;
+      ctx.shadowOffsetX = 4 * s;
       ctx.fillStyle = frameColor;
       ctx.beginPath();
-      ctx.moveTo(pad * 1.6, 0);
-      ctx.lineTo(pad * 3.1, 0);
-      ctx.lineTo(pad * 3.1, h * 0.38);
-      ctx.lineTo(pad * 2.35, h * 0.32);
-      ctx.lineTo(pad * 1.6, h * 0.38);
+      ctx.moveTo(pad * 1.5, 0);
+      ctx.lineTo(pad * 3.3, 0);
+      ctx.lineTo(pad * 3.3, h * 0.42);
+      ctx.lineTo(pad * 2.4, h * 0.34);
+      ctx.lineTo(pad * 1.5, h * 0.42);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.4, b * 0.38);
+      ctx.beginPath();
+      ctx.moveTo(pad * 1.72, 0);
+      ctx.lineTo(pad * 1.72, h * 0.39);
+      ctx.moveTo(pad * 3.08, 0);
+      ctx.lineTo(pad * 3.08, h * 0.39);
+      ctx.stroke();
       break;
     }
     case "scarlet-silk":
     case "bordeaux": {
+      ctx.save();
+      ctx.shadowColor = "rgba(15,23,42,0.28)";
+      ctx.shadowBlur = 22 * s;
       ctx.fillStyle = frameColor;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(w * 0.19, 0);
-      ctx.quadraticCurveTo(w * 0.11, h * 0.5, w * 0.24, h);
+      ctx.lineTo(w * 0.22, 0);
+      ctx.bezierCurveTo(w * 0.1, h * 0.36, w * 0.2, h * 0.68, w * 0.26, h);
       ctx.lineTo(0, h);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(3, b * 1.4);
+      // Gold silk ribbon sheen along edge
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(3, b * 1.45);
       ctx.beginPath();
-      ctx.moveTo(w * 0.19, 0);
-      ctx.quadraticCurveTo(w * 0.11, h * 0.5, w * 0.24, h);
+      ctx.moveTo(w * 0.22, 0);
+      ctx.bezierCurveTo(w * 0.1, h * 0.36, w * 0.2, h * 0.68, w * 0.26, h);
       ctx.stroke();
 
-      ctx.lineWidth = Math.max(1.5, b * 0.45);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.2, b * 0.35);
       ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
       break;
     }
     case "azure-tide":
     case "course-ocean": {
-      ctx.fillStyle = `${accentColor}26`;
+      // Translucent layered silk ocean waves top & bottom
+      ctx.fillStyle = `${accentColor}22`;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(w, 0);
       ctx.lineTo(w, h * 0.16);
-      ctx.bezierCurveTo(w * 0.72, h * 0.02, w * 0.3, h * 0.28, 0, h * 0.14);
+      ctx.bezierCurveTo(w * 0.7, h * 0.01, w * 0.32, h * 0.27, 0, h * 0.13);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `${frameColor}24`;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(w, h);
+      ctx.lineTo(w, h * 0.73);
+      ctx.bezierCurveTo(w * 0.68, h * 0.94, w * 0.32, h * 0.69, 0, h * 0.8);
       ctx.closePath();
       ctx.fill();
 
@@ -183,8 +375,8 @@ function drawBackgroundStyle(
       ctx.beginPath();
       ctx.moveTo(0, h);
       ctx.lineTo(w, h);
-      ctx.lineTo(w, h * 0.8);
-      ctx.bezierCurveTo(w * 0.72, h * 0.96, w * 0.28, h * 0.74, 0, h * 0.84);
+      ctx.lineTo(w, h * 0.81);
+      ctx.bezierCurveTo(w * 0.66, h * 0.97, w * 0.34, h * 0.74, 0, h * 0.85);
       ctx.closePath();
       ctx.fill();
       break;
@@ -195,220 +387,197 @@ function drawBackgroundStyle(
     case "course-merlot":
     case "course-emerald": {
       ctx.fillStyle = frameColor;
-      ctx.fillRect(0, 0, w, h * 0.12);
-      ctx.fillRect(0, h * 0.92, w, h * 0.08);
-      ctx.fillStyle = accentColor;
-      ctx.fillRect(0, h * 0.12, w, Math.max(3, b * 0.6));
-      ctx.fillRect(0, h * 0.915, w, Math.max(3, b * 0.5));
-      ctx.strokeStyle = `${accentColor}88`;
-      ctx.lineWidth = Math.max(1.5, b * 0.4);
-      ctx.strokeRect(pad, h * 0.16, w - pad * 2, h * 0.71);
+      ctx.fillRect(0, 0, w, h * 0.115);
+      ctx.fillRect(0, h * 0.915, w, h * 0.085);
+      ctx.fillStyle = gold;
+      ctx.fillRect(0, h * 0.115, w, Math.max(3, b * 0.65));
+      ctx.fillRect(0, h * 0.91, w, Math.max(3, b * 0.55));
+      ctx.strokeStyle = `${accentColor}aa`;
+      ctx.lineWidth = Math.max(1.2, b * 0.32);
+      ctx.strokeRect(pad, h * 0.155, w - pad * 2, h * 0.715);
+      drawCornerFlourish(ctx, pad * 1.1, h * 0.165, h * 0.11, 1, 1, gold, frameColor, Math.max(1, s * 1.6));
+      drawCornerFlourish(ctx, w - pad * 1.1, h * 0.165, h * 0.11, -1, 1, gold, frameColor, Math.max(1, s * 1.6));
       break;
     }
     case "lotus": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2, b * 0.65);
+      ctx.lineWidth = Math.max(2, b * 0.7);
       ctx.strokeRect(pad * 0.7, pad * 0.7, w - pad * 1.4, h - pad * 1.4);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1, b * 0.3);
-      ctx.strokeRect(pad * 1.15, pad * 1.15, w - pad * 2.3, h - pad * 2.3);
-      const r = h * 0.18;
-      drawLotusCorner(ctx, pad * 0.8, pad * 0.8, r, frameColor);
-      drawLotusCorner(ctx, w - pad * 0.8, pad * 0.8, r, frameColor);
-      drawLotusCorner(ctx, pad * 0.8, h - pad * 0.8, r, frameColor);
-      drawLotusCorner(ctx, w - pad * 0.8, h - pad * 0.8, r, frameColor);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.2, b * 0.35);
+      ctx.strokeRect(pad * 1.12, pad * 1.12, w - pad * 2.24, h - pad * 2.24);
+      const r = h * 0.185;
+      drawLotusMandala(ctx, pad * 0.78, pad * 0.78, r, frameColor, accentColor);
+      drawLotusMandala(ctx, w - pad * 0.78, pad * 0.78, r, frameColor, accentColor);
+      drawLotusMandala(ctx, pad * 0.78, h - pad * 0.78, r, frameColor, accentColor);
+      drawLotusMandala(ctx, w - pad * 0.78, h - pad * 0.78, r, frameColor, accentColor);
       break;
     }
     case "royal-lace":
     case "golden-filigree":
     case "royal-scroll": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2.5, b * 0.9);
-      ctx.strokeRect(pad * 0.75, pad * 0.75, w - pad * 1.5, h - pad * 1.5);
-      ctx.setLineDash([8, 5]);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1.5, b * 0.45);
-      ctx.strokeRect(pad * 1.25, pad * 1.25, w - pad * 2.5, h - pad * 2.5);
+      ctx.lineWidth = Math.max(2.6, b * 0.9);
+      ctx.strokeRect(pad * 0.72, pad * 0.72, w - pad * 1.44, h - pad * 1.44);
+      ctx.strokeStyle = gold;
+      ctx.setLineDash([7 * s, 4 * s]);
+      ctx.lineWidth = Math.max(1.4, b * 0.48);
+      ctx.strokeRect(pad * 1.2, pad * 1.2, w - pad * 2.4, h - pad * 2.4);
       ctx.setLineDash([]);
-      // Scalloped inner corner arcs
-      const cr = h * 0.11;
-      for (const [cx, cy] of [
-        [pad * 1.25, pad * 1.25],
-        [w - pad * 1.25, pad * 1.25],
-        [pad * 1.25, h - pad * 1.25],
-        [w - pad * 1.25, h - pad * 1.25],
-      ]) {
-        ctx.fillStyle = accentColor;
-        ctx.beginPath();
-        ctx.arc(cx, cy, cr * 0.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = frameColor;
-        ctx.beginPath();
-        ctx.arc(cx, cy, cr * 0.65, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      const fs = h * 0.15;
+      drawCornerFlourish(ctx, pad * 1.25, pad * 1.25, fs, 1, 1, frameColor, gold, Math.max(1.2, s * 1.8));
+      drawCornerFlourish(ctx, w - pad * 1.25, pad * 1.25, fs, -1, 1, frameColor, gold, Math.max(1.2, s * 1.8));
+      drawCornerFlourish(ctx, pad * 1.25, h - pad * 1.25, fs, 1, -1, frameColor, gold, Math.max(1.2, s * 1.8));
+      drawCornerFlourish(ctx, w - pad * 1.25, h - pad * 1.25, fs, -1, -1, frameColor, gold, Math.max(1.2, s * 1.8));
       break;
     }
     case "jubilee":
     case "botanical": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2, b * 0.75);
-      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1, b * 0.35);
-      ctx.strokeRect(pad * 1.2, pad * 1.2, w - pad * 2.4, h - pad * 2.4);
-      // Leaf accents at middle left & right
-      drawLaurelSprig(ctx, pad * 2.6, h * 0.5, h * 0.24, accentColor, 1);
-      drawLaurelSprig(ctx, w - pad * 2.6, h * 0.5, h * 0.24, accentColor, -1);
+      ctx.lineWidth = Math.max(2, b * 0.7);
+      ctx.strokeRect(pad * 0.78, pad * 0.78, w - pad * 1.56, h - pad * 1.56);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.2, b * 0.35);
+      ctx.strokeRect(pad * 1.18, pad * 1.18, w - pad * 2.36, h - pad * 2.36);
+      drawLaurelWreathSide(ctx, w * 0.16, h * 0.54, h * 0.25, accentColor, 1);
+      drawLaurelWreathSide(ctx, w * 0.84, h * 0.54, h * 0.25, accentColor, -1);
       break;
     }
     case "emerald-fold":
     case "sapphire-arch":
     case "prism": {
-      // Geometric corner facets
       ctx.fillStyle = frameColor;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(w * 0.18, 0);
-      ctx.lineTo(0, h * 0.28);
+      ctx.lineTo(w * 0.2, 0);
+      ctx.lineTo(0, h * 0.3);
       ctx.closePath();
       ctx.fill();
-
       ctx.beginPath();
       ctx.moveTo(w, h);
-      ctx.lineTo(w * 0.82, h);
-      ctx.lineTo(w, h * 0.72);
+      ctx.lineTo(w * 0.8, h);
+      ctx.lineTo(w, h * 0.7);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = `${accentColor}44`;
+      ctx.fillStyle = gold;
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.28);
-      ctx.lineTo(w * 0.12, 0);
-      ctx.lineTo(w * 0.25, 0);
+      ctx.moveTo(w * 0.2, 0);
+      ctx.lineTo(w * 0.235, 0);
+      ctx.lineTo(0, h * 0.355);
+      ctx.lineTo(0, h * 0.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.8, h);
+      ctx.lineTo(w * 0.765, h);
+      ctx.lineTo(w, h * 0.645);
+      ctx.lineTo(w, h * 0.7);
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1.5, b * 0.5);
+      ctx.strokeStyle = `${frameColor}40`;
+      ctx.lineWidth = Math.max(1.2, b * 0.4);
       ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
       break;
     }
     case "cascade":
     case "orbit": {
-      ctx.strokeStyle = `${accentColor}30`;
+      ctx.strokeStyle = `${accentColor}26`;
       ctx.lineWidth = Math.max(14, b * 3);
       ctx.beginPath();
-      ctx.arc(w * 0.08, h * 0.15, h * 0.34, 0, Math.PI * 2);
+      ctx.arc(w * 0.08, h * 0.14, h * 0.34, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(w * 0.94, h * 0.88, h * 0.38, 0, Math.PI * 2);
+      ctx.arc(w * 0.93, h * 0.88, h * 0.38, 0, Math.PI * 2);
       ctx.stroke();
-
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2, b * 0.65);
+      ctx.lineWidth = Math.max(1.8, b * 0.6);
       ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
       break;
     }
     case "laurel":
     case "rose-laurel": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2.5, b * 0.75);
-      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
-      drawLaurelSprig(ctx, w * 0.18, h * 0.55, h * 0.26, accentColor, 1);
-      drawLaurelSprig(ctx, w * 0.82, h * 0.55, h * 0.26, accentColor, -1);
+      ctx.lineWidth = Math.max(2.4, b * 0.78);
+      ctx.strokeRect(pad * 0.78, pad * 0.78, w - pad * 1.56, h - pad * 1.56);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.1, b * 0.32);
+      ctx.strokeRect(pad * 1.15, pad * 1.15, w - pad * 2.3, h - pad * 2.3);
+      drawLaurelWreathSide(ctx, w * 0.18, h * 0.56, h * 0.25, gold, 1);
+      drawLaurelWreathSide(ctx, w * 0.82, h * 0.56, h * 0.25, gold, -1);
       break;
     }
     case "art-deco":
     case "deco-diamonds": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2, b * 0.8);
-      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1.5, b * 0.45);
-      ctx.strokeRect(pad * 1.35, pad * 1.35, w - pad * 2.7, h - pad * 2.7);
-      // Diamond corners
-      const ds = pad * 0.55;
+      ctx.lineWidth = Math.max(2.2, b * 0.82);
+      ctx.strokeRect(pad * 0.76, pad * 0.76, w - pad * 1.52, h - pad * 1.52);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.4, b * 0.45);
+      ctx.strokeRect(pad * 1.32, pad * 1.32, w - pad * 2.64, h - pad * 2.64);
+      const ds = pad * 0.62;
       for (const [cx, cy] of [
-        [pad * 0.8, pad * 0.8],
-        [w - pad * 0.8, pad * 0.8],
-        [pad * 0.8, h - pad * 0.8],
-        [w - pad * 0.8, h - pad * 0.8],
+        [pad * 0.76, pad * 0.76],
+        [w - pad * 0.76, pad * 0.76],
+        [pad * 0.76, h - pad * 0.76],
+        [w - pad * 0.76, h - pad * 0.76],
       ]) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(Math.PI / 4);
         ctx.fillStyle = frameColor;
         ctx.fillRect(-ds / 2, -ds / 2, ds, ds);
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = Math.max(1.2, s * 1.5);
+        ctx.strokeRect(-ds / 2, -ds / 2, ds, ds);
         ctx.restore();
       }
       break;
     }
     case "editorial": {
       ctx.fillStyle = frameColor;
-      ctx.fillRect(0, 0, pad * 1.1, h);
-      ctx.fillStyle = accentColor;
-      ctx.fillRect(pad * 1.1, 0, Math.max(3, b * 0.6), h);
-      ctx.strokeStyle = `${frameColor}33`;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(pad * 1.8, pad, w - pad * 2.6, h - pad * 2);
+      ctx.fillRect(0, 0, pad * 1.15, h);
+      ctx.fillStyle = gold;
+      ctx.fillRect(pad * 1.15, 0, Math.max(3, b * 0.65), h);
+      ctx.strokeStyle = `${frameColor}35`;
+      ctx.lineWidth = 1.5 * s;
+      ctx.strokeRect(pad * 1.85, pad, w - pad * 2.65, h - pad * 2);
       break;
     }
     case "fine-lines": {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(1.5, b * 0.45);
-      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1, b * 0.28);
-      ctx.strokeRect(pad * 1.2, pad * 1.2, w - pad * 2.4, h - pad * 2.4);
+      ctx.lineWidth = Math.max(1.6, b * 0.5);
+      ctx.strokeRect(pad * 0.78, pad * 0.78, w - pad * 1.56, h - pad * 1.56);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1, b * 0.3);
+      ctx.strokeRect(pad * 1.18, pad * 1.18, w - pad * 2.36, h - pad * 2.36);
       break;
     }
     case "classic-corners":
     default: {
       ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(2.5, b * 0.85);
-      ctx.strokeRect(pad * 0.7, pad * 0.7, w - pad * 1.4, h - pad * 1.4);
+      ctx.lineWidth = Math.max(2.6, b * 0.85);
+      ctx.strokeRect(pad * 0.72, pad * 0.72, w - pad * 1.44, h - pad * 1.44);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.4, b * 0.42);
+      ctx.strokeRect(pad * 1.14, pad * 1.14, w - pad * 2.28, h - pad * 2.28);
 
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(1.5, b * 0.4);
-      ctx.strokeRect(pad * 1.1, pad * 1.1, w - pad * 2.2, h - pad * 2.2);
-
-      // Bold square corner blocks + gold diagonal accents
-      const sq = pad * 0.85;
-      ctx.fillStyle = frameColor;
-      ctx.fillRect(pad * 0.7 - sq * 0.2, pad * 0.7 - sq * 0.2, sq, sq);
-      ctx.fillRect(w - pad * 0.7 - sq * 0.8, pad * 0.7 - sq * 0.2, sq, sq);
-      ctx.fillRect(pad * 0.7 - sq * 0.2, h - pad * 0.7 - sq * 0.8, sq, sq);
-      ctx.fillRect(w - pad * 0.7 - sq * 0.8, h - pad * 0.7 - sq * 0.8, sq, sq);
-
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = Math.max(2, b * 0.5);
-      const diag = h * 0.14;
-      ctx.beginPath();
-      ctx.moveTo(pad * 1.1, pad * 1.1 + diag);
-      ctx.lineTo(pad * 1.1 + diag, pad * 1.1);
-      ctx.moveTo(w - pad * 1.1, pad * 1.1 + diag);
-      ctx.lineTo(w - pad * 1.1 - diag, pad * 1.1);
-      ctx.moveTo(pad * 1.1, h - pad * 1.1 - diag);
-      ctx.lineTo(pad * 1.1 + diag, h - pad * 1.1);
-      ctx.moveTo(w - pad * 1.1, h - pad * 1.1 - diag);
-      ctx.lineTo(w - pad * 1.1 - diag, h - pad * 1.1);
-      ctx.stroke();
-
-      // Three decorative dots at top center
-      ctx.fillStyle = frameColor;
-      for (const ox of [-18, 0, 18]) {
-        ctx.beginPath();
-        ctx.arc(w / 2 + ox * (w / 1120), h * 0.135, 3.5 * (w / 1120), 0, Math.PI * 2);
-        ctx.fill();
-      }
+      const fs = h * 0.145;
+      drawCornerFlourish(ctx, pad * 1.14, pad * 1.14, fs, 1, 1, frameColor, gold, Math.max(1.2, s * 1.7));
+      drawCornerFlourish(ctx, w - pad * 1.14, pad * 1.14, fs, -1, 1, frameColor, gold, Math.max(1.2, s * 1.7));
+      drawCornerFlourish(ctx, pad * 1.14, h - pad * 1.14, fs, 1, -1, frameColor, gold, Math.max(1.2, s * 1.7));
+      drawCornerFlourish(ctx, w - pad * 1.14, h - pad * 1.14, fs, -1, -1, frameColor, gold, Math.max(1.2, s * 1.7));
       break;
     }
   }
 
-  // Signature lines under Date & Signature
-  ctx.strokeStyle = `${frameColor}80`;
-  ctx.lineWidth = Math.max(1.2, w / 900);
+  // Ornamental divider beneath title/name header
+  drawFineOrnamentalDivider(ctx, w / 2, h * 0.615, w * 0.19, gold, Math.max(1.1, s * 1.5));
+
+  // Signature hairlines
+  ctx.strokeStyle = `${frameColor}88`;
+  ctx.lineWidth = Math.max(1.2, s * 1.2);
   ctx.beginPath();
   ctx.moveTo(w * 0.14, h * 0.79);
   ctx.lineTo(w * 0.34, h * 0.79);
@@ -421,7 +590,8 @@ export function renderCertificateToCanvas(
   canvas: HTMLCanvasElement,
   state: CertificateRenderState,
   widthPx = 1120,
-  heightPx = 792
+  heightPx = 792,
+  onAsyncAssetLoad?: () => void
 ) {
   canvas.width = widthPx;
   canvas.height = heightPx;
@@ -439,7 +609,7 @@ export function renderCertificateToCanvas(
     state.borderThickness
   );
 
-  // Emblem or uploaded logo
+  // Authentic national emblem or uploaded logo
   const logoPx = (state.logoSize / 100) * heightPx;
   const lx = (state.logoX / 100) * widthPx;
   const ly = (state.logoY / 100) * heightPx;
@@ -449,10 +619,10 @@ export function renderCertificateToCanvas(
     const drawH = aspect >= 1 ? logoPx / aspect : logoPx;
     ctx.drawImage(state.logoImg, lx - drawW / 2, ly - drawH / 2, drawW, drawH);
   } else if (state.showEmblem) {
-    drawNationalEmblem(ctx, lx, ly, logoPx);
+    drawNationalEmblem(ctx, lx, ly, logoPx, onAsyncAssetLoad);
   }
 
-  // Ribbon badge
+  // Embossed foil ribbon badge
   if (state.showRibbonBadge) {
     const bd = (state.badgeSize / 100) * heightPx;
     drawRibbonBadge(

@@ -5,6 +5,7 @@ import {
   PLATE_AND_CERT_FONTS,
   downloadCanvasOnA4Pdf,
   downloadCanvasPng,
+  getNationalEmblemImage,
   printCanvasOnA4,
 } from "@/lib/canvasHelpers";
 import { renderCertificateToCanvas } from "@/lib/certificateRenderer";
@@ -105,6 +106,11 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
   const [drafts, setDrafts] = useState<CertificateDraft[]>([]);
   const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
+  const [emblemTick, setEmblemTick] = useState(0);
+
+  useEffect(() => {
+    getNationalEmblemImage(() => setEmblemTick((t) => t + 1));
+  }, []);
 
   useEffect(() => {
     idbGetAll<CertificateDraft>("certificates").then((all) =>
@@ -130,26 +136,33 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
   const drawNow = useCallback(() => {
     const c = canvasRef.current;
     if (!c) return;
-    renderCertificateToCanvas(c, {
-      template: activeTpl,
-      bgColor,
-      frameColor,
-      accentColor,
-      borderThickness,
-      showRibbonBadge,
-      ribbonColor,
-      badgeText,
-      badgeSize,
-      badgeX,
-      badgeY,
-      showEmblem,
-      logoImg,
-      logoSize,
-      logoX,
-      logoY,
-      lines,
-    });
-  }, [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, lines]);
+    renderCertificateToCanvas(
+      c,
+      {
+        template: activeTpl,
+        bgColor,
+        frameColor,
+        accentColor,
+        borderThickness,
+        showRibbonBadge,
+        ribbonColor,
+        badgeText,
+        badgeSize,
+        badgeX,
+        badgeY,
+        showEmblem,
+        logoImg,
+        logoSize,
+        logoX,
+        logoY,
+        lines,
+      },
+      1120,
+      792
+    );
+  },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, lines, emblemTick]);
 
   useEffect(() => {
     drawNow();
