@@ -1,0 +1,284 @@
+@import "tailwindcss";
+
+:root {
+  --font-inter: "Inter";
+  --font-noto-sinhala: "Noto Sans Sinhala", "Nirmala UI", "Iskoola Pota";
+  --font-noto-tamil: "Noto Sans Tamil", "Nirmala UI";
+  --ink: #26394a;
+  --muted: #718078;
+  --line: #e8e5d9;
+  --line-blue: #dbe6f5;
+  --brand: #397b68;
+  --brand-dark: #2d6555;
+  --brand-soft: #e8f2ec;
+  --accent: #c88a3d;
+  --primary-blue: #1f63b9;
+  --primary-blue-hover: #19539d;
+  --bg-canvas: #eef4fb;
+  --surface: #ffffff;
+  --surface-muted: #f7faff;
+  --surface-input: #eef4fb;
+  --hero-ink: #fffaf1;
+}
+
+[data-theme="dark"] {
+  --ink: #e4ecea;
+  --muted: #98aba6;
+  --line: #233338;
+  --line-blue: #25384a;
+  --brand: #499c84;
+  --brand-dark: #38806c;
+  --brand-soft: #17302a;
+  --accent: #d99b4e;
+  --primary-blue: #3b82f6;
+  --primary-blue-hover: #2563eb;
+  --bg-canvas: #0e161d;
+  --surface: #141f28;
+  --surface-muted: #1a2733;
+  --surface-input: #101922;
+  --hero-ink: #fffaf1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-inter), var(--font-noto-sinhala), var(--font-noto-tamil), sans-serif;
+  color: var(--ink);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Auth Page */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(118deg, rgb(228, 239, 255) 2%, rgb(237, 245, 255) 58%, rgb(227, 245, 239) 100%);
+}
+
+[data-theme="dark"] .auth-page {
+  background: radial-gradient(circle at 20% 20%, #152b3b 0%, #0d151c 65%, #0b1215 100%);
+}
+
+.auth-orb {
+  position: absolute;
+  border-radius: 9999px;
+  border: 0.8px solid rgba(94, 145, 119, 0.14);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 70%);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .auth-orb {
+  border-color: rgba(94, 145, 119, 0.16);
+  background: radial-gradient(circle, rgba(57, 123, 104, 0.12), transparent 70%);
+}
+
+.auth-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 414px;
+  background: var(--surface);
+  border: 0.8px solid var(--line-blue);
+  border-radius: 22px;
+  padding: 22px 30px;
+  box-shadow: 0 22px 54px -20px rgba(24, 52, 92, 0.18);
+}
+
+.auth-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-input);
+  border: 0.8px solid var(--line-blue);
+  border-radius: 11px;
+  height: 42px;
+  padding: 0 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-input-wrap:focus-within {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 3px rgba(31, 99, 185, 0.14);
+}
+
+.auth-submit {
+  width: 100%;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--primary-blue);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: var(--primary-blue-hover);
+}
+
+.auth-submit:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Workspace Shell */
+.auth-app-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-canvas);
+  color: var(--ink);
+}
+
+.sidebar {
+  width: 252px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--line-blue);
+  padding: 20px 14px 15px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+}
+
+.main-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.topbar {
+  height: 62px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-blue);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.studio-hero {
+  background: radial-gradient(at 92% 12%, rgb(33, 99, 105), transparent 60%), linear-gradient(115deg, rgb(12, 27, 52), rgb(22, 57, 80));
+  border: 0.8px solid rgb(66, 114, 125);
+  border-radius: 22px;
+  color: var(--hero-ink);
+}
+
+/* Trial Marquee */
+.trial-notice {
+  background: rgb(182, 41, 49);
+  color: #ffffff;
+  overflow: hidden;
+  white-space: nowrap;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.trial-marquee-track {
+  display: inline-flex;
+  gap: 48px;
+  padding-left: 100%;
+  animation: zb-marquee 38s linear infinite;
+}
+
+.trial-notice:hover .trial-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes zb-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* Checkerboard for transparent PNG assets */
+.checkerboard-bg {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+[data-theme="dark"] .checkerboard-bg {
+  background-color: #16222c;
+  background-image:
+    linear-gradient(45deg, #1f303e 25%, transparent 25%),
+    linear-gradient(-45deg, #1f303e 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1f303e 75%),
+    linear-gradient(-45deg, transparent 75%, #1f303e 75%);
+}
+
+/* Print Rules */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print,
+  .sidebar,
+  .topbar,
+  .trial-notice {
+    display: none !important;
+  }
+
+  .main-column,
+  .auth-app-shell {
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    page-break-after: always;
+  }
+
+  .print-only-sheet:last-child {
+    page-break-after: auto;
+  }
+}
