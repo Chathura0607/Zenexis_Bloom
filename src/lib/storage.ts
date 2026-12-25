@@ -1,8 +1,10 @@
 import {
   AppSettings,
   CVData,
+  CertificateDraft,
   CustomPrintDesign,
   NoticeDesign,
+  NumberPlateDraft,
   SavedDesign,
   SavedDocument,
   SavedWorksheet,
@@ -11,7 +13,7 @@ import {
 } from "./types";
 
 const DB_NAME = "zenexis-bloom-db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export type StoreName =
   | "designs"
@@ -21,7 +23,9 @@ export type StoreName =
   | "worksheets"
   | "documents"
   | "notices"
-  | "customPrints";
+  | "customPrints"
+  | "numberPlates"
+  | "certificates";
 
 const ALL_STORES: StoreName[] = [
   "designs",
@@ -32,6 +36,8 @@ const ALL_STORES: StoreName[] = [
   "documents",
   "notices",
   "customPrints",
+  "numberPlates",
+  "certificates",
 ];
 
 function openDB(): Promise<IDBDatabase> {
@@ -156,19 +162,24 @@ export interface StorageSummary {
   documents: number;
   notices: number;
   customPrints: number;
+  numberPlates: number;
+  certificates: number;
 }
 
 export async function getStorageSummary(): Promise<StorageSummary> {
-  const [designs, templates, assets, cvs, worksheets, documents, notices, customPrints] = await Promise.all([
-    idbGetAll<SavedDesign>("designs"),
-    idbGetAll<StickerTemplate>("templates"),
-    idbGetAll<ArtAsset>("assets"),
-    idbGetAll<CVData>("cvs"),
-    idbGetAll<SavedWorksheet>("worksheets"),
-    idbGetAll<SavedDocument>("documents"),
-    idbGetAll<NoticeDesign>("notices"),
-    idbGetAll<CustomPrintDesign>("customPrints"),
-  ]);
+  const [designs, templates, assets, cvs, worksheets, documents, notices, customPrints, numberPlates, certificates] =
+    await Promise.all([
+      idbGetAll<SavedDesign>("designs"),
+      idbGetAll<StickerTemplate>("templates"),
+      idbGetAll<ArtAsset>("assets"),
+      idbGetAll<CVData>("cvs"),
+      idbGetAll<SavedWorksheet>("worksheets"),
+      idbGetAll<SavedDocument>("documents"),
+      idbGetAll<NoticeDesign>("notices"),
+      idbGetAll<CustomPrintDesign>("customPrints"),
+      idbGetAll<NumberPlateDraft>("numberPlates"),
+      idbGetAll<CertificateDraft>("certificates"),
+    ]);
   return {
     designs: designs.length,
     customTemplates: templates.length,
@@ -178,5 +189,7 @@ export async function getStorageSummary(): Promise<StorageSummary> {
     documents: documents.length,
     notices: notices.length,
     customPrints: customPrints.length,
+    numberPlates: numberPlates.length,
+    certificates: certificates.length,
   };
 }

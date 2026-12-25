@@ -7,11 +7,15 @@ export type NavSectionId =
   | "home"
   | "create-sticker"
   | "templates"
+  | "illustrated-stickers"
+  | "notebook-covers"
   | "subject-only"
   | "subject-cards"
   | "photo-labels"
   | "school-logo-labels"
   | "blank-fillable"
+  | "certificates"
+  | "number-plates"
   | "worksheet-maker"
   | "recent-designs"
   | "saved-designs"
@@ -326,6 +330,63 @@ export interface CustomPrintDesign {
   heightMm: number;
   font: string;
   copies: number;
+  updatedAt: number;
+}
+
+export interface CanvasTextLine {
+  id: string;
+  label: string;
+  text: string;
+  font: string;
+  color: string;
+  bold: boolean;
+  fontSize: number;
+  widthPct: number; // 5-100
+  x: number; // 0-100
+  y: number; // 0-100
+}
+
+export interface NumberPlateDraft {
+  id: string;
+  title: string;
+  vehicleType: "car" | "motorbike";
+  presetId: string;
+  widthMm: number;
+  heightMm: number;
+  bgColor: string;
+  frameColor: string;
+  accentColor: string;
+  borderThickness: number; // 0-20
+  showEmblem: boolean;
+  customLogoUrl?: string;
+  logoSize: number; // 1-100
+  logoX: number; // 0-100
+  logoY: number; // 0-100
+  lines: CanvasTextLine[];
+  updatedAt: number;
+}
+
+export interface CertificateDraft {
+  id: string;
+  title: string;
+  templateId: string;
+  language: "en" | "si";
+  bgColor: string;
+  frameColor: string;
+  accentColor: string;
+  borderThickness: number; // 0-20
+  showRibbonBadge: boolean;
+  ribbonColor: string;
+  badgeText: string;
+  badgeSize: number; // 5-32
+  badgeX: number; // 0-100
+  badgeY: number; // 0-100
+  showEmblem: boolean;
+  customLogoUrl?: string;
+  logoSize: number; // 5-30
+  logoX: number; // 0-100
+  logoY: number; // 0-100
+  lines: CanvasTextLine[];
   updatedAt: number;
 }
 

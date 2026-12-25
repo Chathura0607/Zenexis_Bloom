@@ -32,11 +32,15 @@ export const UI_COPY: Record<
       home: string;
       createSticker: string;
       templates: string;
+      illustratedStickers: string;
+      notebookCovers: string;
       subjectOnly: string;
       subjectCards: string;
       photoLabels: string;
       schoolLogoLabels: string;
       blankFillable: string;
+      certificates: string;
+      numberPlates: string;
       worksheetMaker: string;
       recentDesigns: string;
       savedDesigns: string;
@@ -92,11 +96,15 @@ export const UI_COPY: Record<
       home: "මුල් පිටුව",
       createSticker: "ස්ටිකර් සාදන්න",
       templates: "සැකිලි (Templates)",
+      illustratedStickers: "චිත්‍ර සහිත නාම ස්ටිකර්",
+      notebookCovers: "පොත් කවර",
       subjectOnly: "විෂය ස්ටිකර් පමණක්",
       subjectCards: "විෂය කාඩ්පත් නිර්මාණය",
       photoLabels: "ඡායාරූප ලේබල්",
       schoolLogoLabels: "පාසල් ලාංඡන ලේබල්",
       blankFillable: "හිස් සහ පිරවිය හැකි ස්ටිකර්",
+      certificates: "සහතික පත්‍ර",
+      numberPlates: "අංක තහඩු",
       worksheetMaker: "ළමා ඉගෙනුම් සහ වැඩපත්‍රිකා",
       recentDesigns: "මෑත නිර්මාණ",
       savedDesigns: "සුරකින ලද නිර්මාණ",
@@ -151,11 +159,15 @@ export const UI_COPY: Record<
       home: "Home",
       createSticker: "Create sticker",
       templates: "Templates",
+      illustratedStickers: "Illustrated name stickers",
+      notebookCovers: "Notebook covers",
       subjectOnly: "Subject-only stickers",
       subjectCards: "Subject card designer",
       photoLabels: "Photo labels",
       schoolLogoLabels: "School logo labels",
       blankFillable: "Blank & fillable stickers",
+      certificates: "Certificates",
+      numberPlates: "Number plates",
       worksheetMaker: "Kids Learning & Worksheet Maker",
       recentDesigns: "Recent designs",
       savedDesigns: "Saved designs",
@@ -210,11 +222,15 @@ export const UI_COPY: Record<
       home: "முகப்பு",
       createSticker: "ஸ்டிக்கர் உருவாக்கு",
       templates: "மாதிரிகள் (Templates)",
+      illustratedStickers: "படங்களுடன் பெயர் ஸ்டிக்கர்கள்",
+      notebookCovers: "நோட்புக் அட்டைகள்",
       subjectOnly: "பாட ஸ்டிக்கர்கள் மட்டும்",
       subjectCards: "பாட அட்டை வடிவமைப்பு",
       photoLabels: "புகைப்பட லேபிள்கள்",
       schoolLogoLabels: "பள்ளி சின்ன லேபிள்கள்",
       blankFillable: "காலியான & நிரப்பக்கூடிய ஸ்டிக்கர்கள்",
+      certificates: "சான்றிதழ்கள்",
+      numberPlates: "எண் தகடுகள்",
       worksheetMaker: "குழந்தைகள் கற்றல் & பயிற்சித்தாள்",
       recentDesigns: "சமீபத்திய வடிவமைப்புகள்",
       savedDesigns: "சேமித்த வடிவமைப்புகள்",
