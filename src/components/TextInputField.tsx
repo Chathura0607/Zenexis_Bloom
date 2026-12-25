@@ -27,6 +27,7 @@ export function TextInputField({
   className = "",
 }: TextInputFieldProps) {
   const [showVirtualKeys, setShowVirtualKeys] = useState(false);
+  const [showSinhalaInsert, setShowSinhalaInsert] = useState(false);
 
   const handleChange = (raw: string) => {
     if (typingMode === "singlish") {
@@ -53,25 +54,39 @@ export function TextInputField({
       {label && (
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-medium text-[var(--muted)]">{label}</label>
-          {typingMode === "singlish" && value && /[A-Za-z]/.test(value) && (
+          <div className="flex items-center gap-1.5">
+            {typingMode === "singlish" && value && /[A-Za-z]/.test(value) && (
+              <button
+                type="button"
+                onClick={applySinglishNow}
+                className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--brand-soft)] text-[var(--brand-dark)] hover:opacity-90 cursor-pointer"
+              >
+                Convert → සිංහල
+              </button>
+            )}
             <button
               type="button"
-              onClick={applySinglishNow}
-              className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--brand-soft)] text-[var(--brand-dark)] hover:opacity-90"
+              onClick={() => setShowSinhalaInsert((s) => !s)}
+              title="අකුරු හා පිල්ලම් (Alt + S)"
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded border cursor-pointer ${
+                showSinhalaInsert
+                  ? "bg-[var(--brand-soft)] border-[var(--brand)] text-[var(--brand-dark)]"
+                  : "bg-[var(--surface-input)] border-[var(--line-blue)] text-[var(--ink)] hover:border-[var(--primary-blue)]"
+              }`}
             >
-              Convert → සිංහල
+              අ Insert
             </button>
-          )}
-          {(typingMode === "si_kbd" || typingMode === "ta_kbd") && (
-            <button
-              type="button"
-              onClick={() => setShowVirtualKeys((s) => !s)}
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--surface-input)] border border-[var(--line-blue)] hover:border-[var(--primary-blue)]"
-            >
-              <Keyboard className="w-3 h-3" />
-              {showVirtualKeys ? "Hide keys" : "Keyboard"}
-            </button>
-          )}
+            {(typingMode === "si_kbd" || typingMode === "ta_kbd") && (
+              <button
+                type="button"
+                onClick={() => setShowVirtualKeys((s) => !s)}
+                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--surface-input)] border border-[var(--line-blue)] hover:border-[var(--primary-blue)] cursor-pointer"
+              >
+                <Keyboard className="w-3 h-3" />
+                {showVirtualKeys ? "Hide keys" : "Keyboard"}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -107,6 +122,29 @@ export function TextInputField({
         <div className="text-[11px] text-[var(--brand)] flex items-center justify-between px-1">
           <span>Preview: {singlishToSinhala(value)}</span>
           <span className="text-[var(--muted)]">Space / blur converts</span>
+        </div>
+      )}
+
+      {showSinhalaInsert && (
+        <div className="p-2 rounded-xl border border-[var(--brand)]/40 bg-[var(--surface)] space-y-1">
+          <div className="flex items-center justify-between text-[10px] text-[var(--muted)]">
+            <span>සිංහල අකුරු හා පිල්ලම් (Alt + S)</span>
+            <button type="button" onClick={() => setShowSinhalaInsert(false)} className="hover:text-[var(--ink)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
+            {SINHALA_QUICK_KEYS.map((ch) => (
+              <button
+                key={`si-ins-${ch}`}
+                type="button"
+                onClick={() => onChange(value + ch)}
+                className="px-2 py-1 text-xs rounded border border-[var(--line-blue)] bg-[var(--surface-input)] hover:bg-[var(--brand-soft)] cursor-pointer"
+              >
+                {ch}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

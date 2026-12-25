@@ -228,6 +228,8 @@ export function SettingsScreen({
               ["Documents", storage.documents],
               ["Notices", storage.notices],
               ["Custom Prints", storage.customPrints],
+              ["Number Plates", storage.numberPlates],
+              ["Certificates", storage.certificates],
             ].map(([lbl, count]) => (
               <div key={String(lbl)} className="p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)]">
                 <p className="text-[11px] text-[var(--muted)]">{lbl}</p>

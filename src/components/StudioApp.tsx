@@ -26,6 +26,7 @@ import { BookshopLogoIcon, StudioMarkIcon } from "./BrandMark";
 import { FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
 import { A4PrintStudioScreen } from "./screens/A4PrintStudioScreen";
 import { BlankFillableScreen } from "./screens/BlankFillableScreen";
+import { CertificatesScreen } from "./screens/CertificatesScreen";
 import { ColouringLibraryScreen } from "./screens/ColouringLibraryScreen";
 import { CreateStickerScreen } from "./screens/CreateStickerScreen";
 import { CustomPrintStudioScreen } from "./screens/CustomPrintStudioScreen";
@@ -34,7 +35,10 @@ import { DesignsLibraryScreen } from "./screens/DesignsLibraryScreen";
 import { DocumentsFormsScreen } from "./screens/DocumentsFormsScreen";
 import { ActivationScreen } from "./screens/ActivationScreen";
 import { HomeScreen } from "./screens/HomeScreen";
+import { IllustratedStickersScreen } from "./screens/IllustratedStickersScreen";
+import { NotebookCoversScreen } from "./screens/NotebookCoversScreen";
 import { NoticeTemplatesScreen } from "./screens/NoticeTemplatesScreen";
+import { NumberPlatesScreen } from "./screens/NumberPlatesScreen";
 import { PastPapersScreen } from "./screens/PastPapersScreen";
 import { PhotoLabelsScreen } from "./screens/PhotoLabelsScreen";
 import { PngAssetsScreen } from "./screens/PngAssetsScreen";
@@ -51,13 +55,16 @@ import {
   BookOpen,
   Briefcase,
   Camera,
+  Car,
   Clock,
+  FileBadge2,
   FileSpreadsheet,
   FileText,
   FolderHeart,
   GraduationCap,
   Home,
   Image as ImageIcon,
+  ImagePlus,
   Languages,
   LayoutGrid,
   Lock,
@@ -306,11 +313,15 @@ export function StudioApp() {
         { id: "home", label: t.nav.home, icon: Home },
         { id: "create-sticker", label: t.nav.createSticker, icon: Sticker },
         { id: "templates", label: t.nav.templates, icon: LayoutGrid },
+        { id: "illustrated-stickers", label: t.nav.illustratedStickers, icon: ImagePlus },
+        { id: "notebook-covers", label: t.nav.notebookCovers, icon: BookOpen },
         { id: "subject-only", label: t.nav.subjectOnly, icon: Tag },
         { id: "subject-cards", label: t.nav.subjectCards, icon: Sparkles },
         { id: "photo-labels", label: t.nav.photoLabels, icon: Camera },
         { id: "school-logo-labels", label: t.nav.schoolLogoLabels, icon: Award },
         { id: "blank-fillable", label: t.nav.blankFillable, icon: PenTool },
+        { id: "certificates", label: t.nav.certificates, icon: FileBadge2 },
+        { id: "number-plates", label: t.nav.numberPlates, icon: Car },
       ],
     },
     {
@@ -845,6 +856,52 @@ export function StudioApp() {
                 await idbPut("customPrints", cp);
                 setSavedCustomPrints((prev) => [cp, ...prev.filter((x) => x.id !== cp.id)]);
               }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "illustrated-stickers" && (
+            <IllustratedStickersScreen
+              language={settings.language}
+              onSelectTemplate={(tpl, presetMode) => {
+                const next = createDesignFromTemplate(tpl, "sticker");
+                if (presetMode === "subject-only") {
+                  next.fields.name.visible = false;
+                  next.fields.school.visible = false;
+                  next.fields.grade.visible = false;
+                  next.fields.subject.visible = true;
+                } else if (presetMode === "name-only") {
+                  next.fields.subject.visible = false;
+                  next.fields.school.visible = false;
+                }
+                changeActiveDesign(next);
+                navigate("create-sticker");
+              }}
+            />
+          )}
+
+          {activeNav === "notebook-covers" && (
+            <NotebookCoversScreen
+              language={settings.language}
+              onSelectCover={(tpl) => {
+                changeActiveDesign(createDesignFromTemplate(tpl, "cover"));
+                navigate("create-sticker");
+              }}
+            />
+          )}
+
+          {activeNav === "certificates" && (
+            <CertificatesScreen
+              language={settings.language}
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "number-plates" && (
+            <NumberPlatesScreen
+              language={settings.language}
+              isTrial={isTrial}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
