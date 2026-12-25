@@ -1,0 +1,834 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { getBrandConfig } from "@/lib/accounts";
+import { UI_COPY } from "@/lib/i18n";
+import { getSettings, idbDelete, idbGetAll, idbPut, saveSettings } from "@/lib/storage";
+import { FEATURED_TEMPLATES, createDesignFromTemplate } from "@/lib/templates";
+import {
+  AppLanguage,
+  AppSettings,
+  ArtAsset,
+  BrandConfig,
+  CVData,
+  CustomPrintDesign,
+  NavSectionId,
+  NoticeDesign,
+  SavedDesign,
+  SavedDocument,
+  SavedWorksheet,
+  StickerDesign,
+  StickerTemplate,
+  UserSession,
+} from "@/lib/types";
+import { BookshopLogoIcon, StudioMarkIcon } from "./BrandMark";
+import { FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
+import { A4PrintStudioScreen } from "./screens/A4PrintStudioScreen";
+import { BlankFillableScreen } from "./screens/BlankFillableScreen";
+import { ColouringLibraryScreen } from "./screens/ColouringLibraryScreen";
+import { CreateStickerScreen } from "./screens/CreateStickerScreen";
+import { CustomPrintStudioScreen } from "./screens/CustomPrintStudioScreen";
+import { CvBuilderScreen } from "./screens/CvBuilderScreen";
+import { DesignsLibraryScreen } from "./screens/DesignsLibraryScreen";
+import { DocumentsFormsScreen } from "./screens/DocumentsFormsScreen";
+import { HomeScreen } from "./screens/HomeScreen";
+import { LoginScreen } from "./screens/LoginScreen";
+import { NoticeTemplatesScreen } from "./screens/NoticeTemplatesScreen";
+import { PastPapersScreen } from "./screens/PastPapersScreen";
+import { PhotoLabelsScreen } from "./screens/PhotoLabelsScreen";
+import { PngAssetsScreen } from "./screens/PngAssetsScreen";
+import { SchoolLogoLabelsScreen } from "./screens/SchoolLogoLabelsScreen";
+import { SettingsScreen } from "./screens/SettingsScreen";
+import { SinhalaHodiyaScreen } from "./screens/SinhalaHodiyaScreen";
+import { SubjectCardDesignerScreen } from "./screens/SubjectCardDesignerScreen";
+import { SubjectOnlyScreen } from "./screens/SubjectOnlyScreen";
+import { TemplatesScreen } from "./screens/TemplatesScreen";
+import { WorksheetMakerScreen } from "./screens/WorksheetMakerScreen";
+import {
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Briefcase,
+  Camera,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+  FolderHeart,
+  GraduationCap,
+  Home,
+  Image as ImageIcon,
+  Languages,
+  LayoutGrid,
+  Lock,
+  LogOut,
+  Megaphone,
+  Menu,
+  Moon,
+  Palette,
+  PenTool,
+  Plus,
+  Printer,
+  Settings,
+  Sparkles,
+  Sticker,
+  Sun,
+  Tag,
+  Wand2,
+  X,
+} from "lucide-react";
+
+export function StudioApp() {
+  const [session, setSession] = useState<UserSession | null>(null);
+  const [brand, setBrand] = useState<BrandConfig>(() => getBrandConfig());
+  const [settings, setSettings] = useState<AppSettings>(() => getSettings("global"));
+  const [activeNav, setActiveNav] = useState<NavSectionId>("home");
+  const [history, setHistory] = useState<NavSectionId[]>([]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Active Sticker Design + Undo Stack
+  const [activeDesign, setActiveDesign] = useState<StickerDesign>(() =>
+    createDesignFromTemplate(FEATURED_TEMPLATES[0], "sticker")
+  );
+  const [undoStack, setUndoStack] = useState<StickerDesign[]>([]);
+
+  // IndexedDB Collections
+  const [savedDesigns, setSavedDesigns] = useState<SavedDesign[]>([]);
+  const [customTemplates, setCustomTemplates] = useState<StickerTemplate[]>([]);
+  const [customAssets, setCustomAssets] = useState<ArtAsset[]>([]);
+  const [savedCvs, setSavedCvs] = useState<CVData[]>([]);
+  const [savedWorksheets, setSavedWorksheets] = useState<SavedWorksheet[]>([]);
+  const [savedDocs, setSavedDocs] = useState<SavedDocument[]>([]);
+  const [savedNotices, setSavedNotices] = useState<NoticeDesign[]>([]);
+  const [savedCustomPrints, setSavedCustomPrints] = useState<CustomPrintDesign[]>([]);
+
+  // Modals
+  const [trialWelcomeOpen, setTrialWelcomeOpen] = useState(false);
+  const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; reason?: string }>({ open: false });
+
+  // Apply theme & hydrate local IndexedDB data
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", settings.theme);
+  }, [settings.theme]);
+
+  useEffect(() => {
+    setBrand(getBrandConfig());
+    setSettings(getSettings(session?.storageSuffix || "global"));
+    Promise.all([
+      idbGetAll<SavedDesign>("designs"),
+      idbGetAll<StickerTemplate>("templates"),
+      idbGetAll<ArtAsset>("assets"),
+      idbGetAll<CVData>("cvs"),
+      idbGetAll<SavedWorksheet>("worksheets"),
+      idbGetAll<SavedDocument>("documents"),
+      idbGetAll<NoticeDesign>("notices"),
+      idbGetAll<CustomPrintDesign>("customPrints"),
+    ]).then(([d, t, a, cv, ws, doc, not, cp]) => {
+      setSavedDesigns(d.sort((x, y) => y.updatedAt - x.updatedAt));
+      setCustomTemplates(t);
+      setCustomAssets(a);
+      setSavedCvs(cv.sort((x, y) => y.updatedAt - x.updatedAt));
+      setSavedWorksheets(ws.sort((x, y) => y.updatedAt - x.updatedAt));
+      setSavedDocs(doc.sort((x, y) => y.updatedAt - x.updatedAt));
+      setSavedNotices(not.sort((x, y) => y.updatedAt - x.updatedAt));
+      setSavedCustomPrints(cp.sort((x, y) => y.updatedAt - x.updatedAt));
+    });
+  }, [session?.storageSuffix]);
+
+  const updateSettings = (next: AppSettings) => {
+    setSettings(next);
+    saveSettings(session?.storageSuffix || "global", next);
+  };
+
+  const navigate = (next: NavSectionId) => {
+    if (next === activeNav) {
+      setMobileMenuOpen(false);
+      return;
+    }
+    setHistory((h) => [...h, activeNav]);
+    setActiveNav(next);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goBack = () => {
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    setActiveNav(prev);
+  };
+
+  const changeActiveDesign = (next: StickerDesign, pushUndo = true) => {
+    if (pushUndo) {
+      setUndoStack((u) => [...u.slice(-14), activeDesign]);
+    }
+    setActiveDesign(next);
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const prev = undoStack[undoStack.length - 1];
+    setUndoStack((u) => u.slice(0, -1));
+    setActiveDesign(prev);
+  };
+
+  const handleSaveDesign = async (d: StickerDesign) => {
+    const entry: SavedDesign = {
+      id: d.id,
+      title: d.title || d.studentName || "Untitled Sticker",
+      design: { ...d, updatedAt: Date.now() },
+      isFavourite: d.isFavourite,
+      updatedAt: Date.now(),
+    };
+    await idbPut("designs", entry);
+    setSavedDesigns((prev) => [entry, ...prev.filter((x) => x.id !== entry.id)]);
+  };
+
+  const handleSaveTemplate = async (d: StickerDesign) => {
+    const tpl: StickerTemplate = {
+      id: `custom-tpl-${Date.now()}`,
+      name: `${d.title || "Custom"} Style`,
+      category: "Existing templates",
+      widthMm: d.widthMm,
+      heightMm: d.heightMm,
+      bgFillStyle: d.bgFillStyle,
+      bgColor: d.bgColor,
+      bgColor2: d.bgColor2,
+      borderColor: d.borderColor,
+      borderThicknessMm: d.borderThicknessMm,
+      borderStyle: d.borderStyle,
+      borderRadiusPx: d.borderRadiusPx,
+      accentColor: d.accentColor,
+      textColor: d.fields.name.color,
+      pattern: d.pattern,
+      assetIds: d.decorations.map((dec) => dec.assetId).filter((id): id is string => Boolean(id)),
+      isCustom: true,
+    };
+    await idbPut("templates", tpl);
+    setCustomTemplates((prev) => [tpl, ...prev]);
+  };
+
+  if (!session) {
+    return (
+      <LoginScreen
+        brand={brand}
+        language={settings.language}
+        theme={settings.theme}
+        onChangeLanguage={(lang) => updateSettings({ ...settings, language: lang })}
+        onToggleTheme={() => updateSettings({ ...settings, theme: settings.theme === "light" ? "dark" : "light" })}
+        onLoginSuccess={(s) => {
+          setSession(s);
+          setActiveNav("home");
+          setHistory([]);
+          if (s.role === "trial") setTrialWelcomeOpen(true);
+        }}
+      />
+    );
+  }
+
+  const t = UI_COPY[settings.language];
+  const isTrial = session.role === "trial";
+
+  const NAV_GROUPS: {
+    label: string;
+    items: { id: NavSectionId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: string; locked?: boolean }[];
+  }[] = [
+    {
+      label: t.groups.workspace,
+      items: [
+        { id: "home", label: t.nav.home, icon: Home },
+        { id: "create-sticker", label: t.nav.createSticker, icon: Sticker },
+        { id: "templates", label: t.nav.templates, icon: LayoutGrid },
+        { id: "subject-only", label: t.nav.subjectOnly, icon: Tag },
+        { id: "subject-cards", label: t.nav.subjectCards, icon: Sparkles },
+        { id: "photo-labels", label: t.nav.photoLabels, icon: Camera },
+        { id: "school-logo-labels", label: t.nav.schoolLogoLabels, icon: Award },
+        { id: "blank-fillable", label: t.nav.blankFillable, icon: PenTool },
+      ],
+    },
+    {
+      label: t.groups.learning,
+      items: [{ id: "worksheet-maker", label: t.nav.worksheetMaker, icon: BookOpen }],
+    },
+    {
+      label: t.groups.library,
+      items: [
+        { id: "recent-designs", label: t.nav.recentDesigns, icon: Clock, badge: savedDesigns.length ? String(Math.min(10, savedDesigns.length)) : undefined },
+        { id: "saved-designs", label: t.nav.savedDesigns, icon: FolderHeart },
+        { id: "png-assets", label: t.nav.pngAssets, icon: ImageIcon },
+        { id: "colouring-library", label: t.nav.colouringLibrary, icon: Palette },
+        { id: "past-papers", label: t.nav.pastPapers, icon: FileSpreadsheet, locked: isTrial },
+        { id: "grade-6-9-papers", label: t.nav.grade69Papers, icon: GraduationCap, locked: isTrial },
+        { id: "cv-builder", label: t.nav.cvBuilder, icon: Briefcase },
+        { id: "documents-forms", label: t.nav.documentsForms, icon: FileText },
+      ],
+    },
+    {
+      label: t.groups.production,
+      items: [
+        { id: "a4-print-studio", label: t.nav.a4PrintStudio, icon: Printer },
+        { id: "notice-templates", label: t.nav.noticeTemplates, icon: Megaphone },
+        { id: "sinhala-hodiya", label: t.nav.sinhalaHodiya, icon: Languages },
+        { id: "custom-print-studio", label: t.nav.customPrintStudio, icon: Wand2 },
+      ],
+    },
+    {
+      label: t.groups.preferences,
+      items: [{ id: "settings", label: t.nav.settings, icon: Settings }],
+    },
+  ];
+
+  const currentNavTitle =
+    NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeNav)?.label || t.nav.home;
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full">
+      {/* Brand */}
+      <div className="flex items-center justify-between gap-2 px-2 pb-4 border-b border-[var(--line-blue)]">
+        <div className="flex items-center gap-2.5">
+          <BookshopLogoIcon className="w-8 h-8 shrink-0" />
+          <div>
+            <p className="text-sm font-extrabold leading-tight">{brand.brandName}</p>
+            <p className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[var(--brand)]">CREATIVE STUDIO</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className="lg:hidden p-1 rounded-lg hover:bg-[var(--surface-input)]"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Nav Groups */}
+      <nav className="flex-1 py-3 space-y-4 overflow-y-auto">
+        {NAV_GROUPS.map((grp) => (
+          <div key={grp.label}>
+            <p className="px-2.5 text-[10px] font-bold tracking-widest uppercase text-[var(--muted)] mb-1">
+              {grp.label}
+            </p>
+            <div className="space-y-0.5">
+              {grp.items.map((item) => {
+                const Icon = item.icon;
+                const active = activeNav === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate(item.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[var(--primary-blue)] text-white font-semibold shadow-xs"
+                        : "text-[var(--ink)] hover:bg-[var(--surface-input)]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          active ? "bg-white/20 text-white" : "bg-[var(--brand-soft)] text-[var(--brand-dark)]"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                    {item.locked && (
+                      <span title={t.fullAccessRequired}>
+                        <Lock className="w-3.5 h-3.5 opacity-70 shrink-0" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Offline Pill */}
+      <div className="pt-3 border-t border-[var(--line-blue)]">
+        <div className="px-3 py-2 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-dark)] text-[11px] font-semibold flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <span className="truncate">{t.worksOffline}</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="auth-app-shell">
+      {/* Desktop Sidebar */}
+      <aside className="no-print hidden lg:block sidebar">{sidebarContent}</aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="no-print fixed inset-0 z-50 lg:hidden flex">
+          <div className="w-[264px] bg-[var(--surface)] h-full p-4 shadow-2xl overflow-y-auto">{sidebarContent}</div>
+          <div className="flex-1 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="main-column">
+        {/* Account Utility Bar */}
+        <div className="no-print bg-[var(--surface)] border-b border-[var(--line-blue)] px-4 sm:px-7 py-1.5 flex items-center justify-between text-[11px]">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[var(--ink)]">{session.displayName}</span>
+            <span className="px-2 py-0.5 rounded-full bg-[var(--surface-input)] border border-[var(--line-blue)] font-mono font-bold">
+              {session.username}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            {isTrial && (
+              <button
+                type="button"
+                onClick={() => setUpgradeModal({ open: true, reason: "Activate Full Access" })}
+                className="text-[var(--primary-blue)] font-bold hover:underline cursor-pointer"
+              >
+                Activate Key
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSession(null)}
+              className="inline-flex items-center gap-1 text-[var(--muted)] hover:text-rose-600 font-semibold cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              {t.signOut}
+            </button>
+          </div>
+        </div>
+
+        {/* Trial Marquee Banner */}
+        {isTrial && (
+          <div className="no-print trial-notice">
+            <div className="trial-marquee-track">
+              <span>
+                🎉 {t.trialBannerPrefix} Full Access (PDF, A4 Print & Past Papers): Rs.{" "}
+                {brand.promoPrice.toLocaleString()} · WhatsApp: {brand.phone}
+              </span>
+              <span>
+                🌸 නොමිලේ අත්හදා බැලීමේ කාලය — ස්ටිකර් නිර්මාණය කර පරීක්ෂා කළ හැකිය. සම්පූර්ණ මුද්‍රණ පහසුකම් සඳහා රු.{" "}
+                {brand.promoPrice.toLocaleString()} ({brand.phone})
+              </span>
+              <span>
+                ✨ இலவச சோதனை முறை — முழு அச்சு மற்றும் PDF வசதிக்கு Rs. {brand.promoPrice.toLocaleString()} ({brand.phone})
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Topbar */}
+        <header className="no-print topbar">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 rounded-xl border border-[var(--line-blue)]"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={history.length === 0}
+              onClick={goBack}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--line-blue)] text-xs font-semibold disabled:opacity-40 hover:bg-[var(--surface-input)] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {t.back}
+            </button>
+            <div className="text-xs truncate">
+              <span className="text-[var(--muted)]">{t.yourBookshop} / </span>
+              <span className="font-bold">{currentNavTitle}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({ ...settings, theme: settings.theme === "light" ? "dark" : "light" })
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] text-xs font-semibold cursor-pointer"
+            >
+              {settings.theme === "dark" ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{settings.theme === "dark" ? t.lightMode : t.darkMode}</span>
+            </button>
+
+            <select
+              aria-label="Language"
+              value={settings.language}
+              onChange={(e) => updateSettings({ ...settings, language: e.target.value as AppLanguage })}
+              className="h-8 px-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] text-xs font-semibold outline-none"
+            >
+              <option value="si">සිංහල</option>
+              <option value="en">English</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                changeActiveDesign(createDesignFromTemplate(FEATURED_TEMPLATES[0], "sticker"));
+                navigate("create-sticker");
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--primary-blue)] hover:bg-[var(--primary-blue-hover)] text-white text-xs font-bold cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t.newDesign}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Active Screen Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto">
+          {activeNav === "home" && (
+            <HomeScreen
+              brand={brand}
+              language={settings.language}
+              recentDesigns={savedDesigns}
+              onNavigate={navigate}
+              onCreateSticker={(mode, tpl) => {
+                const baseTpl =
+                  tpl ||
+                  (mode === "cover"
+                    ? FEATURED_TEMPLATES.find((t) => t.category === "Notebook covers")!
+                    : FEATURED_TEMPLATES[0]);
+                changeActiveDesign(createDesignFromTemplate(baseTpl, mode));
+                navigate("create-sticker");
+              }}
+              onOpenSavedDesign={(sd) => {
+                changeActiveDesign(sd.design, false);
+                navigate("create-sticker");
+              }}
+            />
+          )}
+
+          {activeNav === "create-sticker" && (
+            <CreateStickerScreen
+              design={activeDesign}
+              typingMode={settings.typingMode}
+              customSubjects={settings.customSubjects}
+              customAssets={customAssets}
+              isTrial={isTrial}
+              onChangeDesign={changeActiveDesign}
+              onUndo={handleUndo}
+              canUndo={undoStack.length > 0}
+              onSaveDesign={handleSaveDesign}
+              onSaveTemplate={handleSaveTemplate}
+              onNavigate={navigate}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "templates" && (
+            <TemplatesScreen
+              customTemplates={customTemplates}
+              onChooseTemplate={(tpl) => {
+                changeActiveDesign(createDesignFromTemplate(tpl, tpl.category === "Notebook covers" ? "cover" : "sticker"));
+                navigate("create-sticker");
+              }}
+              onApplyToCurrent={(tpl) => {
+                const next = createDesignFromTemplate(tpl, activeDesign.mode);
+                changeActiveDesign({
+                  ...next,
+                  id: activeDesign.id,
+                  studentName: activeDesign.studentName,
+                  schoolName: activeDesign.schoolName,
+                  grade: activeDesign.grade,
+                  classDivision: activeDesign.classDivision,
+                  subjects: activeDesign.subjects,
+                });
+                navigate("create-sticker");
+              }}
+              onDuplicateTemplate={async (tpl) => {
+                const dup: StickerTemplate = { ...tpl, id: `dup-${Date.now()}`, name: `${tpl.name} Copy`, isCustom: true };
+                await idbPut("templates", dup);
+                setCustomTemplates((prev) => [dup, ...prev]);
+              }}
+              onNewBlankBW={() => {
+                const bw = FEATURED_TEMPLATES.find((t) => t.id === "plain-black-70x31")!;
+                changeActiveDesign(createDesignFromTemplate(bw, "sticker"));
+                navigate("create-sticker");
+              }}
+            />
+          )}
+
+          {activeNav === "subject-only" && (
+            <SubjectOnlyScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+              onSendToA4Print={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "subject-cards" && (
+            <SubjectCardDesignerScreen
+              onEditCardsInStudio={(d) => {
+                changeActiveDesign(d);
+                navigate("create-sticker");
+              }}
+              onPrintCards={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "photo-labels" && (
+            <PhotoLabelsScreen
+              typingMode={settings.typingMode}
+              onPreviewA4={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "school-logo-labels" && (
+            <SchoolLogoLabelsScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+              onPreviewA4={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "blank-fillable" && (
+            <BlankFillableScreen
+              onPreviewA4={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "worksheet-maker" && (
+            <WorksheetMakerScreen
+              savedWorksheets={savedWorksheets}
+              isTrial={isTrial}
+              onSaveWorksheet={async (ws) => {
+                await idbPut("worksheets", ws);
+                setSavedWorksheets((prev) => [ws, ...prev.filter((x) => x.id !== ws.id)]);
+              }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {(activeNav === "recent-designs" || activeNav === "saved-designs") && (
+            <DesignsLibraryScreen
+              mode={activeNav === "recent-designs" ? "recent" : "saved"}
+              designs={savedDesigns}
+              onOpenDesign={(sd) => {
+                changeActiveDesign(sd.design, false);
+                navigate("create-sticker");
+              }}
+              onToggleFav={async (id) => {
+                const target = savedDesigns.find((x) => x.id === id);
+                if (!target) return;
+                const updated = { ...target, isFavourite: !target.isFavourite };
+                await idbPut("designs", updated);
+                setSavedDesigns((prev) => prev.map((x) => (x.id === id ? updated : x)));
+              }}
+              onRename={async (id, newTitle) => {
+                const target = savedDesigns.find((x) => x.id === id);
+                if (!target) return;
+                const updated = { ...target, title: newTitle, design: { ...target.design, title: newTitle } };
+                await idbPut("designs", updated);
+                setSavedDesigns((prev) => prev.map((x) => (x.id === id ? updated : x)));
+              }}
+              onDuplicate={async (sd) => {
+                const dup: SavedDesign = {
+                  ...sd,
+                  id: `dup-${Date.now()}`,
+                  title: `${sd.title} Copy`,
+                  updatedAt: Date.now(),
+                };
+                await idbPut("designs", dup);
+                setSavedDesigns((prev) => [dup, ...prev]);
+              }}
+              onDelete={async (id) => {
+                await idbDelete("designs", id);
+                setSavedDesigns((prev) => prev.filter((x) => x.id !== id));
+              }}
+              onImportJson={async (sd) => {
+                await idbPut("designs", sd);
+                setSavedDesigns((prev) => [sd, ...prev]);
+              }}
+            />
+          )}
+
+          {activeNav === "png-assets" && (
+            <PngAssetsScreen
+              customAssets={customAssets}
+              onAddCustomAsset={async (asset) => {
+                await idbPut("assets", asset);
+                setCustomAssets((prev) => [asset, ...prev]);
+              }}
+              onDeleteCustomAsset={async (id) => {
+                await idbDelete("assets", id);
+                setCustomAssets((prev) => prev.filter((x) => x.id !== id));
+              }}
+              onAddToSticker={(asset, pos) => {
+                changeActiveDesign({
+                  ...activeDesign,
+                  decorations: [
+                    ...activeDesign.decorations,
+                    {
+                      id: `dec-${Date.now()}`,
+                      assetId: asset.id,
+                      src: asset.src,
+                      x: pos.x,
+                      y: pos.y,
+                      size: 46,
+                      rotation: 0,
+                      zIndex: activeDesign.decorations.length + 1,
+                    },
+                  ],
+                });
+              }}
+            />
+          )}
+
+          {activeNav === "colouring-library" && (
+            <ColouringLibraryScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {(activeNav === "past-papers" || activeNav === "grade-6-9-papers") && (
+            <PastPapersScreen
+              mode={activeNav === "grade-6-9-papers" ? "grade-6-9" : "past-papers"}
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "cv-builder" && (
+            <CvBuilderScreen
+              savedCvs={savedCvs}
+              isTrial={isTrial}
+              onSaveCv={async (cv) => {
+                await idbPut("cvs", cv);
+                setSavedCvs((prev) => [cv, ...prev.filter((x) => x.id !== cv.id)]);
+              }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "documents-forms" && (
+            <DocumentsFormsScreen
+              savedDocs={savedDocs}
+              isTrial={isTrial}
+              onSaveDoc={async (doc) => {
+                await idbPut("documents", doc);
+                setSavedDocs((prev) => [doc, ...prev.filter((x) => x.id !== doc.id)]);
+              }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "a4-print-studio" && (
+            <A4PrintStudioScreen
+              design={activeDesign}
+              isTrial={isTrial}
+              onChangeDesign={(d) => changeActiveDesign(d)}
+              onBackToEditor={() => navigate("create-sticker")}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "notice-templates" && (
+            <NoticeTemplatesScreen
+              savedNotices={savedNotices}
+              isTrial={isTrial}
+              onSaveNotice={async (n) => {
+                await idbPut("notices", n);
+                setSavedNotices((prev) => [n, ...prev.filter((x) => x.id !== n.id)]);
+              }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "sinhala-hodiya" && (
+            <SinhalaHodiyaScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "custom-print-studio" && (
+            <CustomPrintStudioScreen
+              savedCustomPrints={savedCustomPrints}
+              isTrial={isTrial}
+              onSaveCustomPrint={async (cp) => {
+                await idbPut("customPrints", cp);
+                setSavedCustomPrints((prev) => [cp, ...prev.filter((x) => x.id !== cp.id)]);
+              }}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "settings" && (
+            <SettingsScreen
+              session={session}
+              settings={settings}
+              brand={brand}
+              onChangeSettings={updateSettings}
+              onChangeBrand={setBrand}
+              onOpenActivateModal={() => setUpgradeModal({ open: true, reason: "Activate License Key" })}
+            />
+          )}
+        </main>
+
+        {/* Footer */}
+        <footer className="no-print border-t border-[var(--line-blue)] bg-[var(--surface)] px-6 py-4 text-xs text-[var(--muted)] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <StudioMarkIcon className="w-7 h-7" />
+            <div>
+              <p className="font-bold text-[var(--ink)]">{brand.brandName} Stationery / CREATIVE STUDIO</p>
+              <p className="text-[11px]">© 2026 {brand.developerName}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>{brand.phone}</span>
+            <span>{brand.email}</span>
+          </div>
+        </footer>
+      </div>
+
+      {/* Modals & Support FAB */}
+      <TrialWelcomeModal
+        brand={brand}
+        username={session.username}
+        open={trialWelcomeOpen}
+        onClose={() => setTrialWelcomeOpen(false)}
+        onOpenActivate={() => setUpgradeModal({ open: true, reason: "Activate Full Access" })}
+      />
+
+      <FullAccessModal
+        brand={brand}
+        username={session.username}
+        open={upgradeModal.open}
+        reason={upgradeModal.reason}
+        onClose={() => setUpgradeModal({ open: false })}
+        onActivated={(key) => {
+          setSession((prev) =>
+            prev ? { ...prev, role: "full", displayName: `${brand.brandName} Pro`, activatedKey: key } : prev
+          );
+        }}
+      />
+
+      <SupportFabModal brand={brand} />
+    </div>
+  );
+}
