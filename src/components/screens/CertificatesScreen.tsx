@@ -107,9 +107,13 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
   const [draftModalOpen, setDraftModalOpen] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
   const [emblemTick, setEmblemTick] = useState(0);
+  const [showGuides, setShowGuides] = useState(false);
 
   useEffect(() => {
     getNationalEmblemImage(() => setEmblemTick((t) => t + 1));
+    if (typeof document !== "undefined" && "fonts" in document) {
+      document.fonts.ready.then(() => setEmblemTick((t) => t + 1));
+    }
   }, []);
 
   useEffect(() => {
@@ -156,13 +160,14 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
         logoX,
         logoY,
         lines,
+        showGuides,
       },
       1120,
       792
     );
   },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, lines, emblemTick]);
+  [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, lines, emblemTick, showGuides]);
 
   useEffect(() => {
     drawNow();
@@ -299,12 +304,37 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
       onRequestUpgrade("Full access required for Certificate export & printing");
       return;
     }
-    const c = canvasRef.current;
-    if (!c) return;
-    const baseName = `certificate-${activeTpl.id}`;
-    if (kind === "png") downloadCanvasPng(c, baseName);
-    else if (kind === "pdf") downloadCanvasOnA4Pdf(c, baseName, "landscape");
-    else printCanvasOnA4(c, "landscape");
+    // Render a crisp 2240 × 1584 (300 DPI print-ready) offscreen canvas without guide lines
+    const hiRes = document.createElement("canvas");
+    renderCertificateToCanvas(
+      hiRes,
+      {
+        template: activeTpl,
+        bgColor,
+        frameColor,
+        accentColor,
+        borderThickness,
+        showRibbonBadge,
+        ribbonColor,
+        badgeText,
+        badgeSize,
+        badgeX,
+        badgeY,
+        showEmblem,
+        logoImg,
+        logoSize,
+        logoX,
+        logoY,
+        lines,
+        showGuides: false,
+      },
+      2240,
+      1584
+    );
+    const baseName = `certificate-${activeTpl.id}-300dpi`;
+    if (kind === "png") downloadCanvasPng(hiRes, baseName);
+    else if (kind === "pdf") downloadCanvasOnA4Pdf(hiRes, baseName, "landscape");
+    else printCanvasOnA4(hiRes, "landscape");
   };
 
   return (
@@ -419,11 +449,22 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
             />
           </div>
 
-          <p className="text-xs text-[var(--muted)]">
-            {isSi
-              ? "පදක්කම, ලාංඡනය හෝ පෙළ ඇදලා තැන වෙනස් කරන්න. දිගු පේළි ඉඩ අනුව කුඩා වේ."
-              : "Drag the badge, logo or text to move it. Long lines shrink to fit."}{" "}
-            <span className="font-mono font-semibold text-[var(--ink)]">A4 Landscape · 297 × 210 mm</span>
+          <p className="text-xs text-[var(--muted)] flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {isSi
+                ? "පදක්කම, ලාංඡනය හෝ පෙළ ඇදලා තැන වෙනස් කරන්න. දිගු පේළි ඉඩ අනුව කුඩා වේ."
+                : "Drag the badge, logo or text to move it. Exports at 2240 × 1584 px (300 DPI print-ready)."}{" "}
+              <span className="font-mono font-semibold text-[var(--ink)]">A4 Landscape · 297 × 210 mm</span>
+            </span>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--ink)]">
+              <input
+                type="checkbox"
+                checked={showGuides}
+                onChange={(e) => setShowGuides(e.target.checked)}
+                className="accent-[var(--primary-blue)]"
+              />
+              {isSi ? "මුද්‍රණ සීමා රේඛාව (Safe Margin)" : "Safe print margin guide"}
+            </label>
           </p>
         </div>
 

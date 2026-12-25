@@ -198,24 +198,60 @@ export function drawFittedTextLine(
   font: string,
   fontSizePx: number,
   color: string,
-  bold: boolean
+  bold: boolean,
+  opts?: { italic?: boolean; letterSpacingPx?: number; wrap?: boolean; lineHeight?: number }
 ): { width: number; height: number } {
   if (!text) return { width: 0, height: fontSizePx };
   ctx.save();
   const weight = bold ? "700" : "400";
-  const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, sans-serif`;
+  const style = opts?.italic ? "italic" : "normal";
+  const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, serif`;
   let actualSize = fontSizePx;
-  ctx.font = `${weight} ${actualSize}px ${fontStack}`;
+  ctx.font = `${style} ${weight} ${actualSize}px ${fontStack}`;
+
+  if (opts?.letterSpacingPx && "letterSpacing" in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${opts.letterSpacingPx}px`;
+  }
+
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (opts?.wrap && maxWidth > 0) {
+    const words = text.split(/\s+/);
+    const wrappedLines: string[] = [];
+    let current = "";
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth || !current) {
+        current = candidate;
+      } else {
+        wrappedLines.push(current);
+        current = word;
+      }
+    }
+    if (current) wrappedLines.push(current);
+
+    const lh = actualSize * (opts.lineHeight ?? 1.44);
+    const totalH = wrappedLines.length * lh;
+    let widest = 0;
+    const startY = y - (totalH - lh) / 2;
+    wrappedLines.forEach((ln, idx) => {
+      const mw = ctx.measureText(ln).width;
+      if (mw > widest) widest = mw;
+      ctx.fillText(ln, x, startY + idx * lh);
+    });
+    ctx.restore();
+    return { width: Math.max(widest, 24), height: totalH };
+  }
+
   let measured = ctx.measureText(text).width;
   if (maxWidth > 0 && measured > maxWidth) {
     const scale = Math.max(0.25, maxWidth / measured);
     actualSize = fontSizePx * scale;
-    ctx.font = `${weight} ${actualSize}px ${fontStack}`;
+    ctx.font = `${style} ${weight} ${actualSize}px ${fontStack}`;
     measured = ctx.measureText(text).width;
   }
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
   ctx.fillText(text, x, y);
   ctx.restore();
   return { width: Math.max(measured, 24), height: actualSize * 1.2 };
