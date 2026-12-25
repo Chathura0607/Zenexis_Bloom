@@ -7,7 +7,7 @@ import { SUBJECT_CATALOG } from "@/lib/subjects";
 import { FEATURED_TEMPLATES, createDesignFromTemplate } from "@/lib/templates";
 import { AppLanguage, BrandConfig, NavSectionId, SavedDesign, StickerTemplate } from "@/lib/types";
 import { StickerCanvas } from "../StickerCanvas";
-import { ArrowRight, BookOpen, Car, FolderOpen, Palette, Sparkles, Sticker } from "lucide-react";
+import { ArrowRight, BookOpen, Car, Sparkles, Sticker } from "lucide-react";
 
 interface HomeScreenProps {
   brand: BrandConfig;
@@ -28,12 +28,12 @@ const CARTOON_VEHICLES = [
 ];
 
 const CARTOON_STICKERS = [
-  { id: "stitch-cute", name: "Stitch", size: "63 × 63 mm", bg: "#eff6ff", bg2: "#dbeafe", border: "#3b82f6" },
-  { id: "labubu-elf", name: "Labubu", size: "63 × 63 mm", bg: "#fdf4ff", bg2: "#f5d0fe", border: "#c026d3" },
-  { id: "woodland-hedgehog", name: "Woodland Hedgehog", size: "63 × 63 mm", bg: "#fffbeb", bg2: "#fde68a", border: "#d97706" },
-  { id: "moon-cat", name: "Moonlight Cat", size: "63 × 63 mm", bg: "#eef2ff", bg2: "#c7d2fe", border: "#4f46e5" },
-  { id: "maple-mage", name: "Maple Mage", size: "63 × 63 mm", bg: "#fff7ed", bg2: "#fed7aa", border: "#ea580c" },
-  { id: "coral-axolotl", name: "Coral Reef Axolotl", size: "63 × 63 mm", bg: "#fff1f2", bg2: "#fecdd3", border: "#f43f5e" },
+  { id: "rainbow-unicorn", name: "Rainbow Unicorn", size: "90 × 60 mm", bg: "#fdf2f8", bg2: "#fce7f3", border: "#ec4899" },
+  { id: "lotus-temple", name: "Lotus Temple", size: "90 × 60 mm", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb" },
+  { id: "teddy-daisies", name: "Daisy Bear", size: "90 × 60 mm", bg: "#fefce8", bg2: "#fef9c3", border: "#eab308" },
+  { id: "rose-princess", name: "Rose Bow", size: "90 × 60 mm", bg: "#fff1f2", bg2: "#ffe4e6", border: "#ec4899" },
+  { id: "space-astronaut", name: "Space Explorer", size: "90 × 60 mm", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5" },
+  { id: "book-buddy", name: "Book Buddy", size: "90 × 60 mm", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7" },
 ];
 
 export function HomeScreen({
@@ -242,7 +242,7 @@ export function HomeScreen({
               <img
                 src={getAssetSrc(c.id)}
                 alt={c.name}
-                className="w-24 h-24 mx-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform"
+                className="w-24 h-24 mx-auto object-contain mix-blend-multiply drop-shadow-sm group-hover:scale-105 transition-transform"
               />
               <p className="text-xs font-extrabold text-slate-900 mt-2">{c.name}</p>
               <p className="text-[10px] text-slate-600">{c.size}</p>
@@ -254,10 +254,10 @@ export function HomeScreen({
       {/* Quick Access */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { id: "colouring-library" as NavSectionId, title: "Picture Colouring Library", desc: "Grade 1–4 Environment picture sheets", icon: Palette, color: "bg-rose-50 dark:bg-rose-950/30 text-rose-600" },
-          { id: "worksheet-maker" as NavSectionId, title: "Kids Learning & Worksheet Maker", desc: "9 learning paths · A4 ready", icon: BookOpen, color: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600" },
-          { id: "png-assets" as NavSectionId, title: "PNG assets", desc: "Studio illustrations & art drawer", icon: Sparkles, color: "bg-amber-50 dark:bg-amber-950/30 text-amber-600" },
-          { id: "saved-designs" as NavSectionId, title: "Saved designs", desc: "Manage, duplicate & export JSON", icon: FolderOpen, color: "bg-blue-50 dark:bg-blue-950/30 text-blue-600" },
+          { id: "certificates" as NavSectionId, title: "Certificates (සහතික පත්‍ර)", desc: "80 print-ready 300 DPI foil templates", icon: Sparkles, color: "bg-amber-50 dark:bg-amber-950/30 text-amber-600" },
+          { id: "number-plates" as NavSectionId, title: "Number Plates (අංක තහඩු)", desc: "Car & Bike · Real Sri Lankan emblem", icon: Car, color: "bg-blue-50 dark:bg-blue-950/30 text-blue-600" },
+          { id: "notebook-covers" as NavSectionId, title: "Notebook Covers (පොත් කවර)", desc: "A4 luxury covers · Gold-bevel frames", icon: BookOpen, color: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600" },
+          { id: "illustrated-stickers" as NavSectionId, title: "Illustrated Name Stickers", desc: "Die-cut vinyl studio collection", icon: Sticker, color: "bg-rose-50 dark:bg-rose-950/30 text-rose-600" },
         ].map((tile) => {
           const Icon = tile.icon;
           return (

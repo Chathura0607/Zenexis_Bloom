@@ -262,20 +262,29 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
           onClick={() => onSelectTemplate(cardToTemplate(card), mode)}
           className="w-full p-3 cursor-pointer text-left"
         >
-          {/* Die-Cut Clean White Commercial Sticker Card */}
-          <div
-            className="w-full rounded-[14px] bg-white p-2 flex items-center gap-2 shadow-sm overflow-hidden relative"
-            style={{
-              aspectRatio: "90 / 60",
-              border: `2.8px solid ${card.border}`,
-              boxShadow: `0 0 0 1px rgba(255,255,255,0.9), inset 0 0 0 1.5px ${card.pillBg}`,
-            }}
-          >
-            {/* Subtle corner tint behind illustration */}
+          {/* Realistic Die-Cut Glossy Vinyl Sticker Card */}
+          <div className="p-2 rounded-[18px] bg-slate-100/90 dark:bg-slate-800/60">
             <div
-              className="pointer-events-none absolute -left-6 -bottom-6 w-28 h-28 rounded-full opacity-55"
-              style={{ background: card.pillBg }}
-            />
+              className="w-full rounded-[14px] bg-white p-2 flex items-center gap-2 overflow-hidden relative"
+              style={{
+                aspectRatio: "90 / 60",
+                border: `2.8px solid ${card.border}`,
+                boxShadow: `0 0 0 3px #ffffff, 0 8px 18px -5px rgba(15,23,42,0.22), inset 0 0 0 1.5px ${card.pillBg}`,
+              }}
+            >
+              {/* Glossy vinyl lamination reflection sheen */}
+              <div
+                className="pointer-events-none absolute inset-0 z-20"
+                style={{
+                  background:
+                    "linear-gradient(120deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 32%, rgba(255,255,255,0) 52%)",
+                }}
+              />
+              {/* Subtle corner tint behind illustration */}
+              <div
+                className="pointer-events-none absolute -left-6 -bottom-6 w-28 h-28 rounded-full opacity-55"
+                style={{ background: card.pillBg }}
+              />
 
             {/* Crisp Full-Height Character Illustration */}
             <div className="relative z-10 w-[47%] h-full flex items-center justify-center shrink-0">
@@ -345,6 +354,7 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
                   </span>
                 </>
               )}
+            </div>
             </div>
           </div>
         </button>

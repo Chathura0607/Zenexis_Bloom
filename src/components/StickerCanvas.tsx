@@ -53,6 +53,10 @@ export function StickerCanvas({
     borderColor: design.borderColor,
     width: `${widthPx}px`,
     height: `${heightPx}px`,
+    boxShadow:
+      design.mode === "cover"
+        ? "0 14px 32px -12px rgba(15,23,42,0.28), inset 0 0 0 1px rgba(255,255,255,0.65)"
+        : "0 0 0 3px #ffffff, 0 8px 20px -6px rgba(15,23,42,0.22), inset 0 0 0 1.5px rgba(255,255,255,0.7)",
   };
 
   const startDrag = (
@@ -94,6 +98,15 @@ export function StickerCanvas({
       style={bgStyle}
       className={`relative overflow-hidden select-none shadow-sm ${className}`}
     >
+      {/* Decorative Glossy Vinyl Sheen (preview only) */}
+      <div
+        className="no-print absolute inset-0 pointer-events-none z-20"
+        style={{
+          background:
+            "linear-gradient(122deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 28%, rgba(255,255,255,0) 48%)",
+        }}
+      />
+
       {/* Decorative Pattern Overlay */}
       {design.pattern === "dots" && (
         <div

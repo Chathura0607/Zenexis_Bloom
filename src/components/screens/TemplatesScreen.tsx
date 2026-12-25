@@ -132,7 +132,7 @@ export function TemplatesScreen({
             >
               <div>
                 <div
-                  className="h-28 rounded-xl border flex items-center justify-center gap-3 px-3 relative overflow-hidden"
+                  className="h-28 rounded-xl border-2 flex items-center justify-center gap-3 px-3 relative overflow-hidden"
                   style={{
                     background:
                       tpl.bgFillStyle === "gradient"
@@ -140,11 +140,16 @@ export function TemplatesScreen({
                         : tpl.bgColor,
                     borderColor: tpl.borderColor,
                     borderStyle: tpl.borderStyle === "none" ? "solid" : tpl.borderStyle,
+                    boxShadow: "0 0 0 2px #fff, 0 6px 14px -6px rgba(15,23,42,0.2)",
                   }}
                 >
                   {assetSrc && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={assetSrc} alt={tpl.name} className="w-16 h-16 object-contain shrink-0 drop-shadow-xs" />
+                    <img
+                      src={assetSrc}
+                      alt={tpl.name}
+                      className={`w-20 h-20 object-contain shrink-0 ${assetSrc.endsWith(".jpg") && tpl.category !== "Notebook covers" ? "mix-blend-multiply" : "drop-shadow-xs"}`}
+                    />
                   )}
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold truncate" style={{ color: tpl.textColor }}>
