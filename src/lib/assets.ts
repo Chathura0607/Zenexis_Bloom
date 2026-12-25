@@ -253,6 +253,20 @@ function richCritterSvg(kind: "bunny" | "panda" | "bear" | "owl" | "rocket" | "r
 }
 
 export const BUILT_IN_ASSETS: ArtAsset[] = [
+  // Studio Edition — High-resolution commercial stationery illustrations
+  { id: "rainbow-unicorn", name: "Rainbow Unicorn", category: "Cartoon", builtIn: true, src: "/art/rainbow-unicorn.jpg" },
+  { id: "teddy-daisies", name: "Daisy Teddy Bear", category: "Animals", builtIn: true, src: "/art/teddy-daisies.jpg" },
+  { id: "lotus-temple", name: "Lotus Temple", category: "Nature", builtIn: true, src: "/art/lotus-temple.jpg" },
+  { id: "school-bus", name: "School Bus Boy", category: "School", builtIn: true, src: "/art/school-bus.jpg" },
+  { id: "book-buddy", name: "Book Buddy Girl", category: "School", builtIn: true, src: "/art/book-buddy.jpg" },
+  { id: "gingham-bunny", name: "Gingham Bunny", category: "Animals", builtIn: true, src: "/art/gingham-bunny.jpg" },
+  { id: "rose-princess", name: "Rose Fairy Princess", category: "Cartoon", builtIn: true, src: "/art/rose-princess.jpg" },
+  { id: "space-astronaut", name: "Space Astronaut", category: "Space", builtIn: true, src: "/art/space-astronaut.jpg" },
+  { id: "football-hero", name: "Football Hero", category: "Sports", builtIn: true, src: "/art/football-hero.jpg" },
+  { id: "royal-castle-cover", name: "Royal Castle Palace", category: "Cartoon", builtIn: true, src: "/art/royal-castle-cover.jpg" },
+  { id: "forest-explorer-cover", name: "Forest Explorer", category: "Nature", builtIn: true, src: "/art/forest-explorer-cover.jpg" },
+  { id: "ocean-learning-cover", name: "Ocean Reef Learning", category: "Nature", builtIn: true, src: "/art/ocean-learning-cover.jpg" },
+
   // Cartoon — Real AI-generated transparent PNG illustrations + crisp vector critters
   { id: "stitch-cute", name: "Stitch Blue Buddy", category: "Cartoon", builtIn: true, src: "/art/stitch-cute.png" },
   { id: "labubu-elf", name: "Woodland Bunny Elf", category: "Cartoon", builtIn: true, src: "/art/labubu-elf.png" },
