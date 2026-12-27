@@ -169,6 +169,49 @@ export function AdminDashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [copiedId, setCopiedId] = useState("");
+  const [planPrices, setPlanPrices] = useState<{ lifetime: number; yearly: number; monthly: number }>(() => {
+    if (typeof window === "undefined") return { lifetime: 750, yearly: 600, monthly: 300 };
+    try {
+      const saved = localStorage.getItem("zb_admin_plan_prices");
+      if (saved) return { lifetime: 750, yearly: 600, monthly: 300, ...JSON.parse(saved) };
+    } catch {
+      // ignore
+    }
+    return { lifetime: 750, yearly: 600, monthly: 300 };
+  });
+
+  const updatePlanPrice = (plan: "lifetime" | "yearly" | "monthly", value: number) => {
+    const next = { ...planPrices, [plan]: Math.max(0, Number(value) || 0) };
+    setPlanPrices(next);
+    try {
+      localStorage.setItem("zb_admin_plan_prices", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const isExpiringSoon = (lic: LicenseItem) => {
+    if (lic.status !== "active" || !lic.expires_at) return false;
+    const msLeft = new Date(lic.expires_at).getTime() - Date.now();
+    return msLeft > 0 && msLeft <= 7 * 24 * 60 * 60 * 1000;
+  };
+
+  const revStats = licenses.reduce(
+    (acc, lic) => {
+      if (lic.plan === "lifetime") acc.lifetime++;
+      else if (lic.plan === "yearly") acc.yearly++;
+      else if (lic.plan === "monthly") acc.monthly++;
+      if (isExpiringSoon(lic)) acc.expiringSoon++;
+      if (lic.status !== "revoked" && lic.plan !== "trial") {
+        acc.revenue += planPrices[lic.plan] || 0;
+      }
+      return acc;
+    },
+    { lifetime: 0, yearly: 0, monthly: 0, expiringSoon: 0, revenue: 0 }
+  );
+
+  const displayedLicenses =
+    statusFilter === "expiring7" ? licenses.filter(isExpiringSoon) : licenses;
 
   // Create License Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -217,7 +260,7 @@ export function AdminDashboard() {
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("q", search.trim());
-      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (statusFilter !== "all" && statusFilter !== "expiring7") params.set("status", statusFilter);
       const res = await fetch(`/api/admin/licenses?${params.toString()}`);
       if (res.status === 401) {
         setAuthState("unauth");
@@ -553,6 +596,56 @@ export function AdminDashboard() {
           ))}
         </div>
 
+        {/* Revenue & Plan Breakdown Strip */}
+        <div className="rounded-2xl border border-[#203049] bg-[#101c30] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <p className="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold">Est. Revenue (Active/Issued)</p>
+              <p className="text-xl font-extrabold text-emerald-400 mt-0.5">
+                Rs. {revStats.revenue.toLocaleString("en-LK")}
+              </p>
+            </div>
+            <div className="h-8 w-px bg-[#243652] hidden sm:block" />
+            <div className="flex flex-wrap gap-3">
+              {(
+                [
+                  ["lifetime", "Lifetime", revStats.lifetime],
+                  ["yearly", "Yearly", revStats.yearly],
+                  ["monthly", "Monthly", revStats.monthly],
+                ] as const
+              ).map(([plan, label, count]) => (
+                <div key={plan} className="px-3 py-1.5 rounded-xl bg-[#162742] border border-[#243652]">
+                  <p className="text-[10px] text-slate-400 font-bold">{label}: <span className="text-white">{count}</span></p>
+                  <label className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
+                    Rs.
+                    <input
+                      type="number"
+                      min={0}
+                      value={planPrices[plan]}
+                      onChange={(e) => updatePlanPrice(plan, Number(e.target.value))}
+                      className="w-16 rounded bg-[#0d1624] border border-[#2c4163] px-1 text-emerald-300 font-mono text-[10.5px]"
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === "expiring7" ? "all" : "expiring7")}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+              statusFilter === "expiring7"
+                ? "bg-amber-500 text-slate-950 border-amber-400"
+                : revStats.expiringSoon > 0
+                  ? "bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25"
+                  : "bg-[#162742] text-slate-300 border-[#243652]"
+            }`}
+          >
+            Expiring ≤7d: {revStats.expiringSoon}
+          </button>
+        </div>
+
         {/* Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex p-1 rounded-xl bg-[#122036] border border-[#203049]">
@@ -642,6 +735,7 @@ export function AdminDashboard() {
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active</option>
+                <option value="expiring7">Expiring in 7 Days</option>
                 <option value="pending">Pending Activation</option>
                 <option value="revoked">Revoked</option>
                 <option value="expired">Expired</option>
@@ -661,20 +755,26 @@ export function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1b2b44]">
-                  {licenses.length === 0 ? (
+                  {displayedLicenses.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
                         {loadingData
                           ? "Loading customer licenses..."
-                          : "No licenses found. Click 'Issue New Activation Code' to activate a paid customer."}
+                          : "No licenses found matching your filter."}
                       </td>
                     </tr>
                   ) : (
-                    licenses.map((lic) => {
+                    displayedLicenses.map((lic) => {
                       const waNum = (lic.whatsapp || lic.phone || "").replace(/[^0-9]/g, "");
                       const waHref = waNum
                         ? `https://wa.me/${waNum}?text=${encodeURIComponent(buildWhatsAppMessage(brand.brandName, lic))}`
                         : "";
+                      const expText = lic.expires_at ? lic.expires_at.slice(0, 10) : "";
+                      const renewMsg = `Hello ${lic.customer_name}${lic.shop_name ? ` (${lic.shop_name})` : ""}, your ${brand.brandName} ${lic.plan.toUpperCase()} license${expText ? ` expires on ${expText}` : " is due for renewal"}. To continue uninterrupted printing & PDF access, reply here or call ${brand.phone}. Thank you!`;
+                      const renewHref =
+                        waNum && lic.plan !== "lifetime"
+                          ? `https://wa.me/${waNum}?text=${encodeURIComponent(renewMsg)}`
+                          : "";
                       return (
                         <tr key={lic.id} className="hover:bg-[#172842]/70 align-top">
                           <td className="px-4 py-3.5">
@@ -744,6 +844,17 @@ export function AdminDashboard() {
                                   title="Send Code via WhatsApp"
                                 >
                                   <MessageCircle className="w-3 h-3" /> WhatsApp
+                                </a>
+                              )}
+                              {renewHref && (
+                                <a
+                                  href={renewHref}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/85 hover:bg-amber-500 text-slate-950 text-[11px] font-bold"
+                                  title="Send Renewal Reminder via WhatsApp"
+                                >
+                                  <MessageCircle className="w-3 h-3" /> Renew
                                 </a>
                               )}
                               <button
