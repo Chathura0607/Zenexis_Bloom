@@ -11,15 +11,15 @@ interface BlankFillableScreenProps {
 }
 
 const STUDIO_BLANK_9 = [
-  { id: "unicorn", name: "Rainbow Unicorn", bg: "#ffffff", bg2: "#fce7f3", border: "#ec4899", accent: "#be185d", src: "/art/rainbow-unicorn.jpg" },
-  { id: "book-buddy", name: "Book Buddy", bg: "#ffffff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af", src: "/art/book-buddy.jpg" },
-  { id: "gingham-bunny", name: "Gingham Bunny", bg: "#ffffff", bg2: "#ffe4e6", border: "#f43f5e", accent: "#be123c", src: "/art/gingham-bunny.jpg" },
-  { id: "daisy-bear", name: "Daisy Bear", bg: "#ffffff", bg2: "#fef9c3", border: "#eab308", accent: "#a16207", src: "/art/teddy-daisies.jpg" },
-  { id: "school-bus", name: "School Bus", bg: "#ffffff", bg2: "#ffedd5", border: "#f59e0b", accent: "#b45309", src: "/art/school-bus.jpg" },
-  { id: "ict-robot", name: "Robot Scholar", bg: "#ffffff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3", src: "/art/subj-ict.jpg" },
-  { id: "space-pilot", name: "Space Explorer", bg: "#ffffff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6", src: "/art/space-astronaut.jpg" },
-  { id: "rose-bow", name: "Rose Bow", bg: "#ffffff", bg2: "#fdf2f8", border: "#db2777", accent: "#9d174d", src: "/art/rose-princess.jpg" },
-  { id: "football-hero", name: "Football Hero", bg: "#ffffff", bg2: "#e0f2fe", border: "#0284c7", accent: "#0369a1", src: "/art/football-hero.jpg" },
+  { id: "unicorn", name: "Rainbow Unicorn", bg: "#fff5fb", bg2: "#fce7f3", border: "#ec4899", accent: "#be185d", src: "/art/rainbow-unicorn.png" },
+  { id: "book-buddy", name: "Book Buddy", bg: "#f0f7ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af", src: "/art/book-buddy.png" },
+  { id: "gingham-bunny", name: "Gingham Bunny", bg: "#fff5f6", bg2: "#ffe4e6", border: "#f43f5e", accent: "#be123c", src: "/art/gingham-bunny.png" },
+  { id: "daisy-bear", name: "Daisy Bear", bg: "#fffdf0", bg2: "#fef9c3", border: "#eab308", accent: "#a16207", src: "/art/teddy-daisies.png" },
+  { id: "school-bus", name: "School Bus", bg: "#fffaf2", bg2: "#ffedd5", border: "#f59e0b", accent: "#b45309", src: "/art/school-bus.png" },
+  { id: "ict-robot", name: "Robot Scholar", bg: "#f3f4ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3", src: "/art/subj-ict.png" },
+  { id: "space-pilot", name: "Space Explorer", bg: "#f7f5ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6", src: "/art/space-astronaut.png" },
+  { id: "rose-bow", name: "Rose Bow", bg: "#fff5fa", bg2: "#fdf2f8", border: "#db2777", accent: "#9d174d", src: "/art/rose-princess.png" },
+  { id: "football-hero", name: "Football Hero", bg: "#f2faff", bg2: "#e0f2fe", border: "#0284c7", accent: "#0369a1", src: "/art/football-hero.png" },
 ];
 
 export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
@@ -67,39 +67,43 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
     borderRadiusPx: 16,
     accentColor: card.accent,
     pattern: "none",
-    decorations: [{ id: "bf-art", src: card.src, x: 19, y: 50, size: 70, rotation: 0, zIndex: 1 }],
+    decorations: [{ id: "bf-art", src: card.src, x: 21, y: 50, size: 86, rotation: 0, zIndex: 1 }],
     subjects: [{ id: "bf-s", name: mode === "blank" ? "................" : subject, medium: "Auto", copies: 8 }],
     fields: {
       name: createDefaultField("name", "Name", mode === "blank" ? "........................" : studentName, {
-        x: 37,
-        y: 16,
-        boxWidth: 59,
-        fontSize: 12,
+        x: 39,
+        y: 13,
+        boxWidth: 57,
+        fontSize: 13.5,
+        weight: 800,
         color: "#0f172a",
         caption: lbl.name,
       }),
       subject: createDefaultField("subject", "Subject", mode === "blank" ? "................" : subject, {
         visible: includeSubject,
-        x: 37,
-        y: 36,
-        boxWidth: 59,
-        fontSize: 12,
+        x: 39,
+        y: 35,
+        boxWidth: 57,
+        fontSize: 13.5,
+        weight: 800,
         color: card.accent,
         caption: lbl.subj,
       }),
       grade: createDefaultField("grade", "Grade", mode === "blank" ? "................" : grade, {
-        x: 37,
+        x: 39,
         y: includeSubject ? 56 : 42,
-        boxWidth: 59,
-        fontSize: 11,
+        boxWidth: 57,
+        fontSize: 12,
+        weight: 700,
         color: "#0f172a",
         caption: lbl.grade,
       }),
       school: createDefaultField("school", "School", mode === "blank" ? "........................" : schoolName, {
-        x: 37,
+        x: 39,
         y: includeSubject ? 75 : 66,
-        boxWidth: 59,
-        fontSize: 10,
+        boxWidth: 57,
+        fontSize: 10.5,
+        weight: 600,
         color: "#334155",
         caption: lbl.school,
       }),
@@ -155,9 +159,9 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
                   <img
                     src={c.src}
                     alt={c.name}
-                    className="w-16 h-16 mx-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
+                    className="w-24 h-24 mx-auto object-contain drop-shadow-[0_4px_8px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
                   />
-                  <p className="text-[11px] font-extrabold text-slate-900 mt-1 truncate">{c.name}</p>
+                  <p className="text-xs font-extrabold text-slate-900 mt-1 truncate">{c.name}</p>
                 </button>
               ))}
             </div>

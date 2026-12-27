@@ -132,7 +132,7 @@ export function TemplatesScreen({
             >
               <div>
                 <div
-                  className="h-28 rounded-xl border-2 flex items-center justify-center gap-3 px-3 relative overflow-hidden"
+                  className="h-36 rounded-xl border-2 flex items-center justify-center gap-2.5 px-2.5 relative overflow-hidden"
                   style={{
                     background:
                       tpl.bgFillStyle === "gradient"
@@ -148,17 +148,17 @@ export function TemplatesScreen({
                     <img
                       src={assetSrc}
                       alt={tpl.name}
-                      className={`w-20 h-20 object-contain shrink-0 ${assetSrc.endsWith(".jpg") && tpl.category !== "Notebook covers" ? "mix-blend-multiply" : "drop-shadow-xs"}`}
+                      className={`w-28 h-28 object-contain shrink-0 ${tpl.category === "Notebook covers" ? "rounded-md shadow-xs" : "drop-shadow-[0_6px_10px_rgba(15,23,42,0.18)]"}`}
                     />
                   )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold truncate" style={{ color: tpl.textColor }}>
+                  <div className="min-w-0 flex-1 text-center">
+                    <p className="text-sm font-black truncate" style={{ color: tpl.textColor }}>
                       Student Name
                     </p>
-                    <p className="text-[11px] font-bold truncate" style={{ color: tpl.accentColor }}>
+                    <p className="text-[13px] font-extrabold truncate mt-0.5" style={{ color: tpl.accentColor }}>
                       Mathematics
                     </p>
-                    <p className="text-[10px] opacity-80 truncate" style={{ color: tpl.textColor }}>
+                    <p className="text-[11px] font-bold opacity-85 truncate mt-0.5" style={{ color: tpl.textColor }}>
                       Grade 05 - A
                     </p>
                   </div>

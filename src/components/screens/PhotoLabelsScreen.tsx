@@ -39,10 +39,10 @@ const PHOTO_THEMES: PhotoTheme[] = [
   { id: "sunset-peach", name: "Sunset Peach", wave1: "#fdba74", wave2: "#ea580c", border: "#ea580c", pillBg: "linear-gradient(90deg,#ffedd5,#fed7aa)", pillText: "#9a3412", motif: "hearts" },
   { id: "butter-daisy", name: "Sunny Daisy", wave1: "#fde68a", wave2: "#f59e0b", border: "#d97706", pillBg: "linear-gradient(90deg,#fef9c3,#fde68a)", pillText: "#92400e", motif: "flowers" },
   { id: "ocean-teal", name: "Ocean Breeze", wave1: "#67e8f9", wave2: "#0891b2", border: "#0891b2", pillBg: "linear-gradient(90deg,#cffafe,#e0f2fe)", pillText: "#155e75", motif: "sparkles" },
-  { id: "unicorn-art", name: "Unicorn Sticker", wave1: "#f9a8d4", wave2: "#a855f7", border: "#c026d3", pillBg: "linear-gradient(90deg,#fdf4ff,#fce7f3)", pillText: "#86198f", motif: "sparkles", art: "/art/rainbow-unicorn.jpg" },
-  { id: "lotus-art", name: "Lotus Temple", wave1: "#fde68a", wave2: "#2563eb", border: "#2563eb", pillBg: "linear-gradient(90deg,#fef3c7,#dbeafe)", pillText: "#1e40af", motif: "flowers", art: "/art/lotus-temple.jpg" },
-  { id: "science-art", name: "Science Scholar", wave1: "#a5f3fc", wave2: "#0891b2", border: "#0891b2", pillBg: "linear-gradient(90deg,#cffafe,#e0f2fe)", pillText: "#155e75", motif: "stars", art: "/art/subj-science.jpg" },
-  { id: "maths-art", name: "Maths Owl", wave1: "#bfdbfe", wave2: "#1d4ed8", border: "#2563eb", pillBg: "linear-gradient(90deg,#dbeafe,#eff6ff)", pillText: "#1e40af", motif: "stars", art: "/art/subj-maths.jpg" },
+  { id: "unicorn-art", name: "Unicorn Sticker", wave1: "#f9a8d4", wave2: "#a855f7", border: "#c026d3", pillBg: "linear-gradient(90deg,#fdf4ff,#fce7f3)", pillText: "#86198f", motif: "sparkles", art: "/art/rainbow-unicorn.png" },
+  { id: "lotus-art", name: "Lotus Temple", wave1: "#fde68a", wave2: "#2563eb", border: "#2563eb", pillBg: "linear-gradient(90deg,#fef3c7,#dbeafe)", pillText: "#1e40af", motif: "flowers", art: "/art/lotus-temple.png" },
+  { id: "science-art", name: "Science Scholar", wave1: "#a5f3fc", wave2: "#0891b2", border: "#0891b2", pillBg: "linear-gradient(90deg,#cffafe,#e0f2fe)", pillText: "#155e75", motif: "stars", art: "/art/subj-science.png" },
+  { id: "maths-art", name: "Maths Owl", wave1: "#bfdbfe", wave2: "#1d4ed8", border: "#2563eb", pillBg: "linear-gradient(90deg,#dbeafe,#eff6ff)", pillText: "#1e40af", motif: "stars", art: "/art/subj-maths.png" },
 ];
 
 function CutePencilMascot({ className = "w-9 h-9" }: { className?: string }) {
@@ -183,7 +183,7 @@ function PhotoLabelCardVisual({
             <img src={photoUrl} alt="Student" className="w-full h-full object-cover" />
           ) : theme.art ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={theme.art} alt="" className="w-full h-full object-contain bg-white/95 p-0.5 mix-blend-normal" />
+            <img src={theme.art} alt="" className="w-full h-full object-contain drop-shadow-md scale-110" />
           ) : (
             <svg viewBox="0 0 64 64" className="w-[82%] h-[82%] opacity-65">
               <circle cx="32" cy="24" r="12" fill={theme.isDark ? "#e0e7ff" : "#ffffff"} />

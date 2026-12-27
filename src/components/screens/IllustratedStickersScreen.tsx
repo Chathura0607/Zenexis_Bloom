@@ -32,7 +32,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#ec4899",
     accent: "#be185d",
     pillBg: "#fdf2f8",
-    imgSrc: "/art/rainbow-unicorn.jpg",
+    imgSrc: "/art/rainbow-unicorn.png",
     assetId: "rainbow-unicorn",
     sizeLabel: "90 × 60 mm",
   },
@@ -44,7 +44,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#2563eb",
     accent: "#1d4ed8",
     pillBg: "#eff6ff",
-    imgSrc: "/art/lotus-temple.jpg",
+    imgSrc: "/art/lotus-temple.png",
     assetId: "lotus-temple",
     sizeLabel: "90 × 60 mm",
   },
@@ -56,7 +56,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#eab308",
     accent: "#b45309",
     pillBg: "#fefce8",
-    imgSrc: "/art/teddy-daisies.jpg",
+    imgSrc: "/art/teddy-daisies.png",
     assetId: "teddy-daisies",
     sizeLabel: "90 × 60 mm",
   },
@@ -68,7 +68,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#ec4899",
     accent: "#be185d",
     pillBg: "#fdf2f8",
-    imgSrc: "/art/rose-princess.jpg",
+    imgSrc: "/art/rose-princess.png",
     assetId: "rose-princess",
     sizeLabel: "90 × 60 mm",
   },
@@ -80,7 +80,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#f472b6",
     accent: "#be185d",
     pillBg: "#fff1f2",
-    imgSrc: "/art/gingham-bunny.jpg",
+    imgSrc: "/art/gingham-bunny.png",
     assetId: "gingham-bunny",
     sizeLabel: "90 × 60 mm",
   },
@@ -92,7 +92,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#3b82f6",
     accent: "#1d4ed8",
     pillBg: "#eff6ff",
-    imgSrc: "/art/book-buddy.jpg",
+    imgSrc: "/art/book-buddy.png",
     assetId: "book-buddy",
     sizeLabel: "90 × 60 mm",
   },
@@ -104,7 +104,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#f59e0b",
     accent: "#b45309",
     pillBg: "#fffbeb",
-    imgSrc: "/art/school-bus.jpg",
+    imgSrc: "/art/school-bus.png",
     assetId: "school-bus",
     sizeLabel: "90 × 60 mm",
   },
@@ -116,7 +116,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#4f46e5",
     accent: "#4338ca",
     pillBg: "#eef2ff",
-    imgSrc: "/art/space-astronaut.jpg",
+    imgSrc: "/art/space-astronaut.png",
     assetId: "space-astronaut",
     sizeLabel: "90 × 60 mm",
   },
@@ -128,7 +128,7 @@ const DESIGNER_STICKERS: DesignerStickerCard[] = [
     border: "#0284c7",
     accent: "#0369a1",
     pillBg: "#f0f9ff",
-    imgSrc: "/art/football-hero.jpg",
+    imgSrc: "/art/football-hero.png",
     assetId: "football-hero",
     sizeLabel: "90 × 60 mm",
   },
@@ -262,62 +262,55 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
           onClick={() => onSelectTemplate(cardToTemplate(card), mode)}
           className="w-full p-3 cursor-pointer text-left"
         >
-          {/* Realistic Die-Cut Glossy Vinyl Sticker Card */}
-          <div className="p-2 rounded-[18px] bg-slate-100/90 dark:bg-slate-800/60">
+          {/* Seamless Die-Cut Glossy Vinyl Sticker Card */}
+          <div
+            className="w-full rounded-[16px] px-2 py-1.5 flex items-center gap-1.5 overflow-hidden relative"
+            style={{
+              aspectRatio: "90 / 60",
+              background: `linear-gradient(145deg, #ffffff 0%, ${card.pillBg} 100%)`,
+              border: `3px solid ${card.border}`,
+              boxShadow: `0 0 0 2.5px #ffffff, 0 10px 20px -6px rgba(15,23,42,0.22)`,
+            }}
+          >
+            {/* Glossy vinyl lamination reflection sheen */}
             <div
-              className="w-full rounded-[14px] bg-white p-2 flex items-center gap-2 overflow-hidden relative"
+              className="pointer-events-none absolute inset-0 z-20"
               style={{
-                aspectRatio: "90 / 60",
-                border: `2.8px solid ${card.border}`,
-                boxShadow: `0 0 0 3px #ffffff, 0 8px 18px -5px rgba(15,23,42,0.22), inset 0 0 0 1.5px ${card.pillBg}`,
+                background:
+                  "linear-gradient(120deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0) 50%)",
               }}
-            >
-              {/* Glossy vinyl lamination reflection sheen */}
-              <div
-                className="pointer-events-none absolute inset-0 z-20"
-                style={{
-                  background:
-                    "linear-gradient(120deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 32%, rgba(255,255,255,0) 52%)",
-                }}
-              />
-              {/* Subtle corner tint behind illustration */}
-              <div
-                className="pointer-events-none absolute -left-6 -bottom-6 w-28 h-28 rounded-full opacity-55"
-                style={{ background: card.pillBg }}
-              />
+            />
 
-            {/* Crisp Full-Height Character Illustration */}
-            <div className="relative z-10 w-[47%] h-full flex items-center justify-center shrink-0">
+            {/* Full-Height Transparent Character Illustration */}
+            <div className="relative z-10 w-[50%] h-full flex items-center justify-center shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={card.imgSrc}
                 alt={card.name}
-                className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] group-hover:scale-105 transition-transform duration-300"
               />
             </div>
 
-            {/* Clean Typography Column */}
-            <div className="relative z-10 flex-1 min-w-0 flex flex-col items-center justify-center text-center px-1">
+            {/* Bold Filled Typography Column */}
+            <div className="relative z-10 flex-1 min-w-0 flex flex-col items-center justify-center text-center pr-0.5">
               {mode === "full" && (
                 <>
                   <p
-                    className="text-[12.5px] font-extrabold leading-tight truncate w-full"
+                    className="text-[14.5px] font-black leading-[1.08] truncate w-full"
                     style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                   >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-600 mt-0.5">
+                  <p className="text-[11px] font-extrabold text-slate-700 mt-0.5">
                     {isSi ? "4 ශ්‍රේණිය" : "Grade 4"}
                   </p>
-                  <p className="text-[8.5px] font-medium text-slate-500 truncate w-full mt-0.5">
+                  <p className="text-[9.5px] font-semibold text-slate-600 truncate w-full mt-0.5">
                     {isSi ? "විලෝ ප්‍රාථමික විද්‍යාලය" : "Zenexis Primary School"}
                   </p>
                   <span
-                    className="mt-1.5 px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold truncate max-w-full"
+                    className="mt-1.5 px-3 py-1 rounded-full text-[11px] font-black truncate max-w-full shadow-sm text-white"
                     style={{
-                      background: card.pillBg,
-                      color: card.accent,
-                      border: `1px solid ${card.border}55`,
+                      background: `linear-gradient(180deg, ${card.border}, ${card.accent})`,
                     }}
                   >
                     {isSi ? card.subjectSi : card.subjectEn}
@@ -326,35 +319,34 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
               )}
 
               {mode === "subject-only" && (
-                <span
-                  className="px-3 py-1.5 rounded-xl text-sm font-extrabold leading-tight text-center"
+                <p
+                  className="text-[17px] font-black leading-tight text-center break-words w-full"
                   style={{
-                    background: card.pillBg,
                     color: card.accent,
                     fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                    textShadow: "0 1px 0 rgba(255,255,255,0.95)",
                   }}
                 >
                   {isSi ? card.subjectSi : card.subjectEn}
-                </span>
+                </p>
               )}
 
               {mode === "name-only" && (
                 <>
                   <p
-                    className="text-[13.5px] font-extrabold leading-tight w-full"
+                    className="text-[16px] font-black leading-tight w-full"
                     style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                   >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
                   <span
-                    className="mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-                    style={{ background: card.pillBg, color: card.accent }}
+                    className="mt-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold text-white shadow-sm"
+                    style={{ background: `linear-gradient(180deg, ${card.border}, ${card.accent})` }}
                   >
                     {isSi ? "4 ශ්‍රේණිය - A" : "Grade 4 - A"}
                   </span>
                 </>
               )}
-            </div>
             </div>
           </div>
         </button>

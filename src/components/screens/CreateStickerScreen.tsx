@@ -1196,13 +1196,14 @@ export function CreateStickerScreen({
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <select
                         value={activeField.weight}
-                        onChange={(e) => updateField(selectedField, { weight: Number(e.target.value) as 400 | 500 | 600 | 700 })}
+                        onChange={(e) => updateField(selectedField, { weight: Number(e.target.value) as 400 | 500 | 600 | 700 | 800 })}
                         className="h-8 rounded-lg border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
                       >
                         <option value={400}>Normal</option>
                         <option value={500}>Medium</option>
                         <option value={600}>Semibold</option>
                         <option value={700}>Bold</option>
+                        <option value={800}>Extra Bold</option>
                       </select>
                       <select
                         value={activeField.align}

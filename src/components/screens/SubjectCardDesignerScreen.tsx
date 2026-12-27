@@ -45,7 +45,7 @@ function findSubjectArt(subjectName: string) {
   if (lower.includes("dance")) return SUBJECT_ART_MAP.dance;
   if (lower.includes("agri")) return SUBJECT_ART_MAP.agriculture;
   return {
-    src: "/art/book-buddy.jpg",
+    src: "/art/book-buddy.png",
     bg: "#eff6ff",
     bg2: "#dbeafe",
     border: "#2563eb",
@@ -126,7 +126,17 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
       accentColor: layout.useSubjectArt ? art.accent : layout.border,
       pattern: "none",
       decorations: layout.useSubjectArt
-        ? [{ id: "sc-art-0", src: art.src, x: 20, y: 66, size: 54, rotation: 0, zIndex: 1 }]
+        ? [
+            {
+              id: "sc-art-0",
+              src: art.src,
+              x: cardMode === "subject-only" ? 26 : 21,
+              y: 52,
+              size: cardMode === "subject-only" ? 88 : 80,
+              rotation: 0,
+              zIndex: 1,
+            },
+          ]
         : [],
       subjects: (selectedNames.length > 0 ? selectedNames : ["Mathematics"]).map((n, i) => {
         const sArt = findSubjectArt(n);
@@ -144,37 +154,41 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
       fields: {
         name: createDefaultField("name", "Name", studentName, {
           visible: cardMode === "full",
-          x: 8,
+          x: layout.useSubjectArt ? 38 : 6,
           y: 12,
-          boxWidth: 84,
+          boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 18,
+          fontSize: 20,
+          weight: 800,
           color: layout.dark ? "#ffffff" : "#0f172a",
         }),
         grade: createDefaultField("grade", "Grade", `${grade}${classDiv ? ` - ${classDiv}` : ""}`, {
           visible: cardMode === "full",
-          x: 8,
-          y: 34,
-          boxWidth: 84,
+          x: layout.useSubjectArt ? 38 : 6,
+          y: 35,
+          boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 12,
-          color: layout.dark ? "#cbd5e1" : "#334155",
+          fontSize: 13,
+          weight: 700,
+          color: layout.dark ? "#e2e8f0" : "#334155",
         }),
         school: createDefaultField("school", "School", schoolName, {
           visible: cardMode === "full",
-          x: 8,
-          y: 47,
-          boxWidth: 84,
+          x: layout.useSubjectArt ? 38 : 6,
+          y: 49,
+          boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 11,
-          color: layout.dark ? "#94a3b8" : "#475569",
+          fontSize: 11.5,
+          weight: 600,
+          color: layout.dark ? "#cbd5e1" : "#475569",
         }),
         subject: createDefaultField("subject", "Subject", writeByHand ? "...................." : heroSubject, {
-          x: layout.useSubjectArt ? 34 : 8,
-          y: cardMode === "subject-only" ? 42 : 68,
-          boxWidth: layout.useSubjectArt ? 60 : 84,
+          x: layout.useSubjectArt ? 38 : 6,
+          y: cardMode === "subject-only" ? 40 : 66,
+          boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 16,
+          fontSize: cardMode === "subject-only" ? 24 : 20,
+          weight: 800,
           color: layout.dark ? "#fde68a" : layout.useSubjectArt ? art.accent : layout.border,
         }),
         extra1: createDefaultField("extra1", "Extra 1", "", { visible: false }),
@@ -383,74 +397,75 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
               }}
             >
               <div
-                className="relative rounded-[15px] overflow-hidden flex flex-col justify-between p-3.5"
+                className="relative rounded-[16px] overflow-hidden flex items-center gap-2.5 px-2.5 py-2"
                 style={{
                   aspectRatio: "90 / 56",
                   background: layout.dark
-                    ? `linear-gradient(160deg, ${layout.bg}, ${layout.bg2})`
-                    : `linear-gradient(180deg, #ffffff 48%, ${art.bg2}88 100%)`,
+                    ? `linear-gradient(155deg, ${layout.bg}, ${layout.bg2})`
+                    : `linear-gradient(145deg, ${art.bg} 0%, ${art.bg2} 100%)`,
                 }}
               >
                 {/* Delicate corner sparkles */}
                 <Sparkles
-                  className="pointer-events-none absolute top-2.5 left-2.5 w-3.5 h-3.5 opacity-60"
+                  className="pointer-events-none absolute top-2 left-2 w-3.5 h-3.5 opacity-60"
                   style={{ color: layout.dark ? "#fde68a" : borderCol }}
                 />
                 <span
-                  className={`absolute top-2.5 right-2.5 z-30 w-5 h-5 rounded-full flex items-center justify-center ${
-                    isSel ? "bg-blue-600 text-white shadow-sm" : "bg-slate-200/80 text-slate-400"
+                  className={`absolute top-2 right-2 z-30 w-5 h-5 rounded-full flex items-center justify-center ${
+                    isSel ? "bg-blue-600 text-white shadow-sm" : "bg-white/70 text-slate-400"
                   }`}
                 >
                   <Check className="w-3 h-3" />
                 </span>
 
-                {/* Top Student Details */}
-                {cardMode === "full" ? (
-                  <div className="text-center z-10 px-4">
-                    <p
-                      className="text-[17px] font-extrabold leading-tight truncate"
-                      style={{ color: layout.dark ? "#ffffff" : "#0f172a", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
-                    >
-                      {studentName || "Student name"}
-                    </p>
-                    <p className="text-[11px] font-semibold mt-0.5" style={{ color: layout.dark ? "#cbd5e1" : "#334155" }}>
-                      {grade}{classDiv ? ` · ${classDiv}` : ""}
-                    </p>
-                    <p className="text-[10.5px] truncate" style={{ color: layout.dark ? "#94a3b8" : "#475569" }}>
-                      {schoolName || "School name"}
-                    </p>
+                {/* Huge Transparent Character Cutout (zero white box even on dark themes!) */}
+                {layout.useSubjectArt && (
+                  <div
+                    className={`${
+                      cardMode === "subject-only" ? "w-[46%] h-[96%]" : "w-[39%] h-[92%]"
+                    } shrink-0 flex items-center justify-center relative z-10`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={art.src}
+                      alt={name}
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform duration-300"
+                    />
                   </div>
-                ) : (
-                  <div className="h-3" />
                 )}
 
-                {/* Bottom Emblem + Glossy 3D Subject Ribbon Pill */}
-                <div className={`relative z-10 flex items-center gap-2 ${cardMode === "subject-only" ? "flex-1 justify-center" : "mt-auto pt-1"}`}>
-                  {layout.useSubjectArt && (
-                    <div className={`${cardMode === "subject-only" ? "w-20 h-20" : "w-16 h-16"} shrink-0 flex items-center justify-center`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={art.src}
-                        alt={name}
-                        className={`w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 ${layout.dark ? "rounded-xl bg-white/95 p-1" : "mix-blend-multiply"}`}
-                      />
-                    </div>
+                {/* Bold Filled Typography Column */}
+                <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-center items-center text-center gap-1 pr-1">
+                  {cardMode === "full" && (
+                    <>
+                      <p
+                        className="text-[18px] sm:text-[19px] font-black leading-[1.08] truncate w-full"
+                        style={{ color: layout.dark ? "#ffffff" : "#0f172a", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                      >
+                        {studentName || "Student name"}
+                      </p>
+                      <p className="text-[12px] font-bold" style={{ color: layout.dark ? "#fde68a" : "#334155" }}>
+                        {grade}{classDiv ? ` · ${classDiv}` : ""}
+                      </p>
+                      <p className="text-[11px] font-semibold truncate w-full" style={{ color: layout.dark ? "#cbd5e1" : "#475569" }}>
+                        {schoolName || "School name"}
+                      </p>
+                    </>
                   )}
 
                   <div
-                    className="flex-1 min-w-0 rounded-full px-3.5 py-2 text-center shadow-md relative overflow-hidden"
+                    className={`${cardMode === "full" ? "mt-1.5 w-full py-1.5 px-3" : "w-full py-2.5 px-3"} rounded-full text-center shadow-md relative overflow-hidden`}
                     style={{
                       background: pillBg,
                       boxShadow: `0 6px 14px -4px ${borderCol}66, inset 0 1px 0 rgba(255,255,255,0.45)`,
                     }}
                   >
-                    {/* Glossy top sheen inside pill */}
                     <div
                       className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
                       style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0))" }}
                     />
                     <span
-                      className="relative z-10 text-xs sm:text-[13px] font-extrabold tracking-tight truncate block"
+                      className={`relative z-10 ${cardMode === "full" ? "text-[14px] sm:text-[15px]" : "text-[17px] sm:text-[18px]"} font-black tracking-tight truncate block`}
                       style={{ color: layout.dark ? "#1e1b18" : "#ffffff", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                     >
                       {writeByHand ? "...................." : name}

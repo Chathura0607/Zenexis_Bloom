@@ -14,21 +14,21 @@ interface SubjectOnlyScreenProps {
 }
 
 export const SUBJECT_ART_MAP: Record<string, { src: string; bg: string; bg2: string; border: string; accent: string }> = {
-  buddhism: { src: "/art/lotus-temple.jpg", bg: "#fffdf2", bg2: "#fef3c7", border: "#d97706", accent: "#92400e" },
-  sinhala: { src: "/art/subj-sinhala.jpg", bg: "#fdf4ff", bg2: "#fce7f3", border: "#c026d3", accent: "#86198f" },
-  mathematics: { src: "/art/subj-maths.jpg", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af" },
-  science: { src: "/art/subj-science.jpg", bg: "#ecfeff", bg2: "#cffafe", border: "#0891b2", accent: "#155e75" },
-  history: { src: "/art/subj-history.jpg", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#9a3412" },
-  english: { src: "/art/subj-english.jpg", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6" },
-  tamil: { src: "/art/book-buddy.jpg", bg: "#fdf2f8", bg2: "#ffe4e6", border: "#e11d48", accent: "#9f1239" },
+  buddhism: { src: "/art/lotus-temple.png", bg: "#fffdf2", bg2: "#fef3c7", border: "#d97706", accent: "#92400e" },
+  sinhala: { src: "/art/subj-sinhala.png", bg: "#fdf4ff", bg2: "#fce7f3", border: "#c026d3", accent: "#86198f" },
+  mathematics: { src: "/art/subj-maths.png", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af" },
+  science: { src: "/art/subj-science.png", bg: "#ecfeff", bg2: "#cffafe", border: "#0891b2", accent: "#155e75" },
+  history: { src: "/art/subj-history.png", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#9a3412" },
+  english: { src: "/art/subj-english.png", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6" },
+  tamil: { src: "/art/book-buddy.png", bg: "#fdf2f8", bg2: "#ffe4e6", border: "#e11d48", accent: "#9f1239" },
   environment: { src: "/art/woodland-hedgehog.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#166534" },
-  ict: { src: "/art/subj-ict.jpg", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3" },
-  art: { src: "/art/subj-art.jpg", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#9d174d" },
-  music: { src: "/art/subj-music.jpg", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#6b21a8" },
-  dance: { src: "/art/rose-princess.jpg", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#be185d" },
-  health: { src: "/art/subj-health.jpg", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#065f46" },
-  geography: { src: "/art/subj-geography.jpg", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#075985" },
-  civic: { src: "/art/subj-civic.jpg", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#312e81" },
+  ict: { src: "/art/subj-ict.png", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3" },
+  art: { src: "/art/subj-art.png", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#9d174d" },
+  music: { src: "/art/subj-music.png", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#6b21a8" },
+  dance: { src: "/art/rose-princess.png", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#be185d" },
+  health: { src: "/art/subj-health.png", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#065f46" },
+  geography: { src: "/art/subj-geography.png", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#075985" },
+  civic: { src: "/art/subj-civic.png", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#312e81" },
   agriculture: { src: "/art/flower-scooter.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#3f6212" },
   drama: { src: "/art/maple-mage.png", bg: "#fffbeb", bg2: "#fef3c7", border: "#d97706", accent: "#78350f" },
 };
@@ -92,7 +92,7 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
 
   const getArt = (id: string) =>
     SUBJECT_ART_MAP[id] || {
-      src: "/art/book-buddy.jpg",
+      src: "/art/book-buddy.png",
       bg: "#eff6ff",
       bg2: "#dbeafe",
       border: "#2563eb",
@@ -119,10 +119,10 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       widthMm: 63,
       heightMm: 64,
       bgFillStyle: illustrated ? "gradient" : "solid",
-      bgColor: illustrated ? "#ffffff" : "#ffffff",
+      bgColor: illustrated ? art.bg : "#ffffff",
       bgColor2: illustrated ? art.bg2 : "#ffffff",
       borderColor: illustrated ? art.border : "#1e293b",
-      borderThicknessMm: 1.4,
+      borderThicknessMm: 1.5,
       borderStyle: "solid",
       borderRadiusPx: 16,
       accentColor: art.accent,
@@ -133,8 +133,8 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
               id: `sub-art-${sub.id}`,
               src: art.src,
               x: 50,
-              y: 38,
-              size: 56,
+              y: 40,
+              size: 74,
               rotation: 0,
               zIndex: 1,
             },
@@ -145,11 +145,14 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
         name: createDefaultField("name", "Name", "", { visible: false }),
         subject: createDefaultField("subject", "Subject", getLabel(sub), {
           visible: true,
-          x: 6,
-          y: illustrated ? 71 : 38,
-          boxWidth: 88,
+          x: 4,
+          y: illustrated ? 78 : 36,
+          boxWidth: 92,
           align: "center",
-          fontSize: 17,
+          fontSize: illustrated ? 21 : 22,
+          weight: 800,
+          outline: illustrated,
+          outlineColor: "#ffffff",
           color: illustrated ? art.accent : "#0f172a",
         }),
         grade: createDefaultField("grade", "Grade", "", { visible: false }),
@@ -288,48 +291,46 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
             .map((sub) => {
               const art = getArt(sub.id);
               return (
-                <div
-                  key={sub.id}
-                  className="p-2 rounded-[20px] bg-slate-100/80 dark:bg-slate-800/60"
-                >
+                <div key={sub.id}>
                   <div
-                    className="group relative rounded-[16px] p-3 flex flex-col items-center justify-between gap-2 overflow-hidden"
+                    className="group relative rounded-[20px] p-2.5 flex flex-col items-center justify-between overflow-hidden"
                     style={{
                       aspectRatio: "63 / 64",
-                      background: `linear-gradient(155deg, #ffffff 0%, ${art.bg} 55%, ${art.bg2} 100%)`,
-                      border: `2.8px solid ${art.border}`,
-                      boxShadow: `0 0 0 3px #ffffff, 0 8px 18px -5px rgba(15,23,42,0.22), inset 0 0 0 1.5px ${art.bg2}`,
+                      background: `linear-gradient(155deg, ${art.bg} 0%, ${art.bg2} 100%)`,
+                      border: `3px solid ${art.border}`,
+                      boxShadow: `0 0 0 2.5px #ffffff, 0 10px 22px -6px rgba(15,23,42,0.22)`,
                     }}
                   >
-                    {/* Vinyl gloss highlight */}
+                    {/* Subtle vinyl gloss highlight */}
                     <div
                       className="pointer-events-none absolute inset-0 z-20"
                       style={{
                         background:
-                          "linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.06) 32%, transparent 52%)",
+                          "linear-gradient(125deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.04) 30%, transparent 50%)",
                       }}
                     />
 
+                    {/* Large Transparent Cutout Illustration */}
                     <div className="relative z-10 flex-1 w-full flex items-center justify-center min-h-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={art.src}
                         alt={sub.en}
-                        className="w-full h-full max-h-[115px] object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>
 
-                    <div
-                      className="relative z-10 w-full rounded-full px-2.5 py-1 text-center font-extrabold text-xs shadow-xs truncate"
+                    {/* Bold Full-Width Subject Title (no inner box clutter) */}
+                    <p
+                      className="relative z-10 w-full text-center font-black text-[15px] sm:text-base leading-tight tracking-tight truncate mt-1"
                       style={{
-                        background: "#ffffff",
                         color: art.accent,
-                        border: `1.5px solid ${art.border}80`,
                         fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                        textShadow: "0 1px 0 rgba(255,255,255,0.95), 0 0 8px rgba(255,255,255,0.9)",
                       }}
                     >
                       {getLabel(sub)}
-                    </div>
+                    </p>
                   </div>
                   <p className="text-[10px] font-mono text-center text-[var(--muted)] mt-1.5">
                     63 × 64 mm · ×{copiesEach}

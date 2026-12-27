@@ -76,7 +76,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "දේදුනු යුනිකෝන් · A4",
     subjectEn: "English",
     subjectSi: "ඉංග්‍රීසි",
-    imageSrc: "/art/rainbow-unicorn.jpg",
+    imageSrc: "/art/rainbow-unicorn.png",
     outerBorder: "#a21caf",
     innerGold: "#f0abfc",
     pillBg: "#fdf4ff",
@@ -90,7 +90,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "නෙළුම් පන්සල · A4",
     subjectEn: "Buddhism",
     subjectSi: "බුද්ධ ධර්මය",
-    imageSrc: "/art/lotus-temple.jpg",
+    imageSrc: "/art/lotus-temple.png",
     outerBorder: "#1e40af",
     innerGold: "#f5c451",
     pillBg: "#fef3c7",
@@ -104,7 +104,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "රෝස කුමාරි · A4",
     subjectEn: "Sinhala",
     subjectSi: "සිංහල",
-    imageSrc: "/art/rose-princess.jpg",
+    imageSrc: "/art/rose-princess.png",
     outerBorder: "#be185d",
     innerGold: "#f9a8d4",
     pillBg: "#fce7f3",
@@ -118,7 +118,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "හාවා පැටියා · A4",
     subjectEn: "Music",
     subjectSi: "සංගීතය",
-    imageSrc: "/art/gingham-bunny.jpg",
+    imageSrc: "/art/gingham-bunny.png",
     outerBorder: "#db2777",
     innerGold: "#fbcfe8",
     pillBg: "#fff1f2",
@@ -132,7 +132,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "ඩේසි වලස් පැටියා · A4",
     subjectEn: "Health",
     subjectSi: "සෞඛ්‍යය",
-    imageSrc: "/art/teddy-daisies.jpg",
+    imageSrc: "/art/teddy-daisies.png",
     outerBorder: "#b45309",
     innerGold: "#fcd34d",
     pillBg: "#fef9c3",
@@ -146,7 +146,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "අභ්‍යවකාශ ගවේෂක · A4",
     subjectEn: "ICT",
     subjectSi: "තොරතුරු තාක්ෂණය",
-    imageSrc: "/art/space-astronaut.jpg",
+    imageSrc: "/art/space-astronaut.png",
     outerBorder: "#312e81",
     innerGold: "#a5b4fc",
     pillBg: "#eef2ff",
@@ -160,7 +160,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "පාපන්දු වීරයා · A4",
     subjectEn: "Sports",
     subjectSi: "ක්‍රීඩා",
-    imageSrc: "/art/football-hero.jpg",
+    imageSrc: "/art/football-hero.png",
     outerBorder: "#0369a1",
     innerGold: "#7dd3fc",
     pillBg: "#e0f2fe",
@@ -174,7 +174,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "පොත් මිතුරිය · A4",
     subjectEn: "Mathematics",
     subjectSi: "ගණිතය",
-    imageSrc: "/art/book-buddy.jpg",
+    imageSrc: "/art/book-buddy.png",
     outerBorder: "#1d4ed8",
     innerGold: "#93c5fd",
     pillBg: "#dbeafe",
@@ -188,7 +188,7 @@ const COVER_SHOWCASE: CoverShowcaseItem[] = [
     nameSi: "පාසල් බස් රථය · A4",
     subjectEn: "History",
     subjectSi: "ඉතිහාසය",
-    imageSrc: "/art/school-bus.jpg",
+    imageSrc: "/art/school-bus.png",
     outerBorder: "#c2410c",
     innerGold: "#fde68a",
     pillBg: "#ffedd5",
@@ -290,12 +290,12 @@ export function NotebookCoversScreen({ language, onSelectCover }: NotebookCovers
                         <div className="flex-1" />
                       </>
                     ) : (
-                      <div className="flex-1 flex items-center justify-center p-3">
+                      <div className="flex-1 flex items-center justify-center p-1.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.imageSrc}
                           alt={item.name}
-                          className="w-full h-full object-contain mix-blend-multiply group-hover:scale-[1.04] transition-transform duration-300"
+                          className="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(15,23,42,0.18)] group-hover:scale-[1.05] transition-transform duration-300"
                         />
                       </div>
                     )}

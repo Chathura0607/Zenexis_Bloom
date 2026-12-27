@@ -160,9 +160,9 @@ export function HomeScreen({
                 <img
                   src={getAssetSrc(assetIds[i])}
                   alt={sub.en}
-                  className="w-20 h-20 mx-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
+                  className="w-28 h-28 mx-auto object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
                 />
-                <p className="text-xs font-extrabold text-slate-900 mt-2">{sub.en}</p>
+                <p className="text-sm font-black text-slate-900 mt-1.5">{sub.en}</p>
                 <p className="text-[11px] font-semibold text-slate-600">{sub.si}</p>
                 <p className="text-[10px] text-slate-500 mt-0.5">{sizes[i]}</p>
               </button>
@@ -202,9 +202,9 @@ export function HomeScreen({
               <img
                 src={getAssetSrc(v.id)}
                 alt={v.name}
-                className="w-24 h-24 mx-auto object-contain drop-shadow-sm group-hover:scale-105 transition-transform"
+                className="w-28 h-28 mx-auto object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
               />
-              <p className="text-xs font-extrabold text-slate-900 mt-2">{v.name}</p>
+              <p className="text-sm font-extrabold text-slate-900 mt-1.5">{v.name}</p>
               <p className="text-[10px] text-slate-600">{v.size}</p>
             </button>
           ))}
@@ -242,9 +242,9 @@ export function HomeScreen({
               <img
                 src={getAssetSrc(c.id)}
                 alt={c.name}
-                className="w-24 h-24 mx-auto object-contain mix-blend-multiply drop-shadow-sm group-hover:scale-105 transition-transform"
+                className="w-28 h-28 mx-auto object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
               />
-              <p className="text-xs font-extrabold text-slate-900 mt-2">{c.name}</p>
+              <p className="text-sm font-extrabold text-slate-900 mt-1.5">{c.name}</p>
               <p className="text-[10px] text-slate-600">{c.size}</p>
             </button>
           ))}
