@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { BUILT_IN_ASSETS } from "@/lib/assets";
 import { createDefaultField } from "@/lib/templates";
 import { DesignLanguage, StickerDesign } from "@/lib/types";
 import { StickerCanvas } from "../StickerCanvas";
@@ -11,20 +10,20 @@ interface BlankFillableScreenProps {
   onPreviewA4: (design: StickerDesign) => void;
 }
 
-const CARTOON_9 = [
-  { id: "blue-scholar", name: "Blue Scholar", bg: "#eff6ff", bg2: "#bfdbfe", border: "#2563eb", asset: "stitch-cute" },
-  { id: "pink-notebook", name: "Pink Notebook", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#db2777", asset: "princess-kitty" },
-  { id: "purple-reader", name: "Purple Reader", bg: "#faf5ff", bg2: "#e9d5ff", border: "#9333ea", asset: "fairy-bunny" },
-  { id: "sunny-schoolgirl", name: "Sunny Schoolgirl", bg: "#fefce8", bg2: "#fef08a", border: "#ca8a04", asset: "sunflower-bright" },
-  { id: "skate-club", name: "Skate Club", bg: "#fff7ed", bg2: "#fed7aa", border: "#ea580c", asset: "tiger-trail" },
-  { id: "robot-buddy", name: "Robot Buddy", bg: "#f1f5f9", bg2: "#cbd5e1", border: "#334155", asset: "robot-buddy" },
-  { id: "space-pilot", name: "Space Pilot", bg: "#eef2ff", bg2: "#c7d2fe", border: "#4f46e5", asset: "astronaut-pilot" },
-  { id: "rainbow-kitten", name: "Rainbow Kitten", bg: "#fff1f2", bg2: "#fecdd3", border: "#f43f5e", asset: "rainbow-kitten" },
-  { id: "little-elephant", name: "Little Elephant", bg: "#ecfdf5", bg2: "#a7f3d0", border: "#059669", asset: "little-elephant" },
+const STUDIO_BLANK_9 = [
+  { id: "unicorn", name: "Rainbow Unicorn", bg: "#ffffff", bg2: "#fce7f3", border: "#ec4899", accent: "#be185d", src: "/art/rainbow-unicorn.jpg" },
+  { id: "book-buddy", name: "Book Buddy", bg: "#ffffff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af", src: "/art/book-buddy.jpg" },
+  { id: "gingham-bunny", name: "Gingham Bunny", bg: "#ffffff", bg2: "#ffe4e6", border: "#f43f5e", accent: "#be123c", src: "/art/gingham-bunny.jpg" },
+  { id: "daisy-bear", name: "Daisy Bear", bg: "#ffffff", bg2: "#fef9c3", border: "#eab308", accent: "#a16207", src: "/art/teddy-daisies.jpg" },
+  { id: "school-bus", name: "School Bus", bg: "#ffffff", bg2: "#ffedd5", border: "#f59e0b", accent: "#b45309", src: "/art/school-bus.jpg" },
+  { id: "ict-robot", name: "Robot Scholar", bg: "#ffffff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3", src: "/art/subj-ict.jpg" },
+  { id: "space-pilot", name: "Space Explorer", bg: "#ffffff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6", src: "/art/space-astronaut.jpg" },
+  { id: "rose-bow", name: "Rose Bow", bg: "#ffffff", bg2: "#fdf2f8", border: "#db2777", accent: "#9d174d", src: "/art/rose-princess.jpg" },
+  { id: "football-hero", name: "Football Hero", bg: "#ffffff", bg2: "#e0f2fe", border: "#0284c7", accent: "#0369a1", src: "/art/football-hero.jpg" },
 ];
 
 export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
-  const [selectedId, setSelectedId] = useState("blue-scholar");
+  const [selectedId, setSelectedId] = useState("unicorn");
   const [mode, setMode] = useState<"blank" | "fill">("blank");
   const [language, setLanguage] = useState<DesignLanguage>("English");
   const [includeSubject, setIncludeSubject] = useState(true);
@@ -33,8 +32,7 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
   const [grade, setGrade] = useState("Grade 04");
   const [subject, setSubject] = useState("Mathematics");
 
-  const card = CARTOON_9.find((c) => c.id === selectedId) || CARTOON_9[0];
-  const assetSrc = BUILT_IN_ASSETS.find((a) => a.id === card.asset)?.src || "";
+  const card = STUDIO_BLANK_9.find((c) => c.id === selectedId) || STUDIO_BLANK_9[0];
 
   const lbl =
     language === "Sinhala"
@@ -64,45 +62,45 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
     bgColor: card.bg,
     bgColor2: card.bg2,
     borderColor: card.border,
-    borderThicknessMm: 1.2,
+    borderThicknessMm: 1.4,
     borderStyle: "solid",
-    borderRadiusPx: 14,
-    accentColor: card.border,
-    pattern: "dots",
-    decorations: assetSrc ? [{ id: "bf-art", src: assetSrc, x: 16, y: 50, size: 54, rotation: 0, zIndex: 1 }] : [],
+    borderRadiusPx: 16,
+    accentColor: card.accent,
+    pattern: "none",
+    decorations: [{ id: "bf-art", src: card.src, x: 19, y: 50, size: 70, rotation: 0, zIndex: 1 }],
     subjects: [{ id: "bf-s", name: mode === "blank" ? "................" : subject, medium: "Auto", copies: 8 }],
     fields: {
       name: createDefaultField("name", "Name", mode === "blank" ? "........................" : studentName, {
-        x: 33,
-        y: 14,
-        boxWidth: 62,
-        fontSize: 13,
+        x: 37,
+        y: 16,
+        boxWidth: 59,
+        fontSize: 12,
         color: "#0f172a",
         caption: lbl.name,
       }),
       subject: createDefaultField("subject", "Subject", mode === "blank" ? "................" : subject, {
         visible: includeSubject,
-        x: 33,
-        y: 35,
-        boxWidth: 62,
-        fontSize: 13,
-        color: card.border,
+        x: 37,
+        y: 36,
+        boxWidth: 59,
+        fontSize: 12,
+        color: card.accent,
         caption: lbl.subj,
       }),
       grade: createDefaultField("grade", "Grade", mode === "blank" ? "................" : grade, {
-        x: 33,
+        x: 37,
         y: includeSubject ? 56 : 42,
-        boxWidth: 62,
-        fontSize: 12,
+        boxWidth: 59,
+        fontSize: 11,
         color: "#0f172a",
         caption: lbl.grade,
       }),
       school: createDefaultField("school", "School", mode === "blank" ? "........................" : schoolName, {
-        x: 33,
-        y: includeSubject ? 76 : 66,
-        boxWidth: 62,
-        fontSize: 11,
-        color: "#0f172a",
+        x: 37,
+        y: includeSubject ? 75 : 66,
+        boxWidth: 59,
+        fontSize: 10,
+        color: "#334155",
         caption: lbl.school,
       }),
       extra1: createDefaultField("extra1", "Extra", "", { visible: false }),
@@ -116,10 +114,12 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
     <div className="space-y-5">
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">88 × 54 MM LABELS</p>
-          <h1 className="text-xl font-extrabold mt-0.5">Blank & fillable stickers</h1>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
+            88 × 54 MM DIE-CUT LABELS
+          </p>
+          <h1 className="text-xl font-extrabold mt-0.5">Blank &amp; fillable stickers · හිස් ඉරි සහිත ස්ටිකර්</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Print pre-printed dotted-line stickers for handwriting or fill details digitally
+            Print real illustrated dotted-line stickers for handwriting or fill details digitally
           </p>
         </div>
         <button
@@ -135,29 +135,31 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div className="xl:col-span-7 space-y-4">
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
-            <h2 className="text-sm font-bold">Cartoon designs (88 × 54 mm)</h2>
-            <div className="grid grid-cols-3 gap-2.5">
-              {CARTOON_9.map((c) => {
-                const src = BUILT_IN_ASSETS.find((a) => a.id === c.asset)?.src || "";
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedId(c.id)}
-                    className={`p-3 rounded-xl border text-center cursor-pointer transition-all ${
-                      selectedId === c.id ? "ring-2 ring-[var(--primary-blue)]" : ""
-                    }`}
-                    style={{
-                      background: `linear-gradient(135deg, ${c.bg}, ${c.bg2})`,
-                      borderColor: c.border,
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={c.name} className="w-10 h-10 mx-auto object-contain" />
-                    <p className="text-[11px] font-bold text-slate-900 mt-1.5">{c.name}</p>
-                  </button>
-                );
-              })}
+            <h2 className="text-sm font-bold">Studio character designs (88 × 54 mm)</h2>
+            <div className="grid grid-cols-3 gap-3">
+              {STUDIO_BLANK_9.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSelectedId(c.id)}
+                  className={`group p-2.5 rounded-2xl border-2 text-center cursor-pointer transition-all ${
+                    selectedId === c.id ? "ring-2 ring-[var(--primary-blue)] shadow-md" : "hover:shadow-sm"
+                  }`}
+                  style={{
+                    background: `linear-gradient(155deg, #ffffff 35%, ${c.bg2} 100%)`,
+                    borderColor: c.border,
+                    boxShadow: selectedId === c.id ? undefined : "0 0 0 2px #fff",
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={c.src}
+                    alt={c.name}
+                    className="w-16 h-16 mx-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
+                  />
+                  <p className="text-[11px] font-extrabold text-slate-900 mt-1 truncate">{c.name}</p>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -233,7 +235,7 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
 
         <div className="xl:col-span-5">
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 sticky top-20 space-y-4">
-            <h2 className="text-sm font-bold">Live Preview · 88 × 54 mm</h2>
+            <h2 className="text-sm font-bold">Live Vinyl Preview · 88 × 54 mm</h2>
             <div className="flex justify-center py-6 bg-[var(--surface-input)] rounded-2xl border border-[var(--line-blue)]">
               <StickerCanvas design={buildDesign()} widthPx={352} />
             </div>

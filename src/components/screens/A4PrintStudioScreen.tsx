@@ -38,13 +38,35 @@ export function A4PrintStudioScreen({
     if (design.subjects.length === 0) {
       return Array.from({ length: Math.max(1, design.copies) }, () => ({ design }));
     }
-    return design.subjects.flatMap((s) =>
-      Array.from({ length: Math.max(1, s.copies) }, () => ({
-        design,
+    return design.subjects.flatMap((s) => {
+      const hasPerSubjectVisual = Boolean(s.artSrc || s.borderColor || s.accentColor || s.bgColor2);
+      const itemDesign: StickerDesign = hasPerSubjectVisual
+        ? {
+            ...design,
+            id: `${design.id}-${s.id}`,
+            borderColor: s.borderColor || design.borderColor,
+            accentColor: s.accentColor || design.accentColor,
+            bgColor2: s.bgColor2 || design.bgColor2,
+            decorations: s.artSrc
+              ? design.decorations.length > 0
+                ? design.decorations.map((dec, di) => (di === 0 ? { ...dec, src: s.artSrc! } : dec))
+                : [{ id: `sub-art-${s.id}`, src: s.artSrc, x: 50, y: 38, size: 56, rotation: 0, zIndex: 1 }]
+              : design.decorations,
+            fields: {
+              ...design.fields,
+              subject: {
+                ...design.fields.subject,
+                color: s.accentColor || design.fields.subject.color,
+              },
+            },
+          }
+        : design;
+      return Array.from({ length: Math.max(1, s.copies) }, () => ({
+        design: itemDesign,
         subjectName: s.name,
         photoUrl: s.photoUrl,
-      }))
-    );
+      }));
+    });
   }, [design]);
 
   const totalPages = Math.max(1, Math.ceil(queue.length / grid.perPage));
@@ -234,6 +256,31 @@ export function A4PrintStudioScreen({
               >
                 Landscape (297×210)
               </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {[
+                [60, 30],
+                [70, 35],
+                [80, 40],
+                [90, 45],
+                [90, 56],
+                [100, 50],
+                [63, 64],
+              ].map(([w, h]) => (
+                <button
+                  key={`${w}x${h}`}
+                  type="button"
+                  onClick={() => onChangeDesign({ ...design, widthMm: w, heightMm: h })}
+                  className={`px-2 py-1 rounded-lg border font-mono font-semibold cursor-pointer ${
+                    design.widthMm === w && design.heightMm === h
+                      ? "bg-[var(--primary-blue)] text-white border-[var(--primary-blue)]"
+                      : "bg-[var(--surface-input)] border-[var(--line-blue)]"
+                  }`}
+                >
+                  {w}×{h}
+                </button>
+              ))}
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">

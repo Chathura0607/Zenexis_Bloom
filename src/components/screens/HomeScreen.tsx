@@ -160,7 +160,7 @@ export function HomeScreen({
                 <img
                   src={getAssetSrc(assetIds[i])}
                   alt={sub.en}
-                  className="w-20 h-20 mx-auto object-contain drop-shadow-xs group-hover:scale-105 transition-transform"
+                  className="w-20 h-20 mx-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
                 />
                 <p className="text-xs font-extrabold text-slate-900 mt-2">{sub.en}</p>
                 <p className="text-[11px] font-semibold text-slate-600">{sub.si}</p>

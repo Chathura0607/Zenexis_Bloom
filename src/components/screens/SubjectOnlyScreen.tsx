@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { BUILT_IN_ASSETS } from "@/lib/assets";
 import { exportA4StickersPDF } from "@/lib/pdf";
 import { SUBJECT_CATALOG } from "@/lib/subjects";
 import { createDefaultField } from "@/lib/templates";
 import { DesignLanguage, StickerDesign } from "@/lib/types";
-import { Download, Printer } from "lucide-react";
+import { Check, Download, Printer } from "lucide-react";
 
 interface SubjectOnlyScreenProps {
   isTrial: boolean;
@@ -14,14 +13,43 @@ interface SubjectOnlyScreenProps {
   onSendToA4Print: (design: StickerDesign) => void;
 }
 
-const CORE_SUBJECT_ASSETS: Record<string, string> = {
-  buddhism: "subj-buddhism",
-  sinhala: "subj-sinhala",
-  mathematics: "subj-maths",
-  science: "subj-science",
-  history: "subj-history",
-  english: "subj-english",
+export const SUBJECT_ART_MAP: Record<string, { src: string; bg: string; bg2: string; border: string; accent: string }> = {
+  buddhism: { src: "/art/lotus-temple.jpg", bg: "#fffdf2", bg2: "#fef3c7", border: "#d97706", accent: "#92400e" },
+  sinhala: { src: "/art/subj-sinhala.jpg", bg: "#fdf4ff", bg2: "#fce7f3", border: "#c026d3", accent: "#86198f" },
+  mathematics: { src: "/art/subj-maths.jpg", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af" },
+  science: { src: "/art/subj-science.jpg", bg: "#ecfeff", bg2: "#cffafe", border: "#0891b2", accent: "#155e75" },
+  history: { src: "/art/subj-history.jpg", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#9a3412" },
+  english: { src: "/art/subj-english.jpg", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6" },
+  tamil: { src: "/art/book-buddy.jpg", bg: "#fdf2f8", bg2: "#ffe4e6", border: "#e11d48", accent: "#9f1239" },
+  environment: { src: "/art/woodland-hedgehog.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#166534" },
+  ict: { src: "/art/subj-ict.jpg", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3" },
+  art: { src: "/art/subj-art.jpg", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#9d174d" },
+  music: { src: "/art/subj-music.jpg", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#6b21a8" },
+  dance: { src: "/art/rose-princess.jpg", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#be185d" },
+  health: { src: "/art/subj-health.jpg", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#065f46" },
+  geography: { src: "/art/subj-geography.jpg", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#075985" },
+  civic: { src: "/art/subj-civic.jpg", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#312e81" },
+  agriculture: { src: "/art/flower-scooter.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#3f6212" },
+  drama: { src: "/art/maple-mage.png", bg: "#fffbeb", bg2: "#fef3c7", border: "#d97706", accent: "#78350f" },
 };
+
+const DISPLAY_IDS = [
+  "buddhism",
+  "sinhala",
+  "mathematics",
+  "science",
+  "history",
+  "english",
+  "tamil",
+  "environment",
+  "ict",
+  "art",
+  "music",
+  "dance",
+  "health",
+  "geography",
+  "civic",
+];
 
 export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }: SubjectOnlyScreenProps) {
   const [lang, setLang] = useState<DesignLanguage>("English");
@@ -32,12 +60,28 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
     "science",
     "history",
     "english",
+    "ict",
+    "art",
+    "music",
+    "health",
+    "geography",
+    "civic",
   ]);
   const [copiesEach, setCopiesEach] = useState(2);
 
-  const items = SUBJECT_CATALOG.filter((s) =>
-    ["buddhism", "sinhala", "mathematics", "science", "history", "english", "environment", "ict", "art", "health", "geography", "civic"].includes(s.id)
-  );
+  const items = DISPLAY_IDS.map((id) => {
+    const found = SUBJECT_CATALOG.find((s) => s.id === id);
+    if (found) return found;
+    return {
+      id,
+      en: id.charAt(0).toUpperCase() + id.slice(1),
+      si: id === "dance" ? "නැටුම්" : id === "music" ? "සංගීතය" : id,
+      ta: id,
+      category: "Grades 6-11" as const,
+      color: SUBJECT_ART_MAP[id]?.border || "#2563eb",
+      icon: "",
+    };
+  });
 
   const getLabel = (sub: (typeof items)[number]) => {
     if (lang === "Sinhala") return sub.si;
@@ -46,18 +90,22 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
     return sub.en;
   };
 
-  const getAssetSrc = (id: string) => {
-    const mapped = CORE_SUBJECT_ASSETS[id] || "open-book";
-    return BUILT_IN_ASSETS.find((a) => a.id === mapped)?.src || "";
-  };
+  const getArt = (id: string) =>
+    SUBJECT_ART_MAP[id] || {
+      src: "/art/book-buddy.jpg",
+      bg: "#eff6ff",
+      bg2: "#dbeafe",
+      border: "#2563eb",
+      accent: "#1e40af",
+    };
 
-  const buildSetDesign = (illustrated: boolean): StickerDesign => {
-    const chosen = items.filter((s) => selectedIds.includes(s.id));
+  const buildSingleSubjectDesign = (sub: (typeof items)[number], illustrated: boolean): StickerDesign => {
+    const art = getArt(sub.id);
     return {
-      id: `subject-only-${Date.now()}`,
-      title: illustrated ? "Illustrated Subject Set" : "Classic Subject Set",
+      id: `subject-only-${sub.id}`,
+      title: `${sub.en} Subject Badge`,
       mode: "sticker",
-      templateId: "subject-only",
+      templateId: `subject-only-${sub.id}`,
       language: lang,
       studentName: "",
       studentNameEn: "",
@@ -71,38 +119,38 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       widthMm: 63,
       heightMm: 64,
       bgFillStyle: illustrated ? "gradient" : "solid",
-      bgColor: illustrated ? "#f0fdf4" : "#ffffff",
-      bgColor2: illustrated ? "#dbeafe" : "#ffffff",
-      borderColor: illustrated ? "#0d9488" : "#1e293b",
-      borderThicknessMm: 1.2,
+      bgColor: illustrated ? "#ffffff" : "#ffffff",
+      bgColor2: illustrated ? art.bg2 : "#ffffff",
+      borderColor: illustrated ? art.border : "#1e293b",
+      borderThicknessMm: 1.4,
       borderStyle: "solid",
-      borderRadiusPx: 14,
-      accentColor: "#0d9488",
-      pattern: illustrated ? "dots" : "none",
+      borderRadiusPx: 16,
+      accentColor: art.accent,
+      pattern: "none",
       decorations: illustrated
         ? [
             {
-              id: "sub-art",
-              src: BUILT_IN_ASSETS.find((a) => a.id === "open-book")?.src || "",
+              id: `sub-art-${sub.id}`,
+              src: art.src,
               x: 50,
-              y: 36,
-              size: 46,
+              y: 38,
+              size: 56,
               rotation: 0,
               zIndex: 1,
             },
           ]
         : [],
-      subjects: chosen.map((c) => ({ id: c.id, name: getLabel(c), medium: "Auto", copies: copiesEach })),
+      subjects: [{ id: sub.id, name: getLabel(sub), medium: "Auto", copies: copiesEach }],
       fields: {
         name: createDefaultField("name", "Name", "", { visible: false }),
-        subject: createDefaultField("subject", "Subject", chosen[0] ? getLabel(chosen[0]) : "Mathematics", {
+        subject: createDefaultField("subject", "Subject", getLabel(sub), {
           visible: true,
-          x: 8,
-          y: illustrated ? 68 : 38,
-          boxWidth: 84,
+          x: 6,
+          y: illustrated ? 71 : 38,
+          boxWidth: 88,
           align: "center",
-          fontSize: 18,
-          color: "#0f172a",
+          fontSize: 17,
+          color: illustrated ? art.accent : "#0f172a",
         }),
         grade: createDefaultField("grade", "Grade", "", { visible: false }),
         school: createDefaultField("school", "School", "", { visible: false }),
@@ -119,18 +167,46 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       onRequestUpgrade("Saving A4 PDF requires Full Access");
       return;
     }
-    const d = buildSetDesign(illustrated);
-    const queue = d.subjects.flatMap((s) => Array.from({ length: s.copies }, () => ({ design: d, subjectName: s.name })));
+    const chosen = items.filter((s) => selectedIds.includes(s.id));
+    const queue = chosen.flatMap((sub) => {
+      const d = buildSingleSubjectDesign(sub, illustrated);
+      return Array.from({ length: copiesEach }, () => ({ design: d, subjectName: getLabel(sub) }));
+    });
     await exportA4StickersPDF(queue, { orientation: "portrait", marginMm: 8, gapMm: 4 }, "subject-only-stickers-a4.pdf");
+  };
+
+  const handlePreviewPrint = (illustrated: boolean) => {
+    const first = items.find((s) => selectedIds.includes(s.id)) || items[0];
+    const base = buildSingleSubjectDesign(first, illustrated);
+    base.subjects = items
+      .filter((s) => selectedIds.includes(s.id))
+      .map((s) => {
+        const art = getArt(s.id);
+        return {
+          id: s.id,
+          name: getLabel(s),
+          medium: "Auto" as const,
+          copies: copiesEach,
+          artSrc: illustrated ? art.src : undefined,
+          borderColor: illustrated ? art.border : "#1e293b",
+          accentColor: illustrated ? art.accent : "#0f172a",
+          bgColor2: illustrated ? art.bg2 : "#ffffff",
+        };
+      });
+    onSendToA4Print(base);
   };
 
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">SUBJECT BADGES</p>
-          <h1 className="text-xl font-extrabold mt-0.5">Subject-only stickers</h1>
-          <p className="text-xs text-[var(--muted)] mt-0.5">Illustrated & classic subject badges (63 × 64 mm)</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
+            DIE-CUT SUBJECT BADGES
+          </p>
+          <h1 className="text-xl font-extrabold mt-0.5">Subject-only stickers · විෂය ස්ටිකර්</h1>
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Unique high-resolution vinyl sticker illustration for every school subject (63 × 64 mm)
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -169,70 +245,142 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
               onClick={() =>
                 setSelectedIds((prev) => (active ? prev.filter((x) => x !== sub.id) : [...prev, sub.id]))
               }
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 active
                   ? "bg-[var(--primary-blue)] border-[var(--primary-blue)] text-white"
-                  : "bg-[var(--surface-input)] border-[var(--line-blue)]"
+                  : "bg-[var(--surface-input)] border-[var(--line-blue)] hover:border-[var(--primary-blue)]"
               }`}
             >
+              {active && <Check className="w-3 h-3" />}
               {getLabel(sub)}
             </button>
           );
         })}
       </div>
 
-      {/* Illustrated Set & Classic Set */}
-      {[
-        { title: "Illustrated subject set", illustrated: true },
-        { title: "Classic subject set", illustrated: false },
-      ].map((set) => (
-        <section key={set.title} className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold">{set.title}</h2>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleExportPdf(set.illustrated)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] hover:border-[var(--primary-blue)] text-xs font-semibold cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Save A4 PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => onSendToA4Print(buildSetDesign(set.illustrated))}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary-blue)] hover:bg-[var(--primary-blue-hover)] text-white text-xs font-semibold cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Preview and print set
-              </button>
-            </div>
+      {/* Illustrated Die-Cut Set */}
+      <section className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold">Illustrated vinyl subject stickers</h2>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleExportPdf(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] hover:border-[var(--primary-blue)] text-xs font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Save A4 PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePreviewPrint(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary-blue)] hover:bg-[var(--primary-blue-hover)] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Preview and print set
+            </button>
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            {items
-              .filter((s) => selectedIds.includes(s.id))
-              .map((sub) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {items
+            .filter((s) => selectedIds.includes(s.id))
+            .map((sub) => {
+              const art = getArt(sub.id);
+              return (
                 <div
                   key={sub.id}
-                  className="p-3.5 rounded-2xl border text-center flex flex-col items-center justify-center gap-2"
-                  style={{
-                    background: set.illustrated ? `linear-gradient(135deg, #ffffff, ${sub.color}18)` : "#ffffff",
-                    borderColor: set.illustrated ? sub.color : "#1e293b",
-                    borderWidth: "2px",
-                  }}
+                  className="p-2 rounded-[20px] bg-slate-100/80 dark:bg-slate-800/60"
                 >
-                  {set.illustrated && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={getAssetSrc(sub.id)} alt={sub.en} className="w-12 h-12 object-contain" />
-                  )}
-                  <p className="text-xs font-extrabold text-slate-900">{getLabel(sub)}</p>
-                  <p className="text-[10px] text-slate-500">63 × 64 mm · ×{copiesEach}</p>
+                  <div
+                    className="group relative rounded-[16px] p-3 flex flex-col items-center justify-between gap-2 overflow-hidden"
+                    style={{
+                      aspectRatio: "63 / 64",
+                      background: `linear-gradient(155deg, #ffffff 0%, ${art.bg} 55%, ${art.bg2} 100%)`,
+                      border: `2.8px solid ${art.border}`,
+                      boxShadow: `0 0 0 3px #ffffff, 0 8px 18px -5px rgba(15,23,42,0.22), inset 0 0 0 1.5px ${art.bg2}`,
+                    }}
+                  >
+                    {/* Vinyl gloss highlight */}
+                    <div
+                      className="pointer-events-none absolute inset-0 z-20"
+                      style={{
+                        background:
+                          "linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.06) 32%, transparent 52%)",
+                      }}
+                    />
+
+                    <div className="relative z-10 flex-1 w-full flex items-center justify-center min-h-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={art.src}
+                        alt={sub.en}
+                        className="w-full h-full max-h-[115px] object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+
+                    <div
+                      className="relative z-10 w-full rounded-full px-2.5 py-1 text-center font-extrabold text-xs shadow-xs truncate"
+                      style={{
+                        background: "#ffffff",
+                        color: art.accent,
+                        border: `1.5px solid ${art.border}80`,
+                        fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                      }}
+                    >
+                      {getLabel(sub)}
+                    </div>
+                  </div>
+                  <p className="text-[10px] font-mono text-center text-[var(--muted)] mt-1.5">
+                    63 × 64 mm · ×{copiesEach}
+                  </p>
                 </div>
-              ))}
+              );
+            })}
+        </div>
+      </section>
+
+      {/* Classic Minimalist Print Set */}
+      <section className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold">Classic framed subject set (Minimal ink)</h2>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleExportPdf(false)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] hover:border-[var(--primary-blue)] text-xs font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Save A4 PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePreviewPrint(false)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print classic set
+            </button>
           </div>
-        </section>
-      ))}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          {items
+            .filter((s) => selectedIds.includes(s.id))
+            .map((sub) => (
+              <div
+                key={`cls-${sub.id}`}
+                className="p-4 rounded-2xl bg-white border-2 border-slate-900 text-center flex flex-col items-center justify-center gap-1 shadow-xs"
+                style={{ boxShadow: "inset 0 0 0 2px #fff, inset 0 0 0 3px #cbd5e1" }}
+              >
+                <p className="text-sm font-extrabold text-slate-900" style={{ fontFamily: "'Playfair Display', 'Noto Sans Sinhala', serif" }}>
+                  {getLabel(sub)}
+                </p>
+                <p className="text-[10px] font-mono text-slate-500">63 × 64 mm · ×{copiesEach}</p>
+              </div>
+            ))}
+        </div>
+      </section>
     </div>
   );
 }
