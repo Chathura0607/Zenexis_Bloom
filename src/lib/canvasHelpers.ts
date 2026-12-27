@@ -1,18 +1,19 @@
 import { jsPDF } from "jspdf";
 
 export const PLATE_AND_CERT_FONTS = [
+  "Cinzel",
   "Playfair Display",
+  "Great Vibes",
   "Lora",
   "Georgia",
-  "Segoe Script",
   "Montserrat",
-  "Arial",
-  "Noto Sans Sinhala",
   "Abhaya Libre",
+  "Noto Serif Sinhala",
+  "Noto Sans Sinhala",
+  "Segoe Script",
   "Times New Roman",
+  "Arial",
   "Verdana",
-  "Courier New",
-  "Impact",
 ];
 
 // Cached real Sri Lankan National Emblem loaded from /emblem-lk.svg
@@ -189,6 +190,115 @@ export function drawRibbonBadge(
   ctx.restore();
 }
 
+export function drawCalligraphicSignature(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  width: number,
+  color: string
+): void {
+  ctx.save();
+  ctx.translate(cx - width * 0.48, cy);
+  const s = width / 180;
+  ctx.strokeStyle = color;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.globalAlpha = 0.88;
+
+  // Main sweeping fountain-pen stroke
+  ctx.lineWidth = Math.max(1.4, 2.3 * s);
+  ctx.beginPath();
+  ctx.moveTo(8 * s, 10 * s);
+  ctx.bezierCurveTo(22 * s, -28 * s, 44 * s, -24 * s, 32 * s, 8 * s);
+  ctx.bezierCurveTo(26 * s, 22 * s, 18 * s, 16 * s, 44 * s, -4 * s);
+  ctx.bezierCurveTo(56 * s, -12 * s, 54 * s, 14 * s, 68 * s, 4 * s);
+  ctx.bezierCurveTo(78 * s, -4 * s, 78 * s, -22 * s, 88 * s, 2 * s);
+  ctx.bezierCurveTo(96 * s, 18 * s, 106 * s, -6 * s, 118 * s, 0 * s);
+  ctx.bezierCurveTo(132 * s, 6 * s, 146 * s, -8 * s, 166 * s, -1 * s);
+  ctx.stroke();
+
+  // Subtle trailing flourish underline
+  ctx.lineWidth = Math.max(1.0, 1.35 * s);
+  ctx.beginPath();
+  ctx.moveTo(22 * s, 18 * s);
+  ctx.bezierCurveTo(64 * s, 13 * s, 116 * s, 11 * s, 158 * s, 9 * s);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawCredentialQrStamp(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  seedText: string,
+  fgColor: string,
+  bgColor = "#ffffff"
+): void {
+  const modules = 19;
+  const pad = Math.max(4, size * 0.09);
+  const cell = (size - pad * 2) / modules;
+
+  // Deterministic pseudo-random matrix from credential ID
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const nextBit = () => {
+    hash ^= hash << 13;
+    hash ^= hash >>> 17;
+    hash ^= hash << 5;
+    return (hash >>> 0) % 100 < 52;
+  };
+
+  ctx.save();
+  // Clean frame box
+  ctx.fillStyle = bgColor;
+  ctx.strokeStyle = `${fgColor}44`;
+  ctx.lineWidth = Math.max(1, size * 0.018);
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, Math.max(4, size * 0.08));
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = fgColor;
+
+  const isFinderZone = (r: number, c: number) =>
+    (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
+
+  const drawFinder = (r0: number, c0: number) => {
+    const fx = x + pad + c0 * cell;
+    const fy = y + pad + r0 * cell;
+    ctx.fillRect(fx, fy, cell * 7, cell * 7);
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(fx + cell, fy + cell, cell * 5, cell * 5);
+    ctx.fillStyle = fgColor;
+    ctx.fillRect(fx + cell * 2, fy + cell * 2, cell * 3, cell * 3);
+  };
+
+  drawFinder(0, 0);
+  drawFinder(0, modules - 7);
+  drawFinder(modules - 7, 0);
+
+  for (let r = 0; r < modules; r++) {
+    for (let c = 0; c < modules; c++) {
+      if (isFinderZone(r, c)) continue;
+      if (nextBit()) {
+        ctx.fillRect(x + pad + c * cell, y + pad + r * cell, cell * 0.92, cell * 0.92);
+      }
+    }
+  }
+
+  // Micro VERIFY caption under QR frame
+  ctx.font = `700 ${Math.max(7, size * 0.12)}px "Montserrat", Arial, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = fgColor;
+  ctx.fillText("SCAN TO VERIFY", x + size / 2, y + size + Math.max(3, size * 0.05));
+  ctx.restore();
+}
+
 export function drawFittedTextLine(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -199,12 +309,13 @@ export function drawFittedTextLine(
   fontSizePx: number,
   color: string,
   bold: boolean,
-  opts?: { italic?: boolean; letterSpacingPx?: number; wrap?: boolean; lineHeight?: number }
+  opts?: { italic?: boolean; align?: "left" | "center" | "right"; letterSpacingPx?: number; wrap?: boolean; lineHeight?: number }
 ): { width: number; height: number } {
   if (!text) return { width: 0, height: fontSizePx };
   ctx.save();
   const weight = bold ? "700" : "400";
   const style = opts?.italic ? "italic" : "normal";
+  const align = opts?.align ?? "center";
   const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, serif`;
   let actualSize = fontSizePx;
   ctx.font = `${style} ${weight} ${actualSize}px ${fontStack}`;
@@ -214,7 +325,7 @@ export function drawFittedTextLine(
   }
 
   ctx.fillStyle = color;
-  ctx.textAlign = "center";
+  ctx.textAlign = align;
   ctx.textBaseline = "middle";
 
   if (opts?.wrap && maxWidth > 0) {

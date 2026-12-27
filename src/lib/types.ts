@@ -349,6 +349,10 @@ export interface CanvasTextLine {
   font: string;
   color: string;
   bold: boolean;
+  italic?: boolean;
+  align?: "left" | "center" | "right";
+  uppercase?: boolean;
+  letterSpacing?: number;
   fontSize: number;
   widthPct: number; // 5-100
   x: number; // 0-100
@@ -371,6 +375,8 @@ export interface NumberPlateDraft {
   logoSize: number; // 1-100
   logoX: number; // 0-100
   logoY: number; // 0-100
+  showSignature?: boolean;
+  showQr?: boolean;
   lines: CanvasTextLine[];
   updatedAt: number;
 }
@@ -395,6 +401,8 @@ export interface CertificateDraft {
   logoSize: number; // 5-30
   logoX: number; // 0-100
   logoY: number; // 0-100
+  showSignature?: boolean;
+  showQr?: boolean;
   lines: CanvasTextLine[];
   updatedAt: number;
 }

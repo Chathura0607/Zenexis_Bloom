@@ -1,4 +1,11 @@
-import { drawFittedTextLine, drawNationalEmblem, drawRibbonBadge, makeGoldGradient } from "./canvasHelpers";
+import {
+  drawCalligraphicSignature,
+  drawCredentialQrStamp,
+  drawFittedTextLine,
+  drawNationalEmblem,
+  drawRibbonBadge,
+  makeGoldGradient,
+} from "./canvasHelpers";
 import { CertificateTemplate } from "./certificatesData";
 import { CanvasTextLine } from "./types";
 
@@ -19,24 +26,36 @@ export interface CertificateRenderState {
   logoSize: number;
   logoX: number;
   logoY: number;
+  showSignature?: boolean;
+  showQr?: boolean;
   lines: CanvasTextLine[];
   showGuides?: boolean;
 }
 
-function drawPaperBase(ctx: CanvasRenderingContext2D, w: number, h: number, bgColor: string) {
+function drawPaperBase(ctx: CanvasRenderingContext2D, w: number, h: number, bgColor: string, isDark = false) {
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, w, h);
+
+  if (isDark) {
+    // Luxury matte velvet radial spotlight
+    const rad = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.04, w * 0.5, h * 0.5, w * 0.68);
+    rad.addColorStop(0, "rgba(255,245,214,0.13)");
+    rad.addColorStop(0.52, "rgba(255,255,255,0.03)");
+    rad.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
 
   // Fine archival cotton-paper vignette
   const rad = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.04, w * 0.5, h * 0.5, w * 0.68);
   rad.addColorStop(0, "rgba(255,255,255,0.62)");
   rad.addColorStop(0.68, "rgba(255,255,255,0.08)");
-  rad.addColorStop(1, "rgba(15,23,42,0.055)");
+  rad.addColorStop(1, "rgba(15,23,42,0.05)");
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, w, h);
 }
 
-// Micro guilloché security border weave (authentic banknote/diploma texture)
 function drawGuillocheBorderBand(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -55,7 +74,6 @@ function drawGuillocheBorderBand(
   const step = Math.max(8, 12 * s);
   const amp = bandWidth * 0.42;
 
-  // Top & bottom interlocking wave bands
   const drawHorizontal = (baseY: number) => {
     for (let phase = 0; phase < 2; phase++) {
       ctx.beginPath();
@@ -68,7 +86,6 @@ function drawGuillocheBorderBand(
     }
   };
 
-  // Left & right interlocking wave bands
   const drawVertical = (baseX: number) => {
     for (let phase = 0; phase < 2; phase++) {
       ctx.beginPath();
@@ -93,12 +110,13 @@ function drawWatermarkCrest(
   cx: number,
   cy: number,
   r: number,
-  color: string
+  color: string,
+  alpha = 0.045
 ) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.045;
+  ctx.globalAlpha = alpha;
   ctx.lineWidth = Math.max(1, r * 0.012);
 
   for (let i = 0; i < 24; i++) {
@@ -135,8 +153,7 @@ function drawTaperedFlourishRule(
   ctx.closePath();
   ctx.fill();
 
-  // Subtle crisp diamond centerpiece
-  const d = 5.5 * s;
+  const d = 5.2 * s;
   ctx.beginPath();
   ctx.moveTo(cx, cy - d);
   ctx.lineTo(cx + d * 1.15, cy);
@@ -206,7 +223,7 @@ function drawLotusMandala(
 
   ctx.strokeStyle = primary;
   ctx.lineWidth = Math.max(0.8, r * 0.014);
-  ctx.globalAlpha = 0.24;
+  ctx.globalAlpha = 0.26;
   for (let i = 0; i < 20; i++) {
     ctx.save();
     ctx.rotate((i / 20) * Math.PI * 2);
@@ -216,7 +233,7 @@ function drawLotusMandala(
     ctx.restore();
   }
 
-  ctx.globalAlpha = 0.78;
+  ctx.globalAlpha = 0.8;
   ctx.strokeStyle = accent;
   ctx.lineWidth = Math.max(1, r * 0.02);
   for (let i = 0; i < 12; i++) {
@@ -293,23 +310,73 @@ function drawBackgroundStyle(
 ) {
   const s = w / 1120;
   const b = Math.max(0.8, borderThickness * s);
-  // ISO A4 Landscape professional safe margin (~12mm ≈ 4% of width)
   const pad = w * 0.04;
   const gold = makeGoldGradient(ctx, 0, 0, w, h);
 
-  drawPaperBase(ctx, w, h, bgColor);
+  drawPaperBase(ctx, w, h, bgColor, Boolean(tpl.isDark));
 
-  // Subtle architectural center watermark crest on Classic / Signature / Advanced / Course
-  if (
-    tpl.category === "Classic" ||
-    tpl.category === "Advanced" ||
-    tpl.category === "Signature" ||
-    tpl.category === "Online Courses"
-  ) {
-    drawWatermarkCrest(ctx, w * 0.5, h * 0.51, h * 0.34, frameColor);
+  // Center watermark crest for formal centered layouts
+  if (tpl.layout === "diploma-centered" || tpl.layout === "lk-official" || tpl.layout === "dark-gala") {
+    drawWatermarkCrest(ctx, w * 0.5, h * 0.51, h * 0.34, tpl.isDark ? accentColor : frameColor, tpl.isDark ? 0.08 : 0.045);
   }
 
   switch (tpl.styleKind) {
+    case "dark-velvet": {
+      // Subtle sunburst rays behind top emblem/header
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.32);
+      ctx.fillStyle = accentColor;
+      ctx.globalAlpha = 0.045;
+      for (let i = 0; i < 24; i++) {
+        ctx.save();
+        ctx.rotate((i / 24) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-w * 0.03, -w * 0.58);
+        ctx.lineTo(w * 0.03, -w * 0.58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Double luminous champagne-gold metallic foil frame + guilloché band
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(3, b * 0.9);
+      ctx.strokeRect(pad * 0.72, pad * 0.72, w - pad * 1.44, h - pad * 1.44);
+      drawGuillocheBorderBand(ctx, pad * 1.0, pad * 1.0, w - pad * 2.0, h - pad * 2.0, 9 * s, gold, s);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.2, b * 0.36);
+      ctx.strokeRect(pad * 1.26, pad * 1.26, w - pad * 2.52, h - pad * 2.52);
+
+      const fs = h * 0.14;
+      drawCornerFlourish(ctx, pad * 1.26, pad * 1.26, fs, 1, 1, gold, accentColor, Math.max(1.2, s * 1.5));
+      drawCornerFlourish(ctx, w - pad * 1.26, pad * 1.26, fs, -1, 1, gold, accentColor, Math.max(1.2, s * 1.5));
+      drawCornerFlourish(ctx, pad * 1.26, h - pad * 1.26, fs, 1, -1, gold, accentColor, Math.max(1.2, s * 1.5));
+      drawCornerFlourish(ctx, w - pad * 1.26, h - pad * 1.26, fs, -1, -1, gold, accentColor, Math.max(1.2, s * 1.5));
+      break;
+    }
+
+    case "lk-parchment": {
+      // Authentic Sri Lankan ceremonial parchment border with traditional maroon/navy + gold lotus corners
+      ctx.strokeStyle = frameColor;
+      ctx.lineWidth = Math.max(3.6, b * 1.05);
+      ctx.strokeRect(pad * 0.65, pad * 0.65, w - pad * 1.3, h - pad * 1.3);
+
+      drawGuillocheBorderBand(ctx, pad * 0.96, pad * 0.96, w - pad * 1.92, h - pad * 1.92, 11 * s, gold, s);
+
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(1.5, b * 0.42);
+      ctx.strokeRect(pad * 1.25, pad * 1.25, w - pad * 2.5, h - pad * 2.5);
+
+      const lr = h * 0.095;
+      drawLotusMandala(ctx, pad * 0.95, pad * 0.95, lr, frameColor, gold);
+      drawLotusMandala(ctx, w - pad * 0.95, pad * 0.95, lr, frameColor, gold);
+      drawLotusMandala(ctx, pad * 0.95, h - pad * 0.95, lr, frameColor, gold);
+      drawLotusMandala(ctx, w - pad * 0.95, h - pad * 0.95, lr, frameColor, gold);
+      break;
+    }
+
     case "onyx-gala": {
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,0.28)";
@@ -318,16 +385,16 @@ function drawBackgroundStyle(
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(w, 0);
-      ctx.lineTo(w, h * 0.17);
-      ctx.bezierCurveTo(w * 0.72, h * 0.03, w * 0.28, h * 0.03, 0, h * 0.17);
+      ctx.lineTo(w, h * 0.165);
+      ctx.bezierCurveTo(w * 0.72, h * 0.03, w * 0.28, h * 0.03, 0, h * 0.165);
       ctx.closePath();
       ctx.fill();
 
       ctx.beginPath();
       ctx.moveTo(0, h);
       ctx.lineTo(w, h);
-      ctx.lineTo(w, h * 0.84);
-      ctx.bezierCurveTo(w * 0.72, h * 0.98, w * 0.28, h * 0.98, 0, h * 0.84);
+      ctx.lineTo(w, h * 0.845);
+      ctx.bezierCurveTo(w * 0.72, h * 0.98, w * 0.28, h * 0.98, 0, h * 0.845);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -335,13 +402,10 @@ function drawBackgroundStyle(
       ctx.strokeStyle = gold;
       ctx.lineWidth = Math.max(2.6, b * 0.85);
       ctx.beginPath();
-      ctx.moveTo(0, h * 0.175);
-      ctx.bezierCurveTo(w * 0.72, h * 0.035, w * 0.28, h * 0.035, w, h * 0.175);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, h * 0.835);
-      ctx.bezierCurveTo(w * 0.72, h * 0.975, w * 0.28, h * 0.975, w, h * 0.835);
+      ctx.moveTo(0, h * 0.17);
+      ctx.bezierCurveTo(w * 0.72, h * 0.035, w * 0.28, h * 0.035, w, h * 0.17);
+      ctx.moveTo(0, h * 0.84);
+      ctx.bezierCurveTo(w * 0.72, h * 0.975, w * 0.28, h * 0.975, w, h * 0.84);
       ctx.stroke();
 
       ctx.strokeStyle = `${accentColor}66`;
@@ -349,126 +413,176 @@ function drawBackgroundStyle(
       ctx.strokeRect(pad, h * 0.135, w - pad * 2, h * 0.73);
       break;
     }
-    case "navy-pennant":
-    case "varsity": {
-      ctx.save();
-      ctx.shadowColor = "rgba(15,23,42,0.22)";
-      ctx.shadowBlur = 18 * s;
-      ctx.fillStyle = frameColor;
-      ctx.beginPath();
-      ctx.moveTo(w, h);
-      ctx.lineTo(w * 0.76, h);
-      ctx.bezierCurveTo(w * 0.88, h * 0.92, w * 0.95, h * 0.78, w, h * 0.58);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
 
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = Math.max(1.6, b * 0.52);
-      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-      ctx.strokeStyle = `${frameColor}28`;
-      ctx.lineWidth = Math.max(1, b * 0.24);
-      ctx.strokeRect(pad * 1.28, pad * 1.28, w - pad * 2.56, h - pad * 2.56);
-
-      // Left hanging satin pennant ribbon with subtle cast shadow
-      ctx.save();
-      ctx.shadowColor = "rgba(15,23,42,0.3)";
-      ctx.shadowBlur = 14 * s;
-      ctx.shadowOffsetX = 4 * s;
-      ctx.fillStyle = frameColor;
-      ctx.beginPath();
-      ctx.moveTo(pad * 1.45, 0);
-      ctx.lineTo(pad * 3.15, 0);
-      ctx.lineTo(pad * 3.15, h * 0.4);
-      ctx.lineTo(pad * 2.3, h * 0.33);
-      ctx.lineTo(pad * 1.45, h * 0.4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = Math.max(1.3, b * 0.36);
-      ctx.beginPath();
-      ctx.moveTo(pad * 1.66, 0);
-      ctx.lineTo(pad * 1.66, h * 0.375);
-      ctx.moveTo(pad * 2.94, 0);
-      ctx.lineTo(pad * 2.94, h * 0.375);
-      ctx.stroke();
-      break;
-    }
     case "scarlet-silk":
     case "bordeaux": {
+      // Rich wide left pleated satin sidebar panel (0..22% width) — zero collision with right text!
+      const sideW = w * 0.22;
+      const sideGrad = ctx.createLinearGradient(0, 0, sideW, 0);
+      sideGrad.addColorStop(0, frameColor);
+      sideGrad.addColorStop(0.55, frameColor);
+      sideGrad.addColorStop(1, "#0f172a");
       ctx.save();
       ctx.shadowColor = "rgba(15,23,42,0.28)";
       ctx.shadowBlur = 22 * s;
+      ctx.fillStyle = sideGrad;
+      ctx.fillRect(0, 0, sideW, h);
+      ctx.restore();
+
+      // Vertical gold foil divider band
+      ctx.fillStyle = gold;
+      ctx.fillRect(sideW, 0, Math.max(4, 6 * s), h);
+
+      // Subtle vertical decorative pin-stripe inside satin panel
+      ctx.strokeStyle = gold;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = Math.max(1, 1.4 * s);
+      ctx.strokeRect(sideW * 0.12, pad * 0.8, sideW * 0.76, h - pad * 1.6);
+      ctx.globalAlpha = 1;
+
+      // Clean outer border on right open parchment
+      ctx.strokeStyle = `${frameColor}32`;
+      ctx.lineWidth = Math.max(1.2, b * 0.32);
+      ctx.strokeRect(sideW + pad * 0.7, pad * 0.8, w - sideW - pad * 1.45, h - pad * 1.6);
+      break;
+    }
+
+    case "editorial": {
+      // Sleek left architectural color bar (0..21% width) matching sidebar-silk geometry
+      const sideW = w * 0.21;
+      ctx.fillStyle = frameColor;
+      ctx.fillRect(0, 0, sideW, h);
+      ctx.fillStyle = gold;
+      ctx.fillRect(sideW, 0, Math.max(4, 5 * s), h);
+
+      // Subtle grid lines inside open white card
+      ctx.strokeStyle = `${frameColor}25`;
+      ctx.lineWidth = 1.2 * s;
+      ctx.strokeRect(sideW + pad * 0.7, pad * 0.85, w - sideW - pad * 1.45, h - pad * 1.7);
+      break;
+    }
+
+    case "navy-pennant":
+    case "varsity":
+    case "emerald-fold":
+    case "sapphire-arch":
+    case "prism": {
+      // Dramatic right-side angled corporate geometric accent panel (leaving left 68% spotless!)
+      ctx.save();
       ctx.fillStyle = frameColor;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(w * 0.16, 0);
-      ctx.bezierCurveTo(w * 0.08, h * 0.36, w * 0.15, h * 0.68, w * 0.2, h);
-      ctx.lineTo(0, h);
+      ctx.moveTo(w * 0.78, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, h);
+      ctx.lineTo(w * 0.68, h);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
+      // Gold metallic diagonal slice edge
       ctx.strokeStyle = gold;
-      ctx.lineWidth = Math.max(3, b * 1.3);
+      ctx.lineWidth = Math.max(4, 6 * s);
       ctx.beginPath();
-      ctx.moveTo(w * 0.16, 0);
-      ctx.bezierCurveTo(w * 0.08, h * 0.36, w * 0.15, h * 0.68, w * 0.2, h);
+      ctx.moveTo(w * 0.78, 0);
+      ctx.lineTo(w * 0.68, h);
       ctx.stroke();
 
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = Math.max(1.2, b * 0.34);
-      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-      break;
-    }
-    case "azure-tide":
-    case "course-ocean": {
-      ctx.fillStyle = `${accentColor}1d`;
+      // Secondary subtle tinted chevron stripe
+      ctx.fillStyle = accentColor;
+      ctx.globalAlpha = 0.22;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(w, 0);
-      ctx.lineTo(w, h * 0.13);
-      ctx.bezierCurveTo(w * 0.72, h * 0.01, w * 0.32, h * 0.22, 0, h * 0.11);
+      ctx.moveTo(w * 0.745, 0);
+      ctx.lineTo(w * 0.78, 0);
+      ctx.lineTo(w * 0.68, h);
+      ctx.lineTo(w * 0.645, h);
       ctx.closePath();
       ctx.fill();
+      ctx.globalAlpha = 1;
 
-      ctx.fillStyle = `${frameColor}20`;
+      // Delicate border on white area
+      ctx.strokeStyle = `${frameColor}26`;
+      ctx.lineWidth = Math.max(1.1, b * 0.3);
+      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
+      break;
+    }
+
+    case "azure-tide":
+    case "cascade":
+    case "orbit": {
+      // Flowing right-side curved waves for modern tech / online credentials
+      ctx.fillStyle = `${accentColor}1c`;
       ctx.beginPath();
-      ctx.moveTo(0, h);
+      ctx.moveTo(w * 0.72, 0);
+      ctx.lineTo(w, 0);
       ctx.lineTo(w, h);
-      ctx.lineTo(w, h * 0.79);
-      ctx.bezierCurveTo(w * 0.68, h * 0.96, w * 0.32, h * 0.75, 0, h * 0.86);
+      ctx.lineTo(w * 0.62, h);
+      ctx.bezierCurveTo(w * 0.76, h * 0.65, w * 0.62, h * 0.35, w * 0.72, 0);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = frameColor;
       ctx.beginPath();
-      ctx.moveTo(0, h);
+      ctx.moveTo(w * 0.8, 0);
+      ctx.lineTo(w, 0);
       ctx.lineTo(w, h);
-      ctx.lineTo(w, h * 0.87);
-      ctx.bezierCurveTo(w * 0.66, h * 0.99, w * 0.34, h * 0.82, 0, h * 0.91);
+      ctx.lineTo(w * 0.72, h);
+      ctx.bezierCurveTo(w * 0.84, h * 0.66, w * 0.7, h * 0.34, w * 0.8, 0);
       ctx.closePath();
       ctx.fill();
+
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = Math.max(2, 3 * s);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.8, 0);
+      ctx.bezierCurveTo(w * 0.7, h * 0.34, w * 0.84, h * 0.66, w * 0.72, h);
+      ctx.stroke();
+
+      ctx.strokeStyle = `${frameColor}25`;
+      ctx.lineWidth = Math.max(1.2, b * 0.32);
+      ctx.strokeRect(pad * 0.8, pad * 0.8, w - pad * 1.6, h - pad * 1.6);
       break;
     }
+
     case "course-midnight":
     case "course-navy":
     case "course-ruby":
+    case "course-ocean":
     case "course-merlot":
     case "course-emerald": {
+      // Real Coursera/Google-style solid colored top institutional header bar!
+      const barH = h * 0.18;
       ctx.fillStyle = frameColor;
-      ctx.fillRect(0, 0, w, h * 0.105);
-      ctx.fillRect(0, h * 0.935, w, h * 0.065);
+      ctx.fillRect(0, 0, w, barH);
       ctx.fillStyle = gold;
-      ctx.fillRect(0, h * 0.105, w, Math.max(3, b * 0.65));
-      ctx.fillRect(0, h * 0.93, w, Math.max(2.5, b * 0.5));
-      ctx.strokeStyle = `${frameColor}35`;
-      ctx.lineWidth = Math.max(1.2, b * 0.3);
-      ctx.strokeRect(pad, h * 0.14, w - pad * 2, h * 0.755);
+      ctx.fillRect(0, barH, w, Math.max(4, 5 * s));
+
+      // Subtle bottom strip
+      ctx.fillStyle = frameColor;
+      ctx.fillRect(0, h * 0.968, w, h * 0.032);
+
+      // Subtle diagonal sheen inside top header bar
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = 0.05;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.55, 0);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, barH);
+      ctx.lineTo(w * 0.42, barH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Right-side light vertical credential card divider
+      ctx.strokeStyle = `${frameColor}1f`;
+      ctx.lineWidth = Math.max(1.2, 1.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.72, barH + h * 0.07);
+      ctx.lineTo(w * 0.72, h * 0.88);
+      ctx.stroke();
       break;
     }
+
     case "lotus": {
       ctx.strokeStyle = frameColor;
       ctx.lineWidth = Math.max(2.2, b * 0.72);
@@ -477,13 +591,14 @@ function drawBackgroundStyle(
       ctx.strokeStyle = gold;
       ctx.lineWidth = Math.max(1.1, b * 0.32);
       ctx.strokeRect(pad * 1.24, pad * 1.24, w - pad * 2.48, h - pad * 2.48);
-      const r = h * 0.165;
+      const r = h * 0.14;
       drawLotusMandala(ctx, pad * 0.85, pad * 0.85, r, frameColor, accentColor);
       drawLotusMandala(ctx, w - pad * 0.85, pad * 0.85, r, frameColor, accentColor);
       drawLotusMandala(ctx, pad * 0.85, h - pad * 0.85, r, frameColor, accentColor);
       drawLotusMandala(ctx, w - pad * 0.85, h - pad * 0.85, r, frameColor, accentColor);
       break;
     }
+
     case "royal-lace":
     case "golden-filigree":
     case "royal-scroll": {
@@ -501,6 +616,7 @@ function drawBackgroundStyle(
       drawCornerFlourish(ctx, w - pad * 1.28, h - pad * 1.28, fs, -1, -1, frameColor, gold, Math.max(1.2, s * 1.65));
       break;
     }
+
     case "jubilee":
     case "botanical": {
       ctx.strokeStyle = frameColor;
@@ -514,59 +630,7 @@ function drawBackgroundStyle(
       drawLaurelWreathSide(ctx, w * 0.855, h * 0.52, h * 0.22, accentColor, -1);
       break;
     }
-    case "emerald-fold":
-    case "sapphire-arch":
-    case "prism": {
-      ctx.fillStyle = frameColor;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(w * 0.17, 0);
-      ctx.lineTo(0, h * 0.26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w, h);
-      ctx.lineTo(w * 0.83, h);
-      ctx.lineTo(w, h * 0.74);
-      ctx.closePath();
-      ctx.fill();
 
-      ctx.fillStyle = gold;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.17, 0);
-      ctx.lineTo(w * 0.2, 0);
-      ctx.lineTo(0, h * 0.31);
-      ctx.lineTo(0, h * 0.26);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w * 0.83, h);
-      ctx.lineTo(w * 0.8, h);
-      ctx.lineTo(w, h * 0.69);
-      ctx.lineTo(w, h * 0.74);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = `${frameColor}38`;
-      ctx.lineWidth = Math.max(1.2, b * 0.38);
-      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-      break;
-    }
-    case "cascade":
-    case "orbit": {
-      ctx.strokeStyle = `${accentColor}22`;
-      ctx.lineWidth = Math.max(14, b * 2.8);
-      ctx.beginPath();
-      ctx.arc(w * 0.06, h * 0.12, h * 0.3, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(w * 0.94, h * 0.88, h * 0.34, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = frameColor;
-      ctx.lineWidth = Math.max(1.8, b * 0.56);
-      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-      break;
-    }
     case "laurel":
     case "rose-laurel": {
       ctx.strokeStyle = frameColor;
@@ -579,6 +643,7 @@ function drawBackgroundStyle(
       drawLaurelWreathSide(ctx, w * 0.84, h * 0.52, h * 0.22, gold, -1);
       break;
     }
+
     case "art-deco":
     case "deco-diamonds": {
       ctx.strokeStyle = frameColor;
@@ -606,17 +671,7 @@ function drawBackgroundStyle(
       }
       break;
     }
-    case "editorial": {
-      // Swiss grid left accent bar + minimalist hairlines
-      ctx.fillStyle = frameColor;
-      ctx.fillRect(0, 0, pad * 0.95, h);
-      ctx.fillStyle = gold;
-      ctx.fillRect(pad * 0.95, 0, Math.max(3, b * 0.65), h);
-      ctx.strokeStyle = `${frameColor}30`;
-      ctx.lineWidth = 1.4 * s;
-      ctx.strokeRect(pad * 1.75, pad, w - pad * 2.55, h - pad * 2);
-      break;
-    }
+
     case "fine-lines": {
       ctx.strokeStyle = frameColor;
       ctx.lineWidth = Math.max(1.6, b * 0.48);
@@ -626,6 +681,7 @@ function drawBackgroundStyle(
       ctx.strokeRect(pad * 1.12, pad * 1.12, w - pad * 2.24, h - pad * 2.24);
       break;
     }
+
     case "classic-corners":
     default: {
       ctx.strokeStyle = frameColor;
@@ -645,22 +701,14 @@ function drawBackgroundStyle(
     }
   }
 
-  // Subtle balanced signature rules (left: Date, right: Authorized Signatory)
-  ctx.strokeStyle = `${frameColor}8c`;
-  ctx.lineWidth = Math.max(1.1, s * 1.15);
-  ctx.beginPath();
-  ctx.moveTo(w * 0.13, h * 0.80);
-  ctx.lineTo(w * 0.34, h * 0.80);
-  ctx.moveTo(w * 0.66, h * 0.80);
-  ctx.lineTo(w * 0.87, h * 0.80);
-  ctx.stroke();
-
-  // Subtle micro emblem stars header ornament (only if no logo/emblem occupies top)
-  ctx.fillStyle = gold;
-  ctx.font = `400 ${15 * s}px Georgia, serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("✦   ◆   ✦", w * 0.5, h * 0.138);
+  // Subtle decorative stars header ONLY on centered classic / dark-gala layouts
+  if (tpl.layout === "diploma-centered" || tpl.layout === "dark-gala") {
+    ctx.fillStyle = gold;
+    ctx.font = `400 ${15 * s}px Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("✦   ◆   ✦", w * 0.5, h * 0.14);
+  }
 }
 
 export function renderCertificateToCanvas(
@@ -675,23 +723,78 @@ export function renderCertificateToCanvas(
   if (!ctx) return;
 
   const s = widthPx / 1120;
-  const gold = makeGoldGradient(ctx, widthPx * 0.25, 0, widthPx * 0.75, 0);
+  const tpl = state.template;
+  const isDark = Boolean(tpl.isDark);
+  const gold = makeGoldGradient(ctx, widthPx * 0.15, 0, widthPx * 0.85, 0);
 
   drawBackgroundStyle(
     ctx,
     widthPx,
     heightPx,
-    state.template,
+    tpl,
     state.bgColor,
     state.frameColor,
     state.accentColor,
     state.borderThickness
   );
 
-  // Tapered ornamental foil rule anchored cleanly BELOW the recipient name line!
+  // Layout-matched horizontal rule under recipient name & balanced signatory lines
   const recipientLine = state.lines.find((l) => l.id === "recipient");
   const ruleY = ((recipientLine ? recipientLine.y + 6.5 : 57) / 100) * heightPx;
-  drawTaperedFlourishRule(ctx, widthPx * 0.5, ruleY, widthPx * 0.21, gold, s);
+
+  const sigColor = isDark ? "#f3d57a" : "#1e3a5f";
+  const lineStroke = isDark ? "rgba(243,213,122,0.6)" : `${state.frameColor}88`;
+
+  ctx.save();
+  ctx.strokeStyle = lineStroke;
+  ctx.lineWidth = Math.max(1.1, s * 1.2);
+
+  if (tpl.layout === "sidebar-silk") {
+    // Gold underline strictly on open right canvas
+    ctx.fillStyle = gold;
+    ctx.fillRect(widthPx * 0.28, ruleY, widthPx * 0.44, Math.max(2, 2.5 * s));
+
+    ctx.beginPath();
+    ctx.moveTo(widthPx * 0.28, heightPx * 0.805);
+    ctx.lineTo(widthPx * 0.47, heightPx * 0.805);
+    ctx.moveTo(widthPx * 0.56, heightPx * 0.805);
+    ctx.lineTo(widthPx * 0.81, heightPx * 0.805);
+    ctx.stroke();
+
+    if (state.showSignature !== false) {
+      drawCalligraphicSignature(ctx, widthPx * 0.68, heightPx * 0.768, 128 * s, sigColor);
+    }
+  } else if (tpl.layout === "modern-left" || tpl.layout === "course-banner") {
+    const startX = tpl.layout === "course-banner" ? 0.08 : 0.1;
+    ctx.fillStyle = tpl.layout === "course-banner" ? state.accentColor : gold;
+    ctx.fillRect(widthPx * startX, ruleY, widthPx * 0.44, Math.max(2, 2.8 * s));
+
+    ctx.beginPath();
+    ctx.moveTo(widthPx * startX, heightPx * 0.802);
+    ctx.lineTo(widthPx * (startX + 0.2), heightPx * 0.802);
+    ctx.moveTo(widthPx * (startX + 0.27), heightPx * 0.802);
+    ctx.lineTo(widthPx * (startX + 0.5), heightPx * 0.802);
+    ctx.stroke();
+
+    if (state.showSignature !== false) {
+      drawCalligraphicSignature(ctx, widthPx * (startX + 0.385), heightPx * 0.765, 130 * s, sigColor);
+    }
+  } else {
+    // Centered diploma, dark-gala, and lk-official
+    drawTaperedFlourishRule(ctx, widthPx * 0.5, ruleY, widthPx * 0.21, gold, s);
+
+    ctx.beginPath();
+    ctx.moveTo(widthPx * 0.13, heightPx * 0.802);
+    ctx.lineTo(widthPx * 0.34, heightPx * 0.802);
+    ctx.moveTo(widthPx * 0.66, heightPx * 0.802);
+    ctx.lineTo(widthPx * 0.87, heightPx * 0.802);
+    ctx.stroke();
+
+    if (state.showSignature !== false) {
+      drawCalligraphicSignature(ctx, widthPx * 0.765, heightPx * 0.765, 132 * s, sigColor);
+    }
+  }
+  ctx.restore();
 
   // Authentic national emblem or uploaded logo
   const logoPx = (state.logoSize / 100) * heightPx;
@@ -704,6 +807,33 @@ export function renderCertificateToCanvas(
     ctx.drawImage(state.logoImg, lx - drawW / 2, ly - drawH / 2, drawW, drawH);
   } else if (state.showEmblem) {
     drawNationalEmblem(ctx, lx, ly, logoPx);
+  }
+
+  // Optional deterministic QR Verification Stamp
+  if (state.showQr) {
+    const certIdLine = state.lines.find((l) => l.id === "certId")?.text || tpl.id;
+    const qrSize = Math.round(92 * s);
+    const qrX =
+      tpl.layout === "course-banner"
+        ? widthPx * 0.79
+        : tpl.layout === "modern-left"
+          ? widthPx * 0.79
+          : widthPx * 0.84;
+    const qrY =
+      tpl.layout === "course-banner"
+        ? heightPx * 0.62
+        : tpl.layout === "modern-left"
+          ? heightPx * 0.69
+          : heightPx * 0.20;
+    drawCredentialQrStamp(
+      ctx,
+      qrX,
+      qrY,
+      qrSize,
+      certIdLine,
+      isDark ? "#f3d57a" : state.frameColor,
+      isDark ? "#13213c" : "#ffffff"
+    );
   }
 
   // Embossed foil ribbon badge
@@ -719,20 +849,18 @@ export function renderCertificateToCanvas(
     );
   }
 
-  // Typographically structured text lines
+  // Render structured text lines respecting per-line align / italic / uppercase / spacing
   for (const line of state.lines) {
     const x = (line.x / 100) * widthPx;
     const y = (line.y / 100) * heightPx;
     const maxW = (line.widthPct / 100) * widthPx;
     const sizePx = line.fontSize * s;
-    const isOrg = line.id === "org";
-    const isLead = line.id === "lead";
     const isReason = line.id === "reason";
-    const isMeta = line.id === "date" || line.id === "sig" || line.id === "certId";
+    const isOrg = line.id === "org";
 
     drawFittedTextLine(
       ctx,
-      isOrg ? line.text.toUpperCase() : line.text,
+      line.uppercase ? line.text.toUpperCase() : line.text,
       x,
       y,
       maxW,
@@ -741,8 +869,14 @@ export function renderCertificateToCanvas(
       line.color,
       line.bold,
       {
-        italic: isLead,
-        letterSpacingPx: isOrg ? 4.2 * s : isMeta ? 0.9 * s : 0,
+        italic: line.italic ?? line.id === "lead",
+        align: line.align ?? "center",
+        letterSpacingPx:
+          line.letterSpacing !== undefined
+            ? line.letterSpacing * s
+            : isOrg
+              ? 3.8 * s
+              : 0,
         wrap: isReason,
         lineHeight: 1.44,
       }
