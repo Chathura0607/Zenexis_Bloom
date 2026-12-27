@@ -13,23 +13,31 @@ interface SubjectOnlyScreenProps {
   onSendToA4Print: (design: StickerDesign) => void;
 }
 
-export const SUBJECT_ART_MAP: Record<string, { src: string; bg: string; bg2: string; border: string; accent: string }> = {
-  buddhism: { src: "/art/lotus-temple.png", bg: "#fffdf2", bg2: "#fef3c7", border: "#d97706", accent: "#92400e" },
-  sinhala: { src: "/art/subj-sinhala.png", bg: "#fdf4ff", bg2: "#fce7f3", border: "#c026d3", accent: "#86198f" },
-  mathematics: { src: "/art/subj-maths.png", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e40af" },
+export interface SubjectArtEntry {
+  src: string;
+  bg: string;
+  bg2: string;
+  border: string;
+  accent: string;
+}
+
+export const SUBJECT_ART_MAP: Record<string, SubjectArtEntry> = {
+  buddhism: { src: "/art/lotus-temple.png", bg: "#fff9dc", bg2: "#fef08a", border: "#f59e0b", accent: "#1e296b" },
+  sinhala: { src: "/art/subj-sinhala.png", bg: "#fdf2f8", bg2: "#fce7f3", border: "#ec4899", accent: "#831843" },
+  mathematics: { src: "/art/subj-maths.png", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e3a8a" },
   science: { src: "/art/subj-science.png", bg: "#ecfeff", bg2: "#cffafe", border: "#0891b2", accent: "#155e75" },
-  history: { src: "/art/subj-history.png", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#9a3412" },
-  english: { src: "/art/subj-english.png", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#5b21b6" },
-  tamil: { src: "/art/book-buddy.png", bg: "#fdf2f8", bg2: "#ffe4e6", border: "#e11d48", accent: "#9f1239" },
-  environment: { src: "/art/woodland-hedgehog.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#166534" },
-  ict: { src: "/art/subj-ict.png", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#3730a3" },
-  art: { src: "/art/subj-art.png", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#9d174d" },
-  music: { src: "/art/subj-music.png", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#6b21a8" },
-  dance: { src: "/art/rose-princess.png", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#be185d" },
-  health: { src: "/art/subj-health.png", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#065f46" },
-  geography: { src: "/art/subj-geography.png", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#075985" },
-  civic: { src: "/art/subj-civic.png", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#312e81" },
-  agriculture: { src: "/art/flower-scooter.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#3f6212" },
+  history: { src: "/art/subj-history.png", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#7c2d12" },
+  english: { src: "/art/subj-english.png", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#4c1d95" },
+  tamil: { src: "/art/book-buddy.png", bg: "#fff1f2", bg2: "#ffe4e6", border: "#e11d48", accent: "#881337" },
+  environment: { src: "/art/woodland-hedgehog.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#14532d" },
+  ict: { src: "/art/subj-ict.png", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#312e81" },
+  art: { src: "/art/subj-art.png", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#831843" },
+  music: { src: "/art/subj-music.png", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#581c87" },
+  dance: { src: "/art/rose-princess.png", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#9d174d" },
+  health: { src: "/art/subj-health.png", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#064e3b" },
+  geography: { src: "/art/subj-geography.png", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#0c4a6e" },
+  civic: { src: "/art/subj-civic.png", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#1e1b4b" },
+  agriculture: { src: "/art/flower-scooter.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#365314" },
   drama: { src: "/art/maple-mage.png", bg: "#fffbeb", bg2: "#fef3c7", border: "#d97706", accent: "#78350f" },
 };
 
@@ -51,8 +59,11 @@ const DISPLAY_IDS = [
   "civic",
 ];
 
+type CutGuideMode = "dashed" | "solid" | "none";
+
 export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }: SubjectOnlyScreenProps) {
   const [lang, setLang] = useState<DesignLanguage>("English");
+  const [cutGuide, setCutGuide] = useState<CutGuideMode>("dashed");
   const [selectedIds, setSelectedIds] = useState<string[]>([
     "buddhism",
     "sinhala",
@@ -90,17 +101,26 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
     return sub.en;
   };
 
-  const getArt = (id: string) =>
+  const getArt = (id: string): SubjectArtEntry =>
     SUBJECT_ART_MAP[id] || {
       src: "/art/book-buddy.png",
       bg: "#eff6ff",
       bg2: "#dbeafe",
       border: "#2563eb",
-      accent: "#1e40af",
+      accent: "#1e3a8a",
     };
 
   const buildSingleSubjectDesign = (sub: (typeof items)[number], illustrated: boolean): StickerDesign => {
     const art = getArt(sub.id);
+    const borderStyle: StickerDesign["borderStyle"] = illustrated ? cutGuide : "solid";
+    const borderColor = illustrated
+      ? cutGuide === "dashed"
+        ? "#cbd5e1"
+        : cutGuide === "solid"
+          ? "#cbd5e1"
+          : "#ffffff"
+      : "#1e293b";
+
     return {
       id: `subject-only-${sub.id}`,
       title: `${sub.en} Subject Badge`,
@@ -118,13 +138,13 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       copies: copiesEach,
       widthMm: 63,
       heightMm: 64,
-      bgFillStyle: illustrated ? "gradient" : "solid",
-      bgColor: illustrated ? art.bg : "#ffffff",
-      bgColor2: illustrated ? art.bg2 : "#ffffff",
-      borderColor: illustrated ? art.border : "#1e293b",
-      borderThicknessMm: 1.5,
-      borderStyle: "solid",
-      borderRadiusPx: 16,
+      bgFillStyle: "solid",
+      bgColor: "#ffffff",
+      bgColor2: "#ffffff",
+      borderColor,
+      borderThicknessMm: illustrated ? (cutGuide === "none" ? 0 : 0.45) : 1.2,
+      borderStyle,
+      borderRadiusPx: illustrated ? 10 : 12,
       accentColor: art.accent,
       pattern: "none",
       decorations: illustrated
@@ -133,10 +153,10 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
               id: `sub-art-${sub.id}`,
               src: art.src,
               x: 50,
-              y: 40,
+              y: 41,
               size: 74,
               rotation: 0,
-              zIndex: 1,
+              zIndex: 2,
             },
           ]
         : [],
@@ -145,15 +165,18 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
         name: createDefaultField("name", "Name", "", { visible: false }),
         subject: createDefaultField("subject", "Subject", getLabel(sub), {
           visible: true,
-          x: 4,
-          y: illustrated ? 78 : 36,
-          boxWidth: 92,
+          x: 6,
+          y: illustrated ? 71 : 36,
+          boxWidth: 88,
+          boxHeight: illustrated ? 22 : 28,
           align: "center",
-          fontSize: illustrated ? 21 : 22,
-          weight: 800,
-          outline: illustrated,
-          outlineColor: "#ffffff",
+          englishFont: "Fredoka",
+          fontSize: illustrated ? 19 : 22,
+          weight: 700,
           color: illustrated ? art.accent : "#0f172a",
+          pillBg: illustrated ? art.bg2 : undefined,
+          pillBorder: illustrated ? art.border : undefined,
+          pillBorderWidth: 2.8,
         }),
         grade: createDefaultField("grade", "Grade", "", { visible: false }),
         school: createDefaultField("school", "School", "", { visible: false }),
@@ -191,9 +214,9 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
           medium: "Auto" as const,
           copies: copiesEach,
           artSrc: illustrated ? art.src : undefined,
-          borderColor: illustrated ? art.border : "#1e293b",
           accentColor: illustrated ? art.accent : "#0f172a",
-          bgColor2: illustrated ? art.bg2 : "#ffffff",
+          pillBg: illustrated ? art.bg2 : undefined,
+          pillBorder: illustrated ? art.border : undefined,
         };
       });
     onSendToA4Print(base);
@@ -204,16 +227,41 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
-            DIE-CUT SUBJECT BADGES
+            INK-SAVER PURE WHITE · DIE-CUT PILL
           </p>
           <h1 className="text-xl font-extrabold mt-0.5">Subject-only stickers · විෂය ස්ටිකර්</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Unique high-resolution vinyl sticker illustration for every school subject (63 × 64 mm)
+            Clean white paper background with trim outline &amp; unified overlapping subject capsule pill (63 × 64 mm)
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Cut Outline Mode Toggle */}
+          <div className="inline-flex rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] p-0.5 text-[11px] font-semibold">
+            {(
+              [
+                { id: "dashed", label: "Dashed cut" },
+                { id: "solid", label: "Thin box" },
+                { id: "none", label: "Die-cut only" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCutGuide(opt.id)}
+                className={`px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                  cutGuide === opt.id ? "bg-[var(--primary-blue)] text-white" : "text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <select
+            aria-label="Subject language"
+            id="subject-only-lang"
+            name="subjectLanguage"
             value={lang}
             onChange={(e) => setLang(e.target.value as DesignLanguage)}
             className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3 text-xs font-semibold"
@@ -223,15 +271,19 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
             <option value="Tamil">Tamil (தமிழ்)</option>
             <option value="Sinhala + English">Sinhala + English</option>
           </select>
+
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-[var(--muted)]">Copies each:</span>
+            <span className="text-[var(--muted)]">Copies:</span>
             <input
+              aria-label="Copies per subject"
+              id="subject-only-copies"
+              name="copiesEach"
               type="number"
               min={1}
               max={50}
               value={copiesEach}
               onChange={(e) => setCopiesEach(Math.max(1, Number(e.target.value) || 1))}
-              className="w-16 h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2 text-center font-bold"
+              className="w-14 h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2 text-center font-bold"
             />
           </div>
         </div>
@@ -261,10 +313,15 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
         })}
       </div>
 
-      {/* Illustrated Die-Cut Set */}
+      {/* Pure White Die-Cut Pill Stickers */}
       <section className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold">Illustrated vinyl subject stickers</h2>
+          <div>
+            <h2 className="text-base font-bold">Die-cut pill subject stickers</h2>
+            <p className="text-[11px] text-[var(--muted)]">
+              Zero background ink — artwork overlaps directly onto the pastel capsule pill.
+            </p>
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
@@ -290,47 +347,48 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
             .filter((s) => selectedIds.includes(s.id))
             .map((sub) => {
               const art = getArt(sub.id);
+              const frameClass =
+                cutGuide === "dashed"
+                  ? "border-[1.5px] border-dashed border-slate-300"
+                  : cutGuide === "solid"
+                    ? "border border-slate-300"
+                    : "border border-transparent shadow-sm";
+
               return (
                 <div key={sub.id}>
                   <div
-                    className="group relative rounded-[20px] p-2.5 flex flex-col items-center justify-between overflow-hidden"
-                    style={{
-                      aspectRatio: "63 / 64",
-                      background: `linear-gradient(155deg, ${art.bg} 0%, ${art.bg2} 100%)`,
-                      border: `3px solid ${art.border}`,
-                      boxShadow: `0 0 0 2.5px #ffffff, 0 10px 22px -6px rgba(15,23,42,0.22)`,
-                    }}
+                    className={`group relative rounded-xl bg-white p-2 flex flex-col items-center justify-end overflow-hidden ${frameClass}`}
+                    style={{ aspectRatio: "63 / 64" }}
                   >
-                    {/* Subtle vinyl gloss highlight */}
-                    <div
-                      className="pointer-events-none absolute inset-0 z-20"
-                      style={{
-                        background:
-                          "linear-gradient(125deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.04) 30%, transparent 50%)",
-                      }}
-                    />
-
-                    {/* Large Transparent Cutout Illustration */}
-                    <div className="relative z-10 flex-1 w-full flex items-center justify-center min-h-0">
+                    {/* Unified Die-Cut Sticker Cluster: Artwork sitting right onto the pill */}
+                    <div className="relative z-10 flex-1 w-full flex items-end justify-center min-h-0 -mb-3.5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={art.src}
                         alt={sub.en}
-                        className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] group-hover:scale-105 transition-transform duration-300"
+                        className="w-[92%] h-[96%] object-contain object-bottom drop-shadow-[0_4px_8px_rgba(15,23,42,0.14)] group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>
 
-                    {/* Bold Full-Width Subject Title (no inner box clutter) */}
-                    <p
-                      className="relative z-10 w-full text-center font-black text-[15px] sm:text-base leading-tight tracking-tight truncate mt-1"
+                    {/* Signature Rounded Capsule Pill Banner (no synthetic 900 faux-bold clipping!) */}
+                    <div
+                      className="relative z-20 w-[94%] rounded-full px-3 py-1.5 text-center truncate"
                       style={{
-                        color: art.accent,
-                        fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
-                        textShadow: "0 1px 0 rgba(255,255,255,0.95), 0 0 8px rgba(255,255,255,0.9)",
+                        background: `linear-gradient(180deg, #fffef9 0%, ${art.bg2} 100%)`,
+                        border: `2.8px solid ${art.border}`,
+                        boxShadow: "0 0 0 2.5px #ffffff, 0 4px 10px -4px rgba(15,23,42,0.25)",
                       }}
                     >
-                      {getLabel(sub)}
-                    </p>
+                      <span
+                        className="block font-bold text-[15px] leading-tight tracking-tight truncate"
+                        style={{
+                          color: art.accent,
+                          fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                        }}
+                      >
+                        {getLabel(sub)}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-[10px] font-mono text-center text-[var(--muted)] mt-1.5">
                     63 × 64 mm · ×{copiesEach}
@@ -344,7 +402,7 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
       {/* Classic Minimalist Print Set */}
       <section className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold">Classic framed subject set (Minimal ink)</h2>
+          <h2 className="text-base font-bold">Classic framed subject set (Text only)</h2>
           <div className="flex gap-2">
             <button
               type="button"
@@ -371,10 +429,12 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
             .map((sub) => (
               <div
                 key={`cls-${sub.id}`}
-                className="p-4 rounded-2xl bg-white border-2 border-slate-900 text-center flex flex-col items-center justify-center gap-1 shadow-xs"
-                style={{ boxShadow: "inset 0 0 0 2px #fff, inset 0 0 0 3px #cbd5e1" }}
+                className="p-4 rounded-xl bg-white border border-dashed border-slate-400 text-center flex flex-col items-center justify-center gap-1"
               >
-                <p className="text-sm font-extrabold text-slate-900" style={{ fontFamily: "'Playfair Display', 'Noto Sans Sinhala', serif" }}>
+                <p
+                  className="text-sm font-bold text-slate-900"
+                  style={{ fontFamily: "'Playfair Display', 'Noto Sans Sinhala', serif" }}
+                >
                   {getLabel(sub)}
                 </p>
                 <p className="text-[10px] font-mono text-slate-500">63 × 64 mm · ×{copiesEach}</p>

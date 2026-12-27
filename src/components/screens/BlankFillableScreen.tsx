@@ -58,13 +58,13 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
     copies: 8,
     widthMm: 88,
     heightMm: 54,
-    bgFillStyle: "gradient",
-    bgColor: card.bg,
-    bgColor2: card.bg2,
-    borderColor: card.border,
-    borderThicknessMm: 1.4,
-    borderStyle: "solid",
-    borderRadiusPx: 16,
+    bgFillStyle: "solid",
+    bgColor: "#ffffff",
+    bgColor2: "#ffffff",
+    borderColor: "#cbd5e1",
+    borderThicknessMm: 0.45,
+    borderStyle: "dashed",
+    borderRadiusPx: 10,
     accentColor: card.accent,
     pattern: "none",
     decorations: [{ id: "bf-art", src: card.src, x: 21, y: 50, size: 86, rotation: 0, zIndex: 1 }],
@@ -74,8 +74,8 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
         x: 39,
         y: 13,
         boxWidth: 57,
-        fontSize: 13.5,
-        weight: 800,
+        fontSize: 13,
+        weight: 700,
         color: "#0f172a",
         caption: lbl.name,
       }),
@@ -84,8 +84,8 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
         x: 39,
         y: 35,
         boxWidth: 57,
-        fontSize: 13.5,
-        weight: 800,
+        fontSize: 13,
+        weight: 700,
         color: card.accent,
         caption: lbl.subj,
       }),
@@ -146,22 +146,22 @@ export function BlankFillableScreen({ onPreviewA4 }: BlankFillableScreenProps) {
                   key={c.id}
                   type="button"
                   onClick={() => setSelectedId(c.id)}
-                  className={`group p-2.5 rounded-2xl border-2 text-center cursor-pointer transition-all ${
-                    selectedId === c.id ? "ring-2 ring-[var(--primary-blue)] shadow-md" : "hover:shadow-sm"
+                  className={`group p-2.5 rounded-xl bg-white text-center cursor-pointer transition-all ${
+                    selectedId === c.id ? "ring-2 ring-[var(--primary-blue)] border-2 border-[var(--primary-blue)] shadow-md" : "border-[1.5px] border-dashed border-slate-300 hover:border-slate-500"
                   }`}
-                  style={{
-                    background: `linear-gradient(155deg, #ffffff 35%, ${c.bg2} 100%)`,
-                    borderColor: c.border,
-                    boxShadow: selectedId === c.id ? undefined : "0 0 0 2px #fff",
-                  }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={c.src}
                     alt={c.name}
-                    className="w-24 h-24 mx-auto object-contain drop-shadow-[0_4px_8px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
+                    className="w-24 h-24 mx-auto object-contain drop-shadow-[0_4px_8px_rgba(15,23,42,0.14)] group-hover:scale-105 transition-transform"
                   />
-                  <p className="text-xs font-extrabold text-slate-900 mt-1 truncate">{c.name}</p>
+                  <span
+                    className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold truncate max-w-full"
+                    style={{ background: c.bg2, color: c.accent, border: `1.8px solid ${c.border}` }}
+                  >
+                    {c.name}
+                  </span>
                 </button>
               ))}
             </div>

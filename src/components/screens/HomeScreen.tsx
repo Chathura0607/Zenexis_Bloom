@@ -144,27 +144,39 @@ export function HomeScreen({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {featuredSubjects.map((sub, i) => {
             const assetIds = ["subj-buddhism", "subj-sinhala", "subj-maths", "subj-science", "subj-history", "subj-english"];
+            const pillBgs = ["#fef08a", "#fce7f3", "#dbeafe", "#cffafe", "#ffedd5", "#ede9fe"];
+            const pillBorders = ["#f59e0b", "#ec4899", "#2563eb", "#0891b2", "#ea580c", "#7c3aed"];
+            const pillTexts = ["#1e296b", "#831843", "#1e3a8a", "#155e75", "#7c2d12", "#4c1d95"];
             const sizes = ["63 × 65.1 mm", "63 × 63.8 mm", "63 × 65.4 mm", "63 × 66.4 mm", "63 × 61 mm", "63 × 65.6 mm"];
             return (
               <button
                 key={sub.id}
                 type="button"
                 onClick={() => onNavigate("subject-only")}
-                className="group p-3.5 rounded-2xl border-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
-                style={{
-                  background: `linear-gradient(145deg, #ffffff, ${sub.color}18)`,
-                  borderColor: `${sub.color}55`,
-                }}
+                className="group p-2.5 rounded-xl bg-white border-[1.5px] border-dashed border-slate-300 hover:border-slate-500 text-center transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer flex flex-col items-center"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={getAssetSrc(assetIds[i])}
-                  alt={sub.en}
-                  className="w-28 h-28 mx-auto object-contain drop-shadow-[0_6px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform"
-                />
-                <p className="text-sm font-black text-slate-900 mt-1.5">{sub.en}</p>
-                <p className="text-[11px] font-semibold text-slate-600">{sub.si}</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">{sizes[i]}</p>
+                <div className="w-full flex items-end justify-center -mb-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getAssetSrc(assetIds[i])}
+                    alt={sub.en}
+                    className="w-24 h-24 object-contain object-bottom drop-shadow-[0_4px_8px_rgba(15,23,42,0.14)] group-hover:scale-105 transition-transform"
+                  />
+                </div>
+                <span
+                  className="relative z-10 w-[94%] rounded-full px-2 py-0.5 text-xs font-bold truncate"
+                  style={{
+                    background: `linear-gradient(180deg, #fffef9 0%, ${pillBgs[i]} 100%)`,
+                    border: `2.4px solid ${pillBorders[i]}`,
+                    color: pillTexts[i],
+                    boxShadow: "0 0 0 2px #ffffff, 0 3px 8px -3px rgba(15,23,42,0.2)",
+                    fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
+                  }}
+                >
+                  {sub.en}
+                </span>
+                <p className="text-[11px] font-semibold text-slate-600 mt-1.5">{sub.si}</p>
+                <p className="text-[10px] text-slate-500">{sizes[i]}</p>
               </button>
             );
           })}

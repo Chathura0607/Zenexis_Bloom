@@ -39,24 +39,27 @@ export function A4PrintStudioScreen({
       return Array.from({ length: Math.max(1, design.copies) }, () => ({ design }));
     }
     return design.subjects.flatMap((s) => {
-      const hasPerSubjectVisual = Boolean(s.artSrc || s.borderColor || s.accentColor || s.bgColor2);
+      const hasPerSubjectVisual = Boolean(s.artSrc || s.borderColor || s.accentColor || s.bgColor2 || s.pillBg || s.pillBorder);
+      const isInkSaverCut = design.borderStyle === "dashed" || design.borderStyle === "none" || design.bgColor === "#ffffff";
       const itemDesign: StickerDesign = hasPerSubjectVisual
         ? {
             ...design,
             id: `${design.id}-${s.id}`,
-            borderColor: s.borderColor || design.borderColor,
+            borderColor: isInkSaverCut ? design.borderColor : s.borderColor || design.borderColor,
             accentColor: s.accentColor || design.accentColor,
-            bgColor2: s.bgColor2 || design.bgColor2,
+            bgColor2: isInkSaverCut && design.bgFillStyle === "solid" ? design.bgColor2 : s.bgColor2 || design.bgColor2,
             decorations: s.artSrc
               ? design.decorations.length > 0
                 ? design.decorations.map((dec, di) => (di === 0 ? { ...dec, src: s.artSrc! } : dec))
-                : [{ id: `sub-art-${s.id}`, src: s.artSrc, x: 50, y: 38, size: 56, rotation: 0, zIndex: 1 }]
+                : [{ id: `sub-art-${s.id}`, src: s.artSrc, x: 50, y: 40, size: 72, rotation: 0, zIndex: 1 }]
               : design.decorations,
             fields: {
               ...design.fields,
               subject: {
                 ...design.fields.subject,
                 color: s.accentColor || design.fields.subject.color,
+                pillBg: s.pillBg !== undefined ? s.pillBg : design.fields.subject.pillBg,
+                pillBorder: s.pillBorder !== undefined ? s.pillBorder : design.fields.subject.pillBorder,
               },
             },
           }

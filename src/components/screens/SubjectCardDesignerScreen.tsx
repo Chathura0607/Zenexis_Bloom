@@ -13,12 +13,13 @@ interface SubjectCardDesignerScreenProps {
 }
 
 const CARD_LAYOUTS = [
-  { id: "colourful", name: "Colourful (Glossy Pill)", bg: "#ffffff", bg2: "#dbeafe", border: "#2563eb", text: "#0f172a", useSubjectArt: true, dark: false },
-  { id: "island", name: "Island Adventures", bg: "#f0fdf4", bg2: "#bbf7d0", border: "#059669", text: "#064e3b", useSubjectArt: true, dark: false },
-  { id: "sunset", name: "Sunset Readers", bg: "#fff7ed", bg2: "#fed7aa", border: "#ea580c", text: "#431407", useSubjectArt: true, dark: false },
-  { id: "top", name: "Subject at the top", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#db2777", text: "#500724", useSubjectArt: true, dark: false },
-  { id: "royal", name: "Midnight Gold", bg: "#0f1f3d", bg2: "#1e3a6d", border: "#e2b24e", text: "#f8fafc", useSubjectArt: true, dark: true },
-  { id: "classic", name: "Classic Minimal", bg: "#ffffff", bg2: "#f8fafc", border: "#1e293b", text: "#0f172a", useSubjectArt: false, dark: false },
+  { id: "clean-white", name: "Clean White (Die-Cut Pill)", bg: "#ffffff", bg2: "#ffffff", border: "#cbd5e1", text: "#0f172a", useSubjectArt: true, dark: false, cleanWhite: true },
+  { id: "colourful", name: "Colourful (Glossy Pill)", bg: "#ffffff", bg2: "#dbeafe", border: "#2563eb", text: "#0f172a", useSubjectArt: true, dark: false, cleanWhite: false },
+  { id: "island", name: "Island Adventures", bg: "#f0fdf4", bg2: "#bbf7d0", border: "#059669", text: "#064e3b", useSubjectArt: true, dark: false, cleanWhite: false },
+  { id: "sunset", name: "Sunset Readers", bg: "#fff7ed", bg2: "#fed7aa", border: "#ea580c", text: "#431407", useSubjectArt: true, dark: false, cleanWhite: false },
+  { id: "top", name: "Rose Blossom", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#db2777", text: "#500724", useSubjectArt: true, dark: false, cleanWhite: false },
+  { id: "royal", name: "Midnight Gold", bg: "#0f1f3d", bg2: "#1e3a6d", border: "#e2b24e", text: "#f8fafc", useSubjectArt: true, dark: true, cleanWhite: false },
+  { id: "classic", name: "Classic Minimal", bg: "#ffffff", bg2: "#ffffff", border: "#1e293b", text: "#0f172a", useSubjectArt: false, dark: false, cleanWhite: true },
 ];
 
 function findSubjectArt(subjectName: string) {
@@ -54,7 +55,7 @@ function findSubjectArt(subjectName: string) {
 }
 
 export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }: SubjectCardDesignerScreenProps) {
-  const [layoutId, setLayoutId] = useState("colourful");
+  const [layoutId, setLayoutId] = useState("clean-white");
   const [cardMode, setCardMode] = useState<"full" | "subject-only">("full");
   const [writeByHand, setWriteByHand] = useState(false);
   const [grade, setGrade] = useState("Grade 11");
@@ -116,13 +117,13 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
       copies: 1,
       widthMm: 90,
       heightMm: 56,
-      bgFillStyle: "gradient",
-      bgColor: layout.dark ? layout.bg : "#ffffff",
-      bgColor2: layout.dark ? layout.bg2 : art.bg2,
-      borderColor: layout.dark ? layout.border : layout.useSubjectArt ? art.border : layout.border,
-      borderThicknessMm: 1.4,
-      borderStyle: "solid",
-      borderRadiusPx: 16,
+      bgFillStyle: layout.cleanWhite ? "solid" : "gradient",
+      bgColor: layout.cleanWhite ? "#ffffff" : layout.dark ? layout.bg : "#ffffff",
+      bgColor2: layout.cleanWhite ? "#ffffff" : layout.dark ? layout.bg2 : art.bg2,
+      borderColor: layout.cleanWhite ? (layout.id === "classic" ? "#1e293b" : "#cbd5e1") : layout.dark ? layout.border : art.border,
+      borderThicknessMm: layout.cleanWhite ? (layout.id === "classic" ? 1.0 : 0.45) : 1.4,
+      borderStyle: layout.cleanWhite && layout.id !== "classic" ? "dashed" : "solid",
+      borderRadiusPx: layout.cleanWhite ? 10 : 16,
       accentColor: layout.useSubjectArt ? art.accent : layout.border,
       pattern: "none",
       decorations: layout.useSubjectArt
@@ -130,11 +131,11 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
             {
               id: "sc-art-0",
               src: art.src,
-              x: cardMode === "subject-only" ? 26 : 21,
-              y: 52,
-              size: cardMode === "subject-only" ? 88 : 80,
+              x: cardMode === "subject-only" ? 50 : 21,
+              y: cardMode === "subject-only" ? 40 : 50,
+              size: cardMode === "subject-only" ? 74 : 84,
               rotation: 0,
-              zIndex: 1,
+              zIndex: 2,
             },
           ]
         : [],
@@ -146,9 +147,11 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
           medium: "English" as const,
           copies: 1,
           artSrc: layout.useSubjectArt ? sArt.src : undefined,
-          borderColor: layout.dark ? layout.border : layout.useSubjectArt ? sArt.border : layout.border,
-          accentColor: layout.dark ? "#e2b24e" : layout.useSubjectArt ? sArt.accent : layout.border,
-          bgColor2: layout.dark ? layout.bg2 : layout.useSubjectArt ? sArt.bg2 : layout.bg2,
+          borderColor: layout.cleanWhite ? "#cbd5e1" : layout.dark ? layout.border : sArt.border,
+          accentColor: layout.dark ? "#1e1b18" : sArt.accent,
+          bgColor2: layout.cleanWhite ? "#ffffff" : layout.dark ? layout.bg2 : sArt.bg2,
+          pillBg: layout.dark ? "#f3d27a" : sArt.bg2,
+          pillBorder: layout.dark ? "#c8942d" : sArt.border,
         };
       }),
       fields: {
@@ -158,8 +161,8 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
           y: 12,
           boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 20,
-          weight: 800,
+          fontSize: 19,
+          weight: 700,
           color: layout.dark ? "#ffffff" : "#0f172a",
         }),
         grade: createDefaultField("grade", "Grade", `${grade}${classDiv ? ` - ${classDiv}` : ""}`, {
@@ -168,7 +171,7 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
           y: 35,
           boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 13,
+          fontSize: 12.5,
           weight: 700,
           color: layout.dark ? "#e2e8f0" : "#334155",
         }),
@@ -178,18 +181,22 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
           y: 49,
           boxWidth: layout.useSubjectArt ? 58 : 88,
           align: "center",
-          fontSize: 11.5,
+          fontSize: 11,
           weight: 600,
           color: layout.dark ? "#cbd5e1" : "#475569",
         }),
         subject: createDefaultField("subject", "Subject", writeByHand ? "...................." : heroSubject, {
-          x: layout.useSubjectArt ? 38 : 6,
-          y: cardMode === "subject-only" ? 40 : 66,
-          boxWidth: layout.useSubjectArt ? 58 : 88,
+          x: cardMode === "subject-only" && layout.useSubjectArt ? 10 : layout.useSubjectArt ? 39 : 10,
+          y: cardMode === "subject-only" ? 70 : 66,
+          boxWidth: cardMode === "subject-only" && layout.useSubjectArt ? 80 : layout.useSubjectArt ? 56 : 80,
+          boxHeight: 22,
           align: "center",
-          fontSize: cardMode === "subject-only" ? 24 : 20,
-          weight: 800,
-          color: layout.dark ? "#fde68a" : layout.useSubjectArt ? art.accent : layout.border,
+          fontSize: cardMode === "subject-only" ? 19 : 16,
+          weight: 700,
+          color: layout.dark ? "#1e1b18" : art.accent,
+          pillBg: layout.dark ? "#f3d27a" : art.bg2,
+          pillBorder: layout.dark ? "#c8942d" : art.border,
+          pillBorderWidth: 2.6,
         }),
         extra1: createDefaultField("extra1", "Extra 1", "", { visible: false }),
         extra2: createDefaultField("extra2", "Extra 2", "", { visible: false }),
@@ -377,69 +384,82 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
           const isSel = selectedNames.includes(name);
           const art = findSubjectArt(name);
           const borderCol = layout.dark ? layout.border : layout.useSubjectArt ? art.border : layout.border;
-          const accentCol = layout.dark ? "#b4881d" : layout.useSubjectArt ? art.accent : layout.border;
-          const pillBg = layout.dark
+          const pillFill = layout.dark
             ? "linear-gradient(180deg, #f3d27a 0%, #c8942d 100%)"
-            : `linear-gradient(180deg, ${borderCol} 0%, ${accentCol} 100%)`;
+            : `linear-gradient(180deg, #fffef9 0%, ${art.bg2} 100%)`;
 
           return (
             <button
               key={name}
               type="button"
               onClick={() => toggleSelect(name)}
-              className={`group relative rounded-[20px] p-[5px] transition-all cursor-pointer text-left ${
-                isSel ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-[var(--bg-canvas)] shadow-xl" : "opacity-90 hover:opacity-100 hover:shadow-lg"
+              className={`group relative rounded-2xl transition-all cursor-pointer text-left ${
+                isSel ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-[var(--bg-canvas)] shadow-lg" : "opacity-92 hover:opacity-100 hover:shadow-md"
               }`}
               style={{
-                background: layout.dark
-                  ? `linear-gradient(135deg, #e2b24e, #0f1f3d, #e2b24e)`
-                  : `linear-gradient(135deg, ${borderCol}, ${art.bg2}, ${borderCol})`,
+                padding: layout.cleanWhite ? 0 : 4,
+                background: layout.cleanWhite
+                  ? "transparent"
+                  : layout.dark
+                    ? `linear-gradient(135deg, #e2b24e, #0f1f3d, #e2b24e)`
+                    : `linear-gradient(135deg, ${borderCol}, ${art.bg2}, ${borderCol})`,
               }}
             >
               <div
-                className="relative rounded-[16px] overflow-hidden flex items-center gap-2.5 px-2.5 py-2"
+                className={`relative rounded-xl overflow-hidden flex ${
+                  cardMode === "subject-only" ? "flex-col items-center justify-end p-2" : "items-center gap-2.5 px-2.5 py-2"
+                } ${layout.cleanWhite ? (layout.id === "classic" ? "border border-slate-800" : "border-[1.5px] border-dashed border-slate-300") : ""}`}
                 style={{
                   aspectRatio: "90 / 56",
-                  background: layout.dark
-                    ? `linear-gradient(155deg, ${layout.bg}, ${layout.bg2})`
-                    : `linear-gradient(145deg, ${art.bg} 0%, ${art.bg2} 100%)`,
+                  background: layout.cleanWhite
+                    ? "#ffffff"
+                    : layout.dark
+                      ? `linear-gradient(155deg, ${layout.bg}, ${layout.bg2})`
+                      : `linear-gradient(145deg, ${art.bg} 0%, ${art.bg2} 100%)`,
                 }}
               >
-                {/* Delicate corner sparkles */}
-                <Sparkles
-                  className="pointer-events-none absolute top-2 left-2 w-3.5 h-3.5 opacity-60"
-                  style={{ color: layout.dark ? "#fde68a" : borderCol }}
-                />
+                {!layout.cleanWhite && (
+                  <Sparkles
+                    className="pointer-events-none absolute top-2 left-2 w-3.5 h-3.5 opacity-60"
+                    style={{ color: layout.dark ? "#fde68a" : borderCol }}
+                  />
+                )}
                 <span
                   className={`absolute top-2 right-2 z-30 w-5 h-5 rounded-full flex items-center justify-center ${
-                    isSel ? "bg-blue-600 text-white shadow-sm" : "bg-white/70 text-slate-400"
+                    isSel ? "bg-blue-600 text-white shadow-sm" : "bg-slate-100 text-slate-400"
                   }`}
                 >
                   <Check className="w-3 h-3" />
                 </span>
 
-                {/* Huge Transparent Character Cutout (zero white box even on dark themes!) */}
+                {/* Big Transparent Cutout Artwork */}
                 {layout.useSubjectArt && (
                   <div
                     className={`${
-                      cardMode === "subject-only" ? "w-[46%] h-[96%]" : "w-[39%] h-[92%]"
-                    } shrink-0 flex items-center justify-center relative z-10`}
+                      cardMode === "subject-only" ? "flex-1 w-full min-h-0 flex items-end justify-center -mb-3" : "w-[39%] h-[92%] shrink-0 flex items-center justify-center"
+                    } relative z-10`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={art.src}
                       alt={name}
-                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.22)] group-hover:scale-105 transition-transform duration-300"
+                      className={`${
+                        cardMode === "subject-only" ? "max-h-full w-auto object-contain object-bottom" : "w-full h-full object-contain"
+                      } drop-shadow-[0_4px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform duration-300`}
                     />
                   </div>
                 )}
 
-                {/* Bold Filled Typography Column */}
-                <div className="relative z-10 flex-1 min-w-0 flex flex-col justify-center items-center text-center gap-1 pr-1">
+                {/* Bold Readable Typography (700 max so Fredoka never clips!) */}
+                <div
+                  className={`relative z-20 flex flex-col justify-center items-center text-center ${
+                    cardMode === "subject-only" ? "w-[88%]" : "flex-1 min-w-0 gap-0.5 pr-1"
+                  }`}
+                >
                   {cardMode === "full" && (
                     <>
                       <p
-                        className="text-[18px] sm:text-[19px] font-black leading-[1.08] truncate w-full"
+                        className="text-[17px] sm:text-[18px] font-bold leading-tight truncate w-full"
                         style={{ color: layout.dark ? "#ffffff" : "#0f172a", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                       >
                         {studentName || "Student name"}
@@ -447,26 +467,23 @@ export function SubjectCardDesignerScreen({ onEditCardsInStudio, onPrintCards }:
                       <p className="text-[12px] font-bold" style={{ color: layout.dark ? "#fde68a" : "#334155" }}>
                         {grade}{classDiv ? ` · ${classDiv}` : ""}
                       </p>
-                      <p className="text-[11px] font-semibold truncate w-full" style={{ color: layout.dark ? "#cbd5e1" : "#475569" }}>
+                      <p className="text-[10.5px] font-semibold truncate w-full" style={{ color: layout.dark ? "#cbd5e1" : "#475569" }}>
                         {schoolName || "School name"}
                       </p>
                     </>
                   )}
 
                   <div
-                    className={`${cardMode === "full" ? "mt-1.5 w-full py-1.5 px-3" : "w-full py-2.5 px-3"} rounded-full text-center shadow-md relative overflow-hidden`}
+                    className={`${cardMode === "full" ? "mt-1.5 w-full py-1 px-3" : "w-full py-1.5 px-4"} rounded-full text-center relative`}
                     style={{
-                      background: pillBg,
-                      boxShadow: `0 6px 14px -4px ${borderCol}66, inset 0 1px 0 rgba(255,255,255,0.45)`,
+                      background: pillFill,
+                      border: `2.6px solid ${layout.dark ? "#c8942d" : borderCol}`,
+                      boxShadow: "0 0 0 2px #ffffff, 0 4px 10px -4px rgba(15,23,42,0.22)",
                     }}
                   >
-                    <div
-                      className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
-                      style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0))" }}
-                    />
                     <span
-                      className={`relative z-10 ${cardMode === "full" ? "text-[14px] sm:text-[15px]" : "text-[17px] sm:text-[18px]"} font-black tracking-tight truncate block`}
-                      style={{ color: layout.dark ? "#1e1b18" : "#ffffff", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                      className={`block ${cardMode === "full" ? "text-[14px]" : "text-[16px]"} font-bold tracking-tight truncate`}
+                      style={{ color: layout.dark ? "#1e1b18" : art.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                     >
                       {writeByHand ? "...................." : name}
                     </span>

@@ -152,13 +152,13 @@ export function TemplatesScreen({
                     />
                   )}
                   <div className="min-w-0 flex-1 text-center">
-                    <p className="text-sm font-black truncate" style={{ color: tpl.textColor }}>
+                    <p className="text-sm font-bold truncate" style={{ color: tpl.textColor }}>
                       Student Name
                     </p>
-                    <p className="text-[13px] font-extrabold truncate mt-0.5" style={{ color: tpl.accentColor }}>
+                    <p className="text-[13px] font-bold truncate mt-0.5" style={{ color: tpl.accentColor }}>
                       Mathematics
                     </p>
-                    <p className="text-[11px] font-bold opacity-85 truncate mt-0.5" style={{ color: tpl.textColor }}>
+                    <p className="text-[11px] font-semibold opacity-85 truncate mt-0.5" style={{ color: tpl.textColor }}>
                       Grade 05 - A
                     </p>
                   </div>

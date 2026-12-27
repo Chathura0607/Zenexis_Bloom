@@ -262,55 +262,56 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
           onClick={() => onSelectTemplate(cardToTemplate(card), mode)}
           className="w-full p-3 cursor-pointer text-left"
         >
-          {/* Seamless Die-Cut Glossy Vinyl Sticker Card */}
+          {/* Pure White Ink-Saver Sticker with Thin Trim Outline & Capsule Pill */}
           <div
-            className="w-full rounded-[16px] px-2 py-1.5 flex items-center gap-1.5 overflow-hidden relative"
-            style={{
-              aspectRatio: "90 / 60",
-              background: `linear-gradient(145deg, #ffffff 0%, ${card.pillBg} 100%)`,
-              border: `3px solid ${card.border}`,
-              boxShadow: `0 0 0 2.5px #ffffff, 0 10px 20px -6px rgba(15,23,42,0.22)`,
-            }}
+            className={`w-full rounded-xl bg-white px-2 py-1.5 flex ${
+              mode === "subject-only" ? "flex-col items-center justify-end" : "items-center gap-1.5"
+            } overflow-hidden relative border-[1.5px] border-dashed border-slate-300`}
+            style={{ aspectRatio: "90 / 60" }}
           >
-            {/* Glossy vinyl lamination reflection sheen */}
-            <div
-              className="pointer-events-none absolute inset-0 z-20"
-              style={{
-                background:
-                  "linear-gradient(120deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0) 50%)",
-              }}
-            />
-
             {/* Full-Height Transparent Character Illustration */}
-            <div className="relative z-10 w-[50%] h-full flex items-center justify-center shrink-0">
+            <div
+              className={`relative z-10 flex items-center justify-center shrink-0 ${
+                mode === "subject-only" ? "flex-1 w-full min-h-0 -mb-3 items-end" : "w-[49%] h-full"
+              }`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={card.imgSrc}
                 alt={card.name}
-                className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.18)] group-hover:scale-105 transition-transform duration-300"
+                className={`${
+                  mode === "subject-only" ? "max-h-full w-auto object-contain object-bottom" : "w-full h-full object-contain"
+                } drop-shadow-[0_4px_10px_rgba(15,23,42,0.16)] group-hover:scale-105 transition-transform duration-300`}
               />
             </div>
 
-            {/* Bold Filled Typography Column */}
-            <div className="relative z-10 flex-1 min-w-0 flex flex-col items-center justify-center text-center pr-0.5">
+            {/* Clean Bold Typography Column */}
+            <div
+              className={`relative z-20 flex flex-col items-center justify-center text-center ${
+                mode === "subject-only" ? "w-[88%]" : "flex-1 min-w-0 pr-0.5"
+              }`}
+            >
               {mode === "full" && (
                 <>
                   <p
-                    className="text-[14.5px] font-black leading-[1.08] truncate w-full"
-                    style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                    className="text-[14.5px] font-bold leading-tight truncate w-full"
+                    style={{ color: "#0f172a", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                   >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
-                  <p className="text-[11px] font-extrabold text-slate-700 mt-0.5">
+                  <p className="text-[11px] font-bold text-slate-600 mt-0.5">
                     {isSi ? "4 ශ්‍රේණිය" : "Grade 4"}
                   </p>
-                  <p className="text-[9.5px] font-semibold text-slate-600 truncate w-full mt-0.5">
+                  <p className="text-[9.5px] font-semibold text-slate-500 truncate w-full mt-0.5">
                     {isSi ? "විලෝ ප්‍රාථමික විද්‍යාලය" : "Zenexis Primary School"}
                   </p>
                   <span
-                    className="mt-1.5 px-3 py-1 rounded-full text-[11px] font-black truncate max-w-full shadow-sm text-white"
+                    className="mt-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold truncate max-w-full"
                     style={{
-                      background: `linear-gradient(180deg, ${card.border}, ${card.accent})`,
+                      background: `linear-gradient(180deg, #fffef9 0%, ${card.pillBg} 100%)`,
+                      color: card.accent,
+                      border: `2.4px solid ${card.border}`,
+                      boxShadow: "0 0 0 2px #ffffff, 0 3px 8px -3px rgba(15,23,42,0.2)",
                     }}
                   >
                     {isSi ? card.subjectSi : card.subjectEn}
@@ -319,29 +320,38 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
               )}
 
               {mode === "subject-only" && (
-                <p
-                  className="text-[17px] font-black leading-tight text-center break-words w-full"
+                <div
+                  className="w-full rounded-full px-3 py-1 text-center truncate"
                   style={{
-                    color: card.accent,
-                    fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif",
-                    textShadow: "0 1px 0 rgba(255,255,255,0.95)",
+                    background: `linear-gradient(180deg, #fffef9 0%, ${card.pillBg} 100%)`,
+                    border: `2.5px solid ${card.border}`,
+                    boxShadow: "0 0 0 2px #ffffff, 0 4px 8px -3px rgba(15,23,42,0.22)",
                   }}
                 >
-                  {isSi ? card.subjectSi : card.subjectEn}
-                </p>
+                  <span
+                    className="block text-[14.5px] font-bold truncate"
+                    style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                  >
+                    {isSi ? card.subjectSi : card.subjectEn}
+                  </span>
+                </div>
               )}
 
               {mode === "name-only" && (
                 <>
                   <p
-                    className="text-[16px] font-black leading-tight w-full"
-                    style={{ color: card.accent, fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
+                    className="text-[16px] font-bold leading-tight w-full"
+                    style={{ color: "#0f172a", fontFamily: "'Fredoka', 'Noto Sans Sinhala', sans-serif" }}
                   >
                     {isSi ? "අමායා පෙරේරා" : "Amaya Perera"}
                   </p>
                   <span
-                    className="mt-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold text-white shadow-sm"
-                    style={{ background: `linear-gradient(180deg, ${card.border}, ${card.accent})` }}
+                    className="mt-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold"
+                    style={{
+                      background: `linear-gradient(180deg, #fffef9 0%, ${card.pillBg} 100%)`,
+                      color: card.accent,
+                      border: `2.2px solid ${card.border}`,
+                    }}
                   >
                     {isSi ? "4 ශ්‍රේණිය - A" : "Grade 4 - A"}
                   </span>
