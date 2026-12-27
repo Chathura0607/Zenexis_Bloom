@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { jsPDF } from "jspdf";
+import { downloadCanvasPng } from "@/lib/canvasHelpers";
+import { exportNoticeToPdf, renderNoticeToCanvas } from "@/lib/noticeRenderer";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { NoticeDesign } from "@/lib/types";
 import { ColorWell } from "../ColorWell";
@@ -100,22 +101,33 @@ export function NoticeTemplatesScreen({
     reader.readAsDataURL(file);
   };
 
-  const handleSavePdf = () => {
+  const [exporting, setExporting] = useState(false);
+
+  const handleSavePdf = async () => {
     if (isTrial) {
       onRequestUpgrade("Saving notice PDF requires Full Access");
       return;
     }
-    const doc = new jsPDF({ orientation: notice.orientation, unit: "mm", format: notice.paperSize.toLowerCase() });
-    doc.setFontSize(22);
-    doc.text(notice.fields.headingEn, 20, 35);
-    doc.setFontSize(13);
-    doc.text(notice.fields.subheading, 20, 52);
-    doc.setFontSize(12);
-    const lines = doc.splitTextToSize(notice.fields.detailsEn, 170);
-    doc.text(lines, 20, 70);
-    doc.setFontSize(18);
-    doc.text(`${notice.fields.priceOrBadge}  |  ${notice.fields.contact}`, 20, 120);
-    doc.save(`notice-${notice.category}.pdf`);
+    setExporting(true);
+    try {
+      await exportNoticeToPdf(notice, activeStyle.border as "double" | "solid" | "dashed");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleSavePng = async () => {
+    if (isTrial) {
+      onRequestUpgrade("Saving notice PNG requires Full Access");
+      return;
+    }
+    setExporting(true);
+    try {
+      const c = await renderNoticeToCanvas(notice, activeStyle.border as "double" | "solid" | "dashed");
+      downloadCanvasPng(c, `notice-${notice.category}-${notice.paperSize}`);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -145,10 +157,19 @@ export function NoticeTemplatesScreen({
           </button>
           <button
             type="button"
-            onClick={handleSavePdf}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer"
+            disabled={exporting}
+            onClick={handleSavePng}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5" /> Save PDF
+            <Download className="w-3.5 h-3.5" /> PNG
+          </button>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={handleSavePdf}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" /> {exporting ? "Exporting..." : "Save PDF"}
           </button>
           <button
             type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { jsPDF } from "jspdf";
+import { exportWorksheetToPdf } from "@/lib/worksheetRenderer";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { SavedWorksheet } from "@/lib/types";
 import { ColorWell } from "../ColorWell";
@@ -181,32 +181,19 @@ export function WorksheetMakerScreen({
     setTab("editor");
   };
 
-  const handleExportPdf = () => {
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const handleExportPdf = async () => {
     if (isTrial) {
       onRequestUpgrade("Exporting worksheet PDF requires Full Access");
       return;
     }
-    const doc = new jsPDF({ orientation: ws.orientation, unit: "mm", format: "a4" });
-    doc.setFontSize(16);
-    doc.text(ws.title, 15, 20);
-    doc.setFontSize(10);
-    if (ws.schoolName) doc.text(ws.schoolName, 15, 27);
-    if (ws.showNameLine) doc.text("Name: ________________________   Grade/Date: ______________", 15, 35);
-    doc.text(ws.instructions, 15, 44);
-    ws.items.forEach((it, idx) => {
-      doc.setFontSize(12);
-      doc.text(`${idx + 1}. ${it.prompt}`, 15, 56 + idx * 14);
-    });
-    if (ws.showAnswerSheet) {
-      doc.addPage();
-      doc.setFontSize(14);
-      doc.text(`Answer Key — ${ws.title}`, 15, 20);
-      ws.items.forEach((it, idx) => {
-        doc.setFontSize(11);
-        doc.text(`${idx + 1}. ${it.answer}`, 15, 34 + idx * 10);
-      });
+    setExportingPdf(true);
+    try {
+      await exportWorksheetToPdf(ws);
+    } finally {
+      setExportingPdf(false);
     }
-    doc.save(`${ws.title.replace(/\s+/g, "_")}.pdf`);
   };
 
   return (
@@ -460,10 +447,11 @@ export function WorksheetMakerScreen({
                 </button>
                 <button
                   type="button"
+                  disabled={exportingPdf}
                   onClick={handleExportPdf}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  <Download className="w-3.5 h-3.5" /> PDF
+                  <Download className="w-3.5 h-3.5" /> {exportingPdf ? "Exporting..." : "PDF"}
                 </button>
                 <button
                   type="button"

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { jsPDF } from "jspdf";
+import { exportCvToPdf, renderCvToCanvas } from "@/lib/cvRenderer";
+import { downloadCanvasPng } from "@/lib/canvasHelpers";
 import { CVData } from "@/lib/types";
 import { Check, Download, Plus, Printer, Save, Trash2, Upload } from "lucide-react";
 
@@ -171,55 +172,39 @@ export function CvBuilderScreen({ savedCvs, isTrial, onSaveCv, onRequestUpgrade 
     reader.readAsDataURL(file);
   };
 
-  const handleDownloadPdf = () => {
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const activeCvLayout = (): "sidebar" | "top-bar" | "classic" => {
+    const found = CV_TEMPLATES_24.find((t) => t.id === cv.templateId);
+    if (found?.layout === "sidebar" || found?.layout === "top-bar") return found.layout;
+    return "classic";
+  };
+
+  const handleDownloadPdf = async () => {
     if (isTrial) {
       onRequestUpgrade("Downloading CV PDF requires Full Access");
       return;
     }
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
-    doc.setFontSize(18);
-    doc.setTextColor(cv.accentColor);
-    doc.text(cv.personal.fullName, 16, 20);
-    doc.setFontSize(11);
-    doc.setTextColor("#334155");
-    doc.text(cv.personal.title, 16, 27);
-    doc.setFontSize(9);
-    doc.text(`${cv.personal.mobile}  |  ${cv.personal.email}  |  ${cv.personal.address}`, 16, 34);
-    let y = 44;
-    doc.setFontSize(11);
-    doc.setTextColor(cv.accentColor);
-    doc.text("PROFILE SUMMARY", 16, y);
-    y += 6;
-    doc.setFontSize(9.5);
-    doc.setTextColor("#1e293b");
-    const sumLines = doc.splitTextToSize(cv.personal.summary, 178);
-    doc.text(sumLines, 16, y);
-    y += sumLines.length * 5 + 6;
+    setExportingPdf(true);
+    try {
+      await exportCvToPdf(cv, activeCvLayout());
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
-    doc.setFontSize(11);
-    doc.setTextColor(cv.accentColor);
-    doc.text(`G.C.E. A/L (${cv.alExam.year} · Index: ${cv.alExam.indexNo})`, 16, y);
-    y += 6;
-    doc.setFontSize(9.5);
-    doc.setTextColor("#1e293b");
-    cv.alExam.results.forEach((r) => {
-      doc.text(`• ${r.subject}: ${r.grade}`, 18, y);
-      y += 5;
-    });
-
-    y += 4;
-    doc.setFontSize(11);
-    doc.setTextColor(cv.accentColor);
-    doc.text(`G.C.E. O/L (${cv.olExam.year} · Index: ${cv.olExam.indexNo})`, 16, y);
-    y += 6;
-    doc.setFontSize(9.5);
-    doc.setTextColor("#1e293b");
-    cv.olExam.results.forEach((r) => {
-      doc.text(`• ${r.subject}: ${r.grade}`, 18, y);
-      y += 5;
-    });
-
-    doc.save(`${cv.personal.fullName.replace(/\s+/g, "_")}-CV.pdf`);
+  const handleDownloadPng = async () => {
+    if (isTrial) {
+      onRequestUpgrade("Downloading CV PNG requires Full Access");
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const c = await renderCvToCanvas(cv, activeCvLayout(), 1654, 2339);
+      downloadCanvasPng(c, `${(cv.personal.fullName || "CV").replace(/\s+/g, "_")}-CV`);
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   return (
@@ -247,10 +232,19 @@ export function CvBuilderScreen({ savedCvs, isTrial, onSaveCv, onRequestUpgrade 
           </button>
           <button
             type="button"
-            onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer"
+            disabled={exportingPdf}
+            onClick={handleDownloadPng}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5" /> Download PDF
+            <Download className="w-3.5 h-3.5" /> PNG
+          </button>
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" /> {exportingPdf ? "Exporting..." : "Download PDF"}
           </button>
           <button
             type="button"
