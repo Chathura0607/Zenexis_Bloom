@@ -25,6 +25,7 @@ import {
 import { BookshopLogoIcon, StudioMarkIcon } from "./BrandMark";
 import { FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
 import { A4PrintStudioScreen } from "./screens/A4PrintStudioScreen";
+import { BatchCsvStickersScreen } from "./screens/BatchCsvStickersScreen";
 import { BlankFillableScreen } from "./screens/BlankFillableScreen";
 import { CertificatesScreen } from "./screens/CertificatesScreen";
 import { ColouringLibraryScreen } from "./screens/ColouringLibraryScreen";
@@ -345,6 +346,11 @@ export function StudioApp() {
       label: t.groups.production,
       items: [
         { id: "a4-print-studio", label: t.nav.a4PrintStudio, icon: Printer },
+        {
+          id: "batch-csv-stickers",
+          label: settings.language === "si" ? "CSV බැච් ස්ටිකර්" : settings.language === "ta" ? "CSV தொகுதி" : "Batch CSV Stickers",
+          icon: FileSpreadsheet,
+        },
         { id: "notice-templates", label: t.nav.noticeTemplates, icon: Megaphone },
         { id: "sinhala-hodiya", label: t.nav.sinhalaHodiya, icon: Languages },
         { id: "custom-print-studio", label: t.nav.customPrintStudio, icon: Wand2 },
@@ -689,6 +695,17 @@ export function StudioApp() {
           {activeNav === "blank-fillable" && (
             <BlankFillableScreen
               onPreviewA4={(d) => {
+                changeActiveDesign(d);
+                navigate("a4-print-studio");
+              }}
+            />
+          )}
+
+          {activeNav === "batch-csv-stickers" && (
+            <BatchCsvStickersScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+              onSendToA4Print={(d) => {
                 changeActiveDesign(d);
                 navigate("a4-print-studio");
               }}

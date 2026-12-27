@@ -26,6 +26,7 @@ export type NavSectionId =
   | "cv-builder"
   | "documents-forms"
   | "a4-print-studio"
+  | "batch-csv-stickers"
   | "notice-templates"
   | "sinhala-hodiya"
   | "custom-print-studio"
