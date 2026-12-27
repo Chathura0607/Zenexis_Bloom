@@ -822,6 +822,10 @@ export function StudioApp() {
                 await idbPut("cvs", cv);
                 setSavedCvs((prev) => [cv, ...prev.filter((x) => x.id !== cv.id)]);
               }}
+              onDeleteCv={async (id) => {
+                await idbDelete("cvs", id);
+                setSavedCvs((prev) => prev.filter((x) => x.id !== id));
+              }}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
