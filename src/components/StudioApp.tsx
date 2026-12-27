@@ -838,6 +838,10 @@ export function StudioApp() {
                 await idbPut("documents", doc);
                 setSavedDocs((prev) => [doc, ...prev.filter((x) => x.id !== doc.id)]);
               }}
+              onDeleteDoc={async (id) => {
+                await idbDelete("documents", id);
+                setSavedDocs((prev) => prev.filter((x) => x.id !== id));
+              }}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
