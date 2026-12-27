@@ -105,6 +105,10 @@ export interface StickerSubjectEntry {
   copies: number;
   customDesignId?: string;
   photoUrl?: string;
+  artSrc?: string;
+  accentColor?: string;
+  borderColor?: string;
+  bgColor2?: string;
 }
 
 export interface StickerDesign {

@@ -114,18 +114,23 @@ export async function renderStickerToCanvas(
     ctx.restore();
   }
 
-  // Decorations & Photos
+  // Decorations & Photos (aspect-ratio safe + seamless multiply blend for white-bg JPGs)
   const sortedDecs = [...design.decorations].sort((a, b) => a.zIndex - b.zIndex);
   for (const dec of sortedDecs) {
     const img = await loadImage(dec.src);
     if (!img) continue;
-    const drawSize = (dec.size / 100) * h;
+    const drawH = (dec.size / 100) * h;
+    const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+    const drawW = drawH * aspect;
     const cx = (dec.x / 100) * w;
     const cy = (dec.y / 100) * h;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((dec.rotation * Math.PI) / 180);
-    ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    if (dec.src.endsWith(".jpg") && design.mode !== "cover") {
+      ctx.globalCompositeOperation = "multiply";
+    }
+    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
   }
 
