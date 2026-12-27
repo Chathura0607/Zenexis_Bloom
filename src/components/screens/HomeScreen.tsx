@@ -266,7 +266,7 @@ export function HomeScreen({
       {/* Quick Access */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { id: "certificates" as NavSectionId, title: "Certificates (සහතික පත්‍ර)", desc: "80 print-ready 300 DPI foil templates", icon: Sparkles, color: "bg-amber-50 dark:bg-amber-950/30 text-amber-600" },
+          { id: "certificates" as NavSectionId, title: "Certificates (සහතික පත්‍ර)", desc: "92 print-ready 300 DPI layouts · LK & Gala", icon: Sparkles, color: "bg-amber-50 dark:bg-amber-950/30 text-amber-600" },
           { id: "number-plates" as NavSectionId, title: "Number Plates (අංක තහඩු)", desc: "Car & Bike · Real Sri Lankan emblem", icon: Car, color: "bg-blue-50 dark:bg-blue-950/30 text-blue-600" },
           { id: "notebook-covers" as NavSectionId, title: "Notebook Covers (පොත් කවර)", desc: "A4 luxury covers · Gold-bevel frames", icon: BookOpen, color: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600" },
           { id: "illustrated-stickers" as NavSectionId, title: "Illustrated Name Stickers", desc: "Die-cut vinyl studio collection", icon: Sticker, color: "bg-rose-50 dark:bg-rose-950/30 text-rose-600" },

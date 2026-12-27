@@ -15,6 +15,7 @@ import {
   CertificateCategory,
   CertificateTemplate,
   createDefaultCertificateLines,
+  getCertificateLayoutDefaults,
 } from "@/lib/certificatesData";
 import { idbDelete, idbGetAll, idbPut } from "@/lib/storage";
 import { AppLanguage, CanvasTextLine, CertificateDraft } from "@/lib/types";
@@ -37,11 +38,12 @@ interface CertificatesScreenProps {
   onRequestUpgrade: (reason: string) => void;
 }
 
-function CertThumb({ tpl, lang }: { tpl: CertificateTemplate; lang: "en" | "si" }) {
+function CertThumb({ tpl, lang, fontReady }: { tpl: CertificateTemplate; lang: "en" | "si"; fontReady: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
+    const defs = getCertificateLayoutDefaults(tpl);
     renderCertificateToCanvas(
       c,
       {
@@ -50,23 +52,25 @@ function CertThumb({ tpl, lang }: { tpl: CertificateTemplate; lang: "en" | "si" 
         frameColor: tpl.frameColor,
         accentColor: tpl.accentColor,
         borderThickness: tpl.borderThickness,
-        showRibbonBadge: Boolean(tpl.showRibbonBadge),
+        showRibbonBadge: defs.showRibbonBadge,
         ribbonColor: tpl.ribbonColor || "#b41c32",
         badgeText: "★",
-        badgeSize: 14,
-        badgeX: 50,
-        badgeY: 81,
-        showEmblem: false,
+        badgeSize: defs.badgeSize,
+        badgeX: defs.badgeX,
+        badgeY: defs.badgeY,
+        showEmblem: defs.showEmblem,
         logoImg: null,
-        logoSize: 12,
-        logoX: 50,
-        logoY: 14,
+        logoSize: defs.logoSize,
+        logoX: defs.logoX,
+        logoY: defs.logoY,
+        showSignature: defs.showSignature,
+        showQr: defs.showQr,
         lines: createDefaultCertificateLines(tpl, lang),
       },
       320,
       226
     );
-  }, [tpl, lang]);
+  }, [tpl, lang, fontReady]);
   return <canvas ref={ref} className="w-full h-auto rounded-md block" />;
 }
 
@@ -84,19 +88,22 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
   const [accentColor, setAccentColor] = useState(CERTIFICATE_TEMPLATES[0].accentColor);
   const [borderThickness, setBorderThickness] = useState(CERTIFICATE_TEMPLATES[0].borderThickness);
 
-  const [showRibbonBadge, setShowRibbonBadge] = useState(Boolean(CERTIFICATE_TEMPLATES[0].showRibbonBadge));
-  const [ribbonColor, setRibbonColor] = useState("#b41c32");
+  const initialDefs = getCertificateLayoutDefaults(CERTIFICATE_TEMPLATES[0]);
+  const [showRibbonBadge, setShowRibbonBadge] = useState(initialDefs.showRibbonBadge);
+  const [ribbonColor, setRibbonColor] = useState(CERTIFICATE_TEMPLATES[0].ribbonColor || "#b41c32");
   const [badgeText, setBadgeText] = useState("★");
-  const [badgeSize, setBadgeSize] = useState(13);
-  const [badgeX, setBadgeX] = useState(50);
-  const [badgeY, setBadgeY] = useState(81);
+  const [badgeSize, setBadgeSize] = useState(initialDefs.badgeSize);
+  const [badgeX, setBadgeX] = useState(initialDefs.badgeX);
+  const [badgeY, setBadgeY] = useState(initialDefs.badgeY);
 
-  const [showEmblem, setShowEmblem] = useState(false);
+  const [showEmblem, setShowEmblem] = useState(initialDefs.showEmblem);
   const [customLogoUrl, setCustomLogoUrl] = useState("");
   const [logoImg, setLogoImg] = useState<HTMLImageElement | null>(null);
-  const [logoSize, setLogoSize] = useState(13);
-  const [logoX, setLogoX] = useState(50);
-  const [logoY, setLogoY] = useState(12);
+  const [logoSize, setLogoSize] = useState(initialDefs.logoSize);
+  const [logoX, setLogoX] = useState(initialDefs.logoX);
+  const [logoY, setLogoY] = useState(initialDefs.logoY);
+  const [showSignature, setShowSignature] = useState(initialDefs.showSignature);
+  const [showQr, setShowQr] = useState(initialDefs.showQr);
 
   const [lines, setLines] = useState<CanvasTextLine[]>(() =>
     createDefaultCertificateLines(CERTIFICATE_TEMPLATES[0], certLang)
@@ -159,6 +166,8 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
         logoSize,
         logoX,
         logoY,
+        showSignature,
+        showQr,
         lines,
         showGuides,
       },
@@ -167,19 +176,29 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
     );
   },
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, lines, emblemTick, showGuides]);
+  [activeTpl, bgColor, frameColor, accentColor, borderThickness, showRibbonBadge, ribbonColor, badgeText, badgeSize, badgeX, badgeY, showEmblem, logoImg, logoSize, logoX, logoY, showSignature, showQr, lines, emblemTick, showGuides]);
 
   useEffect(() => {
     drawNow();
   }, [drawNow]);
 
   const applyTemplate = (tpl: CertificateTemplate) => {
+    const defs = getCertificateLayoutDefaults(tpl);
     setActiveTpl(tpl);
     setBgColor(tpl.bgColor);
     setFrameColor(tpl.frameColor);
     setAccentColor(tpl.accentColor);
     setBorderThickness(tpl.borderThickness);
-    setShowRibbonBadge(Boolean(tpl.showRibbonBadge));
+    setShowRibbonBadge(defs.showRibbonBadge);
+    setBadgeSize(defs.badgeSize);
+    setBadgeX(defs.badgeX);
+    setBadgeY(defs.badgeY);
+    setShowEmblem(defs.showEmblem);
+    setLogoSize(defs.logoSize);
+    setLogoX(defs.logoX);
+    setLogoY(defs.logoY);
+    setShowSignature(defs.showSignature);
+    setShowQr(defs.showQr);
     if (tpl.ribbonColor) setRibbonColor(tpl.ribbonColor);
     const nextLines = createDefaultCertificateLines(tpl, tpl.category === "English" ? "en" : certLang);
     setLines(nextLines);
@@ -267,6 +286,8 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
       logoSize,
       logoX,
       logoY,
+      showSignature,
+      showQr,
       lines,
       updatedAt: Date.now(),
     };
@@ -294,6 +315,8 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
     setLogoSize(d.logoSize);
     setLogoX(d.logoX);
     setLogoY(d.logoY);
+    setShowSignature(d.showSignature ?? true);
+    setShowQr(Boolean(d.showQr));
     setLines(d.lines);
     if (d.lines[0]) setSelectedLineId(d.lines[0].id);
     setDraftModalOpen(false);
@@ -325,6 +348,8 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
         logoSize,
         logoX,
         logoY,
+        showSignature,
+        showQr,
         lines,
         showGuides: false,
       },
@@ -414,7 +439,7 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
           </div>
 
           {/* Scrollable Thumbnail Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
             {filteredTemplates.map((tpl) => {
               const active = activeTpl.id === tpl.id;
               return (
@@ -428,7 +453,7 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
                       : "border-[var(--line-blue)] bg-[var(--surface-input)]/60 hover:border-[var(--primary-blue)]"
                   }`}
                 >
-                  <CertThumb tpl={tpl} lang={tpl.category === "English" ? "en" : certLang} />
+                  <CertThumb tpl={tpl} lang={tpl.category === "English" ? "en" : certLang} fontReady={emblemTick} />
                   <p className="text-[11px] font-semibold mt-1 truncate text-[var(--ink)]">
                     {isSi ? tpl.nameSi : tpl.name}
                   </p>
@@ -640,6 +665,34 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
                   >
                     B
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => updateSelectedLine({ italic: !selectedLine.italic })}
+                    className={`w-8 h-8 rounded-lg border italic font-serif font-bold cursor-pointer ${
+                      selectedLine.italic
+                        ? "bg-[var(--primary-blue)] text-white border-[var(--primary-blue)]"
+                        : "border-[var(--line-blue)] bg-[var(--surface)]"
+                    }`}
+                  >
+                    I
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  {(["left", "center", "right"] as const).map((al) => (
+                    <button
+                      key={al}
+                      type="button"
+                      onClick={() => updateSelectedLine({ align: al })}
+                      className={`py-1 rounded-lg border text-[10.5px] font-bold capitalize cursor-pointer ${
+                        (selectedLine.align ?? "center") === al
+                          ? "bg-[var(--primary-blue)] text-white border-[var(--primary-blue)]"
+                          : "border-[var(--line-blue)] bg-[var(--surface)] text-[var(--muted)]"
+                      }`}
+                    >
+                      {al}
+                    </button>
+                  ))}
                 </div>
 
                 <div>
@@ -709,15 +762,41 @@ export function CertificatesScreen({ language, isTrial, onRequestUpgrade }: Cert
           {/* Logo & Frame */}
           <div className="border-t border-[var(--line-blue)] pt-3 space-y-2.5">
             <h2 className="text-sm font-bold">{isSi ? "ලාංඡනය සහ රාමුව" : "Logo & frame"}</h2>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={showEmblem}
-                onChange={(e) => setShowEmblem(e.target.checked)}
-                className="accent-[var(--brand)]"
-              />
-              <span className="font-semibold">{isSi ? "ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" : "Sri Lankan national emblem"}</span>
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  id="cert-show-emblem"
+                  name="showEmblem"
+                  type="checkbox"
+                  checked={showEmblem}
+                  onChange={(e) => setShowEmblem(e.target.checked)}
+                  className="accent-[var(--brand)]"
+                />
+                <span className="font-semibold">{isSi ? "ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" : "Sri Lankan national emblem"}</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  id="cert-show-signature"
+                  name="showSignature"
+                  type="checkbox"
+                  checked={showSignature}
+                  onChange={(e) => setShowSignature(e.target.checked)}
+                  className="accent-[var(--brand)]"
+                />
+                <span className="font-semibold">{isSi ? "අත්සන් රේඛාව (Sample ink signature)" : "Sample ink signature"}</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  id="cert-show-qr"
+                  name="showQr"
+                  type="checkbox"
+                  checked={showQr}
+                  onChange={(e) => setShowQr(e.target.checked)}
+                  className="accent-[var(--brand)]"
+                />
+                <span className="font-semibold">{isSi ? "QR තහවුරු මුද්‍රාව" : "QR verification stamp"}</span>
+              </label>
+            </div>
 
             <div className="flex gap-2">
               <input
