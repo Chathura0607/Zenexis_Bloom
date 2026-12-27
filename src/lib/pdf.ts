@@ -162,6 +162,7 @@ export async function renderStickerToCanvas(
     const fullText = f.caption ? `${f.caption} ${rawVal}` : rawVal;
 
     const fontName = hasSinhala(fullText) ? f.sinhalaFont : f.englishFont;
+    const safeWeight = fontName === "Fredoka" || hasSinhala(fullText) ? Math.min(700, f.weight) : f.weight;
     let fontPx = f.fontSize * (pxPerMm / 3.9);
     const boxW = (f.boxWidth / 100) * w;
     const boxX = (f.x / 100) * w;
@@ -171,15 +172,68 @@ export async function renderStickerToCanvas(
     ctx.translate(boxX, boxY);
     if (f.rotation) ctx.rotate((f.rotation * Math.PI) / 180);
 
+    if (f.pillBg) {
+      const pillH = Math.max(fontPx * 1.65, (f.boxHeight / 100) * h);
+      const pillR = pillH / 2;
+      const pillBw = Math.max(2, (f.pillBorderWidth ?? 2.6) * (pxPerMm / 2.8));
+
+      // Crisp white die-cut halo around pill
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-pillBw, -pillBw, boxW + pillBw * 2, pillH + pillBw * 2, pillR + pillBw);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+
+      // Pill capsule fill
+      ctx.beginPath();
+      ctx.roundRect(0, 0, boxW, pillH, pillR);
+      ctx.fillStyle = f.pillBg;
+      ctx.fill();
+
+      // Subtle glossy highlight band inside top half of pill
+      ctx.save();
+      ctx.clip();
+      const sheen = ctx.createLinearGradient(0, 0, 0, pillH * 0.55);
+      sheen.addColorStop(0, "rgba(255,255,255,0.5)");
+      sheen.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, boxW, pillH * 0.55);
+      ctx.restore();
+
+      // Solid colored outer rim
+      if (f.pillBorder) {
+        ctx.beginPath();
+        ctx.roundRect(pillBw / 2, pillBw / 2, boxW - pillBw, pillH - pillBw, Math.max(0, pillR - pillBw / 2));
+        ctx.lineWidth = pillBw;
+        ctx.strokeStyle = f.pillBorder;
+        ctx.stroke();
+      }
+
+      const maxTextW = Math.max(20, boxW - pillH * 0.6);
+      ctx.font = `${safeWeight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
+      const measured = ctx.measureText(fullText).width;
+      if (measured > maxTextW) {
+        fontPx = Math.max(8, fontPx * (maxTextW / measured));
+      }
+      ctx.font = `${safeWeight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      ctx.fillStyle = f.color;
+      ctx.fillText(fullText, boxW / 2, pillH / 2 + fontPx * 0.03, maxTextW);
+      ctx.restore();
+      continue;
+    }
+
     if (f.autoFit) {
-      ctx.font = `${f.weight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
+      ctx.font = `${safeWeight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
       const measured = ctx.measureText(fullText).width;
       if (measured > boxW && boxW > 20) {
         fontPx = Math.max(8, fontPx * (boxW / measured));
       }
     }
 
-    ctx.font = `${f.weight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
+    ctx.font = `${safeWeight} ${fontPx}px "${fontName}", "Noto Sans Sinhala", sans-serif`;
     ctx.textBaseline = "top";
     ctx.textAlign = f.align;
 

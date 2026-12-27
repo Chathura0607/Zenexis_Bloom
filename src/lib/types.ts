@@ -85,6 +85,9 @@ export interface StickerFieldStyle {
   rotation: number;
   x: number; // % 0-100
   y: number; // % 0-100
+  pillBg?: string;
+  pillBorder?: string;
+  pillBorderWidth?: number;
 }
 
 export interface StickerDecoration {
@@ -109,6 +112,8 @@ export interface StickerSubjectEntry {
   accentColor?: string;
   borderColor?: string;
   bgColor2?: string;
+  pillBg?: string;
+  pillBorder?: string;
 }
 
 export interface StickerDesign {

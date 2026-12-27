@@ -56,7 +56,11 @@ export function StickerCanvas({
     boxShadow:
       design.mode === "cover"
         ? "0 14px 32px -12px rgba(15,23,42,0.28), inset 0 0 0 1px rgba(255,255,255,0.65)"
-        : "0 0 0 3px #ffffff, 0 8px 20px -6px rgba(15,23,42,0.22), inset 0 0 0 1.5px rgba(255,255,255,0.7)",
+        : design.borderStyle === "dashed"
+          ? "none"
+          : design.borderStyle === "none"
+            ? "0 6px 18px -8px rgba(15,23,42,0.12)"
+            : "0 0 0 2px #ffffff, 0 8px 18px -8px rgba(15,23,42,0.16)",
   };
 
   const startDrag = (
@@ -98,14 +102,16 @@ export function StickerCanvas({
       style={bgStyle}
       className={`relative overflow-hidden select-none shadow-sm ${className}`}
     >
-      {/* Decorative Glossy Vinyl Sheen (preview only) */}
-      <div
-        className="no-print absolute inset-0 pointer-events-none z-20"
-        style={{
-          background:
-            "linear-gradient(122deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 28%, rgba(255,255,255,0) 48%)",
-        }}
-      />
+      {/* Decorative Glossy Vinyl Sheen (skipped on pure-white dashed cut-line stickers) */}
+      {design.borderStyle !== "dashed" && design.borderStyle !== "none" && (
+        <div
+          className="no-print absolute inset-0 pointer-events-none z-20"
+          style={{
+            background:
+              "linear-gradient(122deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.04) 26%, rgba(255,255,255,0) 46%)",
+          }}
+        />
+      )}
 
       {/* Decorative Pattern Overlay */}
       {design.pattern === "dots" && (
@@ -191,6 +197,8 @@ export function StickerCanvas({
           ? `"${f.sinhalaFont}", var(--font-noto-sinhala), sans-serif`
           : `"${f.englishFont}", var(--font-inter), sans-serif`;
         const isSel = selectedField === k;
+        const hasPill = Boolean(f.pillBg);
+        const safeWeight = hasSinhala(display) ? Math.min(700, f.weight) : f.englishFont === "Fredoka" ? Math.min(700, f.weight) : f.weight;
 
         return (
           <div
@@ -203,24 +211,33 @@ export function StickerCanvas({
               left: `${f.x}%`,
               top: `${f.y}%`,
               width: `${f.boxWidth}%`,
+              minHeight: hasPill ? `${Math.max(18, Math.round(f.boxHeight * (heightPx / 100)))}px` : undefined,
               fontFamily,
               fontSize: `${Math.max(8, Math.round(f.fontSize * scale))}px`,
-              lineHeight: f.lineHeight,
+              lineHeight: hasPill ? 1.05 : f.lineHeight,
               letterSpacing: `${f.letterSpacing}px`,
-              fontWeight: f.weight,
+              fontWeight: safeWeight,
               textAlign: f.align,
               color: f.fillStyle === "solid" ? f.color : undefined,
+              backgroundColor: hasPill ? f.pillBg : undefined,
               backgroundImage:
                 f.fillStyle === "gradient" ? `linear-gradient(90deg, ${f.color}, ${f.color2})` : undefined,
               WebkitBackgroundClip: f.fillStyle === "gradient" ? "text" : undefined,
               WebkitTextFillColor: f.fillStyle === "gradient" ? "transparent" : undefined,
+              borderRadius: hasPill ? "9999px" : undefined,
+              border: hasPill && f.pillBorder ? `${Math.max(1.5, (f.pillBorderWidth ?? 2.6) * (widthPx / 260))}px solid ${f.pillBorder}` : undefined,
+              boxShadow: hasPill ? "0 0 0 2px #ffffff, 0 4px 10px -4px rgba(15,23,42,0.22)" : undefined,
+              padding: hasPill ? `${Math.max(2, Math.round(4 * scale))}px ${Math.max(6, Math.round(10 * scale))}px` : undefined,
+              display: hasPill ? "flex" : undefined,
+              alignItems: hasPill ? "center" : undefined,
+              justifyContent: hasPill ? (f.align === "center" ? "center" : f.align === "right" ? "flex-end" : "flex-start") : undefined,
               textShadow: f.shadow ? `1px 1px 3px ${f.shadowColor}` : undefined,
-              WebkitTextStroke: f.outline ? `0.7px ${f.outlineColor}` : undefined,
+              WebkitTextStroke: !hasPill && f.outline ? `0.7px ${f.outlineColor}` : undefined,
               transform: f.rotation ? `rotate(${f.rotation}deg)` : undefined,
-              whiteSpace: f.wrap ? "normal" : "nowrap",
+              whiteSpace: hasPill ? "nowrap" : f.wrap ? "normal" : "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
-              zIndex: 20,
+              zIndex: hasPill ? 25 : 20,
             }}
             className={`absolute ${interactive ? "cursor-move px-0.5 rounded" : "pointer-events-none"} ${
               isSel ? "outline-2 outline-dashed outline-[var(--primary-blue)] bg-white/30" : ""
