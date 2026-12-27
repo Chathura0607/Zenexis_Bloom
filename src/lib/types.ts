@@ -78,7 +78,7 @@ export interface StickerFieldStyle {
   outlineColor: string;
   shadow: boolean;
   shadowColor: string;
-  weight: 400 | 500 | 600 | 700;
+  weight: 400 | 500 | 600 | 700 | 800;
   align: "left" | "center" | "right";
   boxWidth: number;
   boxHeight: number;

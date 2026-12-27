@@ -114,7 +114,7 @@ export async function renderStickerToCanvas(
     ctx.restore();
   }
 
-  // Decorations & Photos (aspect-ratio safe + seamless multiply blend for white-bg JPGs)
+  // Decorations & Photos (aspect-ratio safe; transparent PNG cutouts render cleanly on any background)
   const sortedDecs = [...design.decorations].sort((a, b) => a.zIndex - b.zIndex);
   for (const dec of sortedDecs) {
     const img = await loadImage(dec.src);
@@ -127,9 +127,6 @@ export async function renderStickerToCanvas(
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((dec.rotation * Math.PI) / 180);
-    if (dec.src.endsWith(".jpg") && design.mode !== "cover") {
-      ctx.globalCompositeOperation = "multiply";
-    }
     ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
   }
