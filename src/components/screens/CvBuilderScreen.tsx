@@ -8,8 +8,9 @@ import {
   CV_CATEGORIES,
   CV_FONT_OPTIONS,
   CV_LAYOUT_LABELS,
+  CV_SAMPLE_PORTRAITS,
   CV_SAMPLE_PRESETS,
-  CV_TEMPLATES_48,
+  CV_TEMPLATES_60,
   CvLayoutKind,
   CvTemplateDef,
   computeCvScore,
@@ -55,6 +56,155 @@ function TemplateWireframe({ tpl }: { tpl: CvTemplateDef }) {
   const { layout, accent, secondary } = tpl;
   return (
     <div className="w-full aspect-[210/280] rounded-lg overflow-hidden bg-white border border-slate-200 shadow-xs relative">
+      {layout === "curved-photo" && (
+        <div className="w-full h-full flex flex-col">
+          <div className="relative h-[30%] overflow-hidden">
+            <div className="w-full h-[85%] rounded-br-[60%]" style={{ backgroundColor: accent }} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/art/cv-sample-male.jpg"
+              alt=""
+              className="w-8 h-8 rounded-full object-cover object-top border-2 border-white shadow-sm absolute left-2 top-2"
+            />
+            <div className="absolute left-11 right-2 top-2.5 space-y-1">
+              <div className="h-1.5 w-4/5 bg-white rounded-full" />
+              <div className="h-0.5 w-3/5 bg-white/80 rounded-full" />
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 flex flex-col gap-1">
+            <div className="grid grid-cols-3 gap-1">
+              <div className="h-1 bg-slate-200 rounded-full" />
+              <div className="h-1 bg-slate-200 rounded-full" />
+              <div className="h-1 bg-slate-200 rounded-full" />
+            </div>
+            <div className="h-px w-full bg-slate-200 my-0.5" />
+            <div className="h-1 w-2/5 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+            <div className="h-0.5 w-5/6 bg-slate-200 rounded-full" />
+            <div className="grid grid-cols-2 gap-1 mt-1">
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {layout === "arch-photo" && (
+        <div className="w-full h-full flex flex-col">
+          <div className="h-[34%] p-1.5 flex items-end gap-1.5 border-b" style={{ backgroundColor: secondary, borderColor: accent }}>
+            <div className="w-8 h-10 rounded-t-full overflow-hidden border-2 border-white shadow-xs shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/art/cv-sample-female.jpg" alt="" className="w-full h-full object-cover object-top" />
+            </div>
+            <div className="flex-1 space-y-1 pb-1">
+              <div className="h-1.5 w-8 rounded-full" style={{ backgroundColor: accent }} />
+              <div className="h-1.5 w-full bg-slate-800 rounded-full" />
+              <div className="h-0.5 w-4/5 bg-slate-400 rounded-full" />
+              <div className="h-0.5 w-3/5 bg-slate-400 rounded-full" />
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 flex flex-col gap-1">
+            <div className="h-1 w-2/5 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+            <div className="h-0.5 w-11/12 bg-slate-200 rounded-full" />
+            <div className="h-1 w-2/5 rounded-full mt-1" style={{ backgroundColor: accent }} />
+            <div className="grid grid-cols-2 gap-1">
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {layout === "editorial-photo" && (
+        <div className="w-full h-full flex flex-col">
+          <div className="h-[34%] flex border-b-2" style={{ borderColor: accent }}>
+            <div className="w-[36%] h-full overflow-hidden shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/art/cv-sample-male.jpg" alt="" className="w-full h-full object-cover object-top" />
+            </div>
+            <div className="flex-1 p-1.5 flex flex-col justify-center gap-1" style={{ backgroundColor: accent }}>
+              <div className="h-1.5 w-4/5 bg-white rounded-full" />
+              <div className="h-0.5 w-3/5 bg-white/75 rounded-full" />
+              <div className="h-px w-full bg-white/30 my-0.5" />
+              <div className="h-0.5 w-full bg-white/60 rounded-full" />
+              <div className="h-0.5 w-2/3 bg-white/60 rounded-full" />
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 flex flex-col gap-1">
+            <div className="h-1 w-2/5 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+            <div className="h-0.5 w-5/6 bg-slate-200 rounded-full" />
+            <div className="grid grid-cols-2 gap-1 mt-1">
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {layout === "card-photo" && (
+        <div className="w-full h-full flex flex-col">
+          <div className="relative h-[34%] px-1.5 pt-2">
+            <div className="absolute inset-x-0 top-0 h-[62%]" style={{ backgroundColor: accent }} />
+            <div className="relative z-10 h-full bg-white rounded-md border border-slate-200 shadow-xs p-1 flex items-center gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/art/cv-sample-female.jpg"
+                alt=""
+                className={`w-7 h-7 object-cover object-top border border-white shadow-xs shrink-0 ${
+                  tpl.photoShape === "circle" ? "rounded-full" : "rounded-md"
+                }`}
+              />
+              <div className="flex-1 space-y-1">
+                <div className="h-1.5 w-4/5 bg-slate-800 rounded-full" />
+                <div className="h-0.5 w-3/5 rounded-full" style={{ backgroundColor: accent }} />
+                <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+              </div>
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 flex flex-col gap-1">
+            <div className="h-1 w-2/5 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+            <div className="h-0.5 w-4/5 bg-slate-200 rounded-full" />
+            <div className="grid grid-cols-2 gap-1 mt-1">
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {layout === "offset-photo" && (
+        <div className="w-full h-full flex flex-col">
+          <div className="h-1 w-full" style={{ backgroundColor: accent }} />
+          <div className="h-[31%] p-1.5 flex items-center justify-between gap-1 border-b border-slate-200">
+            <div className="flex items-start gap-1 flex-1">
+              <div className="w-1 h-7 rounded-full shrink-0" style={{ backgroundColor: accent }} />
+              <div className="space-y-1 flex-1">
+                <div className="h-1.5 w-4/5 bg-slate-900 rounded-full" />
+                <div className="h-0.5 w-3/5 rounded-full" style={{ backgroundColor: accent }} />
+                <div className="h-0.5 w-full bg-slate-300 rounded-full" />
+              </div>
+            </div>
+            <div className="relative w-7 h-8 shrink-0 mr-1">
+              <div className="absolute inset-0 translate-x-0.5 translate-y-0.5 rounded-xs" style={{ backgroundColor: accent }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/art/cv-sample-male.jpg" alt="" className="relative w-full h-full object-cover object-top rounded-xs border border-white" />
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 flex flex-col gap-1">
+            <div className="h-1 w-2/5 rounded-full" style={{ backgroundColor: accent }} />
+            <div className="h-0.5 w-full bg-slate-200 rounded-full" />
+            <div className="h-0.5 w-5/6 bg-slate-200 rounded-full" />
+            <div className="grid grid-cols-2 gap-1 mt-1">
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+              <div className="h-2.5 bg-slate-100 rounded-xs" />
+            </div>
+          </div>
+        </div>
+      )}
+
       {layout === "sidebar" && (
         <div className="w-full h-full flex">
           <div className="w-[33%] h-full p-1.5 flex flex-col gap-1" style={{ backgroundColor: accent }}>
@@ -305,7 +455,20 @@ export function CvBuilderScreen({
   onDeleteCv,
   onRequestUpgrade,
 }: CvBuilderScreenProps) {
-  const [cv, setCv] = useState<CVData>(() => CV_SAMPLE_PRESETS[1].build());
+  const [cv, setCv] = useState<CVData>(() => {
+    const base = CV_SAMPLE_PRESETS[1].build();
+    return {
+      ...base,
+      templateId: "photo-wave-navy",
+      accentColor: "#1e3a8a",
+      fontFamily: "Inter",
+      personal: {
+        ...base.personal,
+        photoUrl: "/art/cv-sample-male.jpg",
+        photoShape: "circle",
+      },
+    };
+  });
   const [layoutOverride, setLayoutOverride] = useState<CvLayoutKind | null>(null);
   const [catFilter, setCatFilter] = useState<string>("All Templates");
   const [tplSearch, setTplSearch] = useState("");
@@ -324,14 +487,15 @@ export function CvBuilderScreen({
   const drawingRef = useRef(false);
 
   const activeTpl = useMemo(
-    () => CV_TEMPLATES_48.find((t) => t.id === cv.templateId) || CV_TEMPLATES_48[0],
+    () => CV_TEMPLATES_60.find((t) => t.id === cv.templateId) || CV_TEMPLATES_60[0],
     [cv.templateId]
   );
   const activeLayout: CvLayoutKind = layoutOverride || activeTpl.layout;
+  const usingDemoPhoto = cv.personal.photoUrl.startsWith("/art/cv-sample-");
 
   const filteredTemplates = useMemo(() => {
     const q = tplSearch.trim().toLowerCase();
-    return CV_TEMPLATES_48.filter((tpl) => {
+    return CV_TEMPLATES_60.filter((tpl) => {
       const catOk = catFilter === "All Templates" || tpl.cat === catFilter;
       const qOk =
         !q ||
@@ -345,13 +509,13 @@ export function CvBuilderScreen({
 
   const { score, checks } = useMemo(() => computeCvScore(cv), [cv]);
 
-  // Live canvas preview (debounced so typing stays smooth)
+  // Live canvas preview (debounced so typing stays smooth; shows photo guide if empty)
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setRendering(true);
       try {
-        const pages = await renderCvPages(cv, activeLayout, 827, 1169);
+        const pages = await renderCvPages(cv, activeLayout, 827, 1169, { showPhotoPlaceholder: true });
         if (cancelled) return;
         renderedPagesRef.current = pages;
         setPageCount(pages.length);
@@ -547,7 +711,7 @@ export function CvBuilderScreen({
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
             PROFESSIONAL MULTI-PAGE · SINHALA, TAMIL & ENGLISH
           </p>
-          <h1 className="text-xl font-extrabold mt-0.5">CV Builder · 48 Templates</h1>
+          <h1 className="text-xl font-extrabold mt-0.5">CV Builder · 60 Templates</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -567,7 +731,12 @@ export function CvBuilderScreen({
             onChange={(e) => {
               const preset = CV_SAMPLE_PRESETS.find((p) => p.id === e.target.value);
               if (preset) {
-                setCv(preset.build());
+                const next = preset.build();
+                const sampleSrc =
+                  preset.id === "accounts-finance" || preset.id === "teacher-lecturer" || preset.id === "school-leaver"
+                    ? "/art/cv-sample-female.jpg"
+                    : "/art/cv-sample-male.jpg";
+                setCv({ ...next, personal: { ...next.personal, photoUrl: sampleSrc } });
                 setLayoutOverride(null);
                 setPageIdx(0);
               }
@@ -744,7 +913,7 @@ export function CvBuilderScreen({
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ["templates", "Templates (48)", LayoutTemplate],
+                ["templates", "Templates (60)", LayoutTemplate],
                 ["personal", "Personal", User],
                 ["edu", "Education & Exams", GraduationCap],
                 ["exp", "Experience & Projects", Briefcase],
@@ -777,9 +946,35 @@ export function CvBuilderScreen({
                   type="text"
                   value={tplSearch}
                   onChange={(e) => setTplSearch(e.target.value)}
-                  placeholder="Search templates (e.g., banking, software, ATS, Sinhala, hotel)..."
+                  placeholder="Search templates (e.g., photo, arch, curved, banking, ATS, Sinhala)..."
                   className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] pl-8 pr-3 text-xs"
                 />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] text-[11px]">
+                <span className="font-semibold">Quick portrait preview:</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand)] text-white font-bold cursor-pointer">
+                    <Upload className="w-3 h-3" /> Upload Photo
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+                  </label>
+                  {CV_SAMPLE_PORTRAITS.map((sp) => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => setCv((prev) => ({ ...prev, personal: { ...prev.personal, photoUrl: sp.src } }))}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-semibold cursor-pointer ${
+                        cv.personal.photoUrl === sp.src
+                          ? "border-[var(--primary-blue)] bg-[var(--primary-blue)]/10 text-[var(--primary-blue)]"
+                          : "border-[var(--line-blue)] bg-[var(--surface)]"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={sp.src} alt="" className="w-4 h-4 rounded-full object-cover object-top" />
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -861,6 +1056,18 @@ export function CvBuilderScreen({
                       <Upload className="w-3.5 h-3.5" /> Upload Photo
                       <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
                     </label>
+                    {CV_SAMPLE_PORTRAITS.map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() => setCv((prev) => ({ ...prev, personal: { ...prev.personal, photoUrl: sp.src } }))}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] font-semibold cursor-pointer"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={sp.src} alt="" className="w-4 h-4 rounded-full object-cover object-top" />
+                        {sp.label}
+                      </button>
+                    ))}
                     {cv.personal.photoUrl && (
                       <button
                         type="button"
@@ -1720,7 +1927,16 @@ export function CvBuilderScreen({
               className="w-full max-w-[600px] h-auto rounded-lg shadow-xl bg-white"
               style={{ aspectRatio: "210 / 297" }}
             />
-            <p className="no-print text-[10px] text-[var(--muted)] mt-2.5 text-center">
+            {usingDemoPhoto && (
+              <div className="no-print mt-2.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200 text-[11px] font-semibold flex flex-wrap items-center justify-center gap-2">
+                <span>Demo studio portrait active — swap with your customer&apos;s photo before printing</span>
+                <label className="underline cursor-pointer font-bold">
+                  Upload now
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+                </label>
+              </div>
+            )}
+            <p className="no-print text-[10px] text-[var(--muted)] mt-2 text-center">
               Exact A4 live canvas preview — downloaded PDF, PNG, and Print match 100% ({pageCount}{" "}
               {pageCount === 1 ? "page" : "pages"})
             </p>
