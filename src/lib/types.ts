@@ -297,7 +297,7 @@ export interface SavedDocument {
   id: string;
   templateId: string;
   title: string;
-  language: "si" | "en";
+  language: "si" | "en" | "ta";
   content: string;
   fields: Record<string, string>;
   updatedAt: number;
