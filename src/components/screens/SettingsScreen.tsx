@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
-import { StorageSummary, getStorageSummary, idbClearAll } from "@/lib/storage";
+import { StorageSummary, exportAllDataBackup, getStorageSummary, idbClearAll, importAllDataBackup } from "@/lib/storage";
 import { AppSettings, BrandConfig, DesignLanguage, TypingMode, UserSession } from "@/lib/types";
-import { Check, Copy, KeyRound, Moon, Plus, ShieldCheck, Sun, Trash2 } from "lucide-react";
+import { Check, Copy, Download, KeyRound, Moon, Plus, ShieldCheck, Sun, Trash2, Upload } from "lucide-react";
 
 interface SettingsScreenProps {
   session: UserSession;
@@ -24,6 +24,7 @@ export function SettingsScreen({
   const [newSubject, setNewSubject] = useState("");
   const [storage, setStorage] = useState<StorageSummary | null>(null);
   const [copiedDid, setCopiedDid] = useState(false);
+  const [backupNotice, setBackupNotice] = useState("");
 
   useEffect(() => {
     getStorageSummary().then(setStorage);
@@ -200,22 +201,66 @@ export function SettingsScreen({
         </div>
       </div>
 
-      {/* Local Storage */}
+      {/* Local Storage + Full Backup / Restore */}
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-3 text-xs">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">Local storage (IndexedDB)</h2>
-          <button
-            type="button"
-            onClick={async () => {
-              if (confirm("Clear all locally saved designs, templates, CVs, and assets?")) {
-                await idbClearAll();
-                setStorage(await getStorageSummary());
-              }
-            }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-300 text-rose-600 font-semibold cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" /> Clear local data
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold">Local storage &amp; Backup (IndexedDB)</h2>
+            {backupNotice && <p className="text-[11px] font-bold text-emerald-600 mt-0.5">{backupNotice}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const payload = await exportAllDataBackup();
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `zenexis-bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setBackupNotice("Backup downloaded!");
+                setTimeout(() => setBackupNotice(""), 2500);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--primary-blue)] text-white font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> Export Backup
+            </button>
+            <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] font-semibold cursor-pointer">
+              <Upload className="w-3.5 h-3.5" /> Restore JSON
+              <input
+                type="file"
+                accept="application/json"
+                className="sr-only"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    const count = await importAllDataBackup(JSON.parse(text));
+                    setStorage(await getStorageSummary());
+                    setBackupNotice(`Restored ${count} saved items!`);
+                  } catch {
+                    setBackupNotice("Invalid backup JSON file.");
+                  }
+                  setTimeout(() => setBackupNotice(""), 3000);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={async () => {
+                if (confirm("Clear all locally saved designs, templates, CVs, and assets?")) {
+                  await idbClearAll();
+                  setStorage(await getStorageSummary());
+                }
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-300 text-rose-600 font-semibold cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Clear local data
+            </button>
+          </div>
         </div>
         {storage && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

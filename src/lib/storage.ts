@@ -193,3 +193,39 @@ export async function getStorageSummary(): Promise<StorageSummary> {
     certificates: certificates.length,
   };
 }
+
+export interface StudioBackupPayload {
+  version: number;
+  exportedAt: string;
+  stores: Record<StoreName, { id: string }[]>;
+}
+
+export async function exportAllDataBackup(): Promise<StudioBackupPayload> {
+  const stores = {} as Record<StoreName, { id: string }[]>;
+  for (const s of ALL_STORES) {
+    stores[s] = await idbGetAll<{ id: string }>(s);
+  }
+  return {
+    version: DB_VERSION,
+    exportedAt: new Date().toISOString(),
+    stores,
+  };
+}
+
+export async function importAllDataBackup(payload: StudioBackupPayload): Promise<number> {
+  if (!payload || typeof payload !== "object" || !payload.stores) {
+    throw new Error("Invalid backup file format");
+  }
+  let imported = 0;
+  for (const s of ALL_STORES) {
+    const items = payload.stores[s];
+    if (!Array.isArray(items)) continue;
+    for (const item of items) {
+      if (item && typeof item === "object" && typeof item.id === "string") {
+        await idbPut(s, item);
+        imported++;
+      }
+    }
+  }
+  return imported;
+}

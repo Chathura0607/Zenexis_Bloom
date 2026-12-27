@@ -11,6 +11,7 @@ import {
   CalendarPlus,
   Check,
   Copy,
+  Download,
   KeyRound,
   Loader2,
   LogOut,
@@ -578,13 +579,45 @@ export function AdminDashboard() {
           </div>
 
           {tab === "licenses" && (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
-            >
-              <Plus className="w-4 h-4" /> Issue New Activation Code
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const header = ["Customer", "Shop", "Phone", "Device ID", "Plan", "Status", "Issued", "Expires", "Activations"];
+                  const rows = licenses.map((l) => [
+                    l.customer_name,
+                    l.shop_name,
+                    l.phone || l.whatsapp,
+                    l.device_id,
+                    l.plan,
+                    l.status,
+                    l.issued_at,
+                    l.expires_at || "Lifetime",
+                    String(l.activation_count),
+                  ]);
+                  const csv = [header, ...rows]
+                    .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+                    .join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `zenexis-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#2c4163] bg-[#192a45] hover:bg-[#22375a] text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Issue New Activation Code
+              </button>
+            </div>
           )}
         </div>
 
