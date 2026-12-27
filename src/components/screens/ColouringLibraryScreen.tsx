@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eye, Printer, Search, X } from "lucide-react";
+import { jsPDF } from "jspdf";
+import { Download, Eye, Printer, Search, Upload, X } from "lucide-react";
 
 interface ColouringLibraryScreenProps {
   isTrial: boolean;
@@ -94,6 +95,92 @@ export function ColouringLibraryScreen({ isTrial, onRequestUpgrade }: ColouringL
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(24);
   const [previewSheet, setPreviewSheet] = useState<ColouringSheet | null>(null);
+  const [customSourceUrl, setCustomSourceUrl] = useState("");
+  const [customOutlineUrl, setCustomOutlineUrl] = useState("");
+  const [edgeThreshold, setEdgeThreshold] = useState(38);
+
+  const convertToLineArt = (src: string, thresh: number) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 900;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(60, Math.round(img.width * scale));
+      const h = Math.max(60, Math.round(img.height * scale));
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const id = ctx.getImageData(0, 0, w, h);
+      const srcData = id.data;
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        gray[i] = 0.299 * srcData[i * 4] + 0.587 * srcData[i * 4 + 1] + 0.114 * srcData[i * 4 + 2];
+      }
+      const out = ctx.createImageData(w, h);
+      // Clean Sobel edge detector for crisp printable colouring-page outlines
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          const gx =
+            -gray[(y - 1) * w + (x - 1)] + gray[(y - 1) * w + (x + 1)] -
+            2 * gray[y * w + (x - 1)] + 2 * gray[y * w + (x + 1)] -
+            gray[(y + 1) * w + (x - 1)] + gray[(y + 1) * w + (x + 1)];
+          const gy =
+            -gray[(y - 1) * w + (x - 1)] - 2 * gray[(y - 1) * w + x] - gray[(y - 1) * w + (x + 1)] +
+            gray[(y + 1) * w + (x - 1)] + 2 * gray[(y + 1) * w + x] + gray[(y + 1) * w + (x + 1)];
+          const mag = Math.sqrt(gx * gx + gy * gy);
+          const v = mag > thresh ? 22 : 255;
+          const o = idx * 4;
+          out.data[o] = v;
+          out.data[o + 1] = v;
+          out.data[o + 2] = v;
+          out.data[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+      setCustomOutlineUrl(c.toDataURL("image/png"));
+    };
+    img.src = src;
+  };
+
+  const handleDownloadPdf = (imgUrl: string, title: string) => {
+    if (isTrial) {
+      onRequestUpgrade("Saving colouring sheet PDF requires Full Access");
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      pdf.setFontSize(14);
+      pdf.text(title, 105, 18, { align: "center" });
+      pdf.setFontSize(10);
+      pdf.text("Name: ___________________________   Grade / Date: _______________", 15, 29);
+      const maxW = 180;
+      const maxH = 235;
+      const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      let dw = maxW;
+      let dh = dw / aspect;
+      if (dh > maxH) {
+        dh = maxH;
+        dw = dh * aspect;
+      }
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth || 900;
+      c.height = img.naturalHeight || 660;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      pdf.addImage(c.toDataURL("image/png"), "PNG", (210 - dw) / 2, 38, dw, dh);
+      pdf.save(`${title.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`);
+    };
+    img.src = imgUrl;
+  };
 
   const filtered = useMemo(() => {
     let list = ALL_SHEETS;
@@ -131,6 +218,80 @@ export function ColouringLibraryScreen({ isTrial, onRequestUpgrade }: ColouringL
             Grade 1–4 Environment syllabus & additional line-art colouring sheets ready for A4 printing
           </p>
         </div>
+      </div>
+
+      {/* On-Device Photo -> Colouring Outline Converter */}
+      <div className="no-print rounded-2xl bg-gradient-to-r from-emerald-50 to-sky-50 dark:from-emerald-950/30 dark:to-sky-950/30 border border-emerald-200 dark:border-emerald-800 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+              ON-DEVICE AI-FREE CONVERTER
+            </p>
+            <h2 className="text-base font-extrabold mt-0.5">Photo → Colouring Page Outline</h2>
+            <p className="text-xs text-[var(--muted)]">
+              Upload any cartoon, animal, or photo — converts cleanly into black-on-white printable line art.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer">
+            <Upload className="w-3.5 h-3.5" /> Upload photo
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const url = String(reader.result || "");
+                  setCustomSourceUrl(url);
+                  convertToLineArt(url, edgeThreshold);
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
+        </div>
+
+        {customSourceUrl && (
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_240px] gap-4 items-center">
+            <div className="grid grid-cols-2 gap-3 bg-white rounded-xl p-3 border border-slate-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={customSourceUrl} alt="Original" className="max-h-48 mx-auto object-contain rounded" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {customOutlineUrl && <img src={customOutlineUrl} alt="Colouring outline" className="max-h-48 mx-auto object-contain rounded border border-slate-100" />}
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="font-semibold">Line detail threshold</span>
+                  <span className="font-mono">{edgeThreshold}</span>
+                </div>
+                <input
+                  type="range"
+                  min={15}
+                  max={95}
+                  value={edgeThreshold}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    setEdgeThreshold(v);
+                    convertToLineArt(customSourceUrl, v);
+                  }}
+                  className="w-full accent-[var(--primary-blue)]"
+                />
+              </div>
+              {customOutlineUrl && (
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPdf(customOutlineUrl, "custom-colouring-page")}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> Save Colouring A4 PDF
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3">
@@ -233,6 +394,13 @@ export function ColouringLibraryScreen({ isTrial, onRequestUpgrade }: ColouringL
               <img src={previewSheet.svgBody} alt={previewSheet.title} className="w-full max-h-[420px] object-contain" />
             </div>
             <div className="no-print flex justify-end gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => handleDownloadPdf(previewSheet.svgBody, previewSheet.title)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4" /> Save A4 PDF
+              </button>
               <button
                 type="button"
                 onClick={() => handlePrint(previewSheet)}

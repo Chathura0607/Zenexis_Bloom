@@ -203,6 +203,8 @@ export interface A4SheetSettings {
   orientation: "portrait" | "landscape";
   marginMm: number;
   gapMm: number;
+  rowGapMm?: number;
+  showCutMarks?: boolean;
 }
 
 export interface SavedWorksheet {

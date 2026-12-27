@@ -305,11 +305,13 @@ export interface PrintQueueItem {
 export function computeA4Grid(widthMm: number, heightMm: number, sheet: A4SheetSettings) {
   const pageW = sheet.orientation === "portrait" ? 210 : 297;
   const pageH = sheet.orientation === "portrait" ? 297 : 210;
+  const colGap = sheet.gapMm;
+  const rowGap = sheet.rowGapMm ?? sheet.gapMm;
   const usableW = Math.max(10, pageW - sheet.marginMm * 2);
   const usableH = Math.max(10, pageH - sheet.marginMm * 2);
-  const cols = Math.max(1, Math.floor((usableW + sheet.gapMm) / (widthMm + sheet.gapMm)));
-  const rows = Math.max(1, Math.floor((usableH + sheet.gapMm) / (heightMm + sheet.gapMm)));
-  return { pageW, pageH, cols, rows, perPage: cols * rows };
+  const cols = Math.max(1, Math.floor((usableW + colGap) / (widthMm + colGap)));
+  const rows = Math.max(1, Math.floor((usableH + rowGap) / (heightMm + rowGap)));
+  return { pageW, pageH, cols, rows, colGap, rowGap, perPage: cols * rows };
 }
 
 export async function exportA4StickersPDF(items: PrintQueueItem[], sheet: A4SheetSettings, filename = "zenexis-a4-sheet.pdf"): Promise<void> {
@@ -340,9 +342,26 @@ export async function exportA4StickersPDF(items: PrintQueueItem[], sheet: A4Shee
       }
       const col = idx % grid.cols;
       const row = Math.floor(idx / grid.cols);
-      const x = sheet.marginMm + col * (item.design.widthMm + sheet.gapMm);
-      const y = sheet.marginMm + row * (item.design.heightMm + sheet.gapMm);
+      const x = sheet.marginMm + col * (item.design.widthMm + grid.colGap);
+      const y = sheet.marginMm + row * (item.design.heightMm + grid.rowGap);
       pdf.addImage(imgData, "PNG", x, y, item.design.widthMm, item.design.heightMm);
+
+      // Optional precision printer crop marks at corners
+      if (sheet.showCutMarks) {
+        pdf.setDrawColor(148, 163, 184);
+        pdf.setLineWidth(0.2);
+        const wMm = item.design.widthMm;
+        const hMm = item.design.heightMm;
+        const cm = 2.2;
+        pdf.line(x - cm, y, x - 0.5, y);
+        pdf.line(x, y - cm, x, y - 0.5);
+        pdf.line(x + wMm + 0.5, y, x + wMm + cm, y);
+        pdf.line(x + wMm, y - cm, x + wMm, y - 0.5);
+        pdf.line(x - cm, y + hMm, x - 0.5, y + hMm);
+        pdf.line(x, y + hMm + 0.5, x, y + hMm + cm);
+        pdf.line(x + wMm + 0.5, y + hMm, x + wMm + cm, y + hMm);
+        pdf.line(x + wMm, y + hMm + 0.5, x + wMm, y + hMm + cm);
+      }
     }
   }
 

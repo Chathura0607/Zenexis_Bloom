@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { jsPDF } from "jspdf";
 import { SUBJECT_CATALOG } from "@/lib/subjects";
-import { BookOpenCheck, FileText, Lock, Printer, Search } from "lucide-react";
+import { BookOpenCheck, Download, FileText, Lock, Plus, Printer, Search, Trash2 } from "lucide-react";
 
 interface PastPapersScreenProps {
   mode: "past-papers" | "grade-6-9";
@@ -10,15 +11,31 @@ interface PastPapersScreenProps {
   onRequestUpgrade: (reason: string) => void;
 }
 
+interface QuestionItem {
+  id: string;
+  text: string;
+  marks: number;
+  lines: number;
+}
+
 const TERMS = ["1st Term", "2nd Term", "3rd Term", "Model Paper"];
-const YEARS = ["2025", "2024", "2023", "2022", "2021"];
+const YEARS = ["2026", "2025", "2024", "2023"];
 
 export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapersScreenProps) {
   const [grade, setGrade] = useState(mode === "grade-6-9" ? "Grade 06" : "G.C.E. O/L");
   const [medium, setMedium] = useState<"Sinhala" | "English" | "Tamil">("Sinhala");
   const [term, setTerm] = useState("1st Term");
+  const [schoolName, setSchoolName] = useState("Zenexis Model Vidyalaya");
+  const [duration, setDuration] = useState("2 Hours");
   const [query, setQuery] = useState("");
-  const [selectedPaper, setSelectedPaper] = useState<{ subject: string; year: string; grade: string } | null>(null);
+  const [selectedPaper, setSelectedPaper] = useState<{ subject: string; subjectEn: string; year: string; grade: string } | null>(null);
+  const [questions, setQuestions] = useState<QuestionItem[]>([
+    { id: "q-1", text: "1. Write two key facts related to the first lesson.", marks: 10, lines: 3 },
+    { id: "q-2", text: "2. Explain briefly with one clear example.", marks: 15, lines: 4 },
+    { id: "q-3", text: "3. Solve the following problem and show your working.", marks: 20, lines: 5 },
+  ]);
+
+  const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 0), 0);
 
   const grades =
     mode === "grade-6-9"
@@ -48,6 +65,100 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
     return list.filter((p) => p.subject.toLowerCase().includes(q) || p.subjectEn.toLowerCase().includes(q) || p.year.includes(q));
   }, [mode, grade, medium, term, query]);
 
+  const handleExportPdf = async () => {
+    if (!selectedPaper) return;
+    if (typeof document !== "undefined" && "fonts" in document) {
+      await document.fonts.ready;
+    }
+    const wPx = 1240;
+    const hPx = 1754;
+    const pad = 74;
+    const c = document.createElement("canvas");
+    c.width = wPx;
+    c.height = hPx;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+
+    const fontStack = `"Noto Sans Sinhala", "Noto Sans Tamil", "Inter", Arial, sans-serif`;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, wPx, hPx);
+
+    // Formal exam header box
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(pad, pad, wPx - pad * 2, 225);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad + 8, pad + 8, wPx - (pad + 8) * 2, 209);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#334155";
+    ctx.font = `700 22px ${fontStack}`;
+    ctx.fillText(schoolName.toUpperCase(), wPx / 2, pad + 26, wPx - pad * 2 - 40);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `700 34px ${fontStack}`;
+    ctx.fillText(`${selectedPaper.grade} — ${selectedPaper.subject}`, wPx / 2, pad + 64, wPx - pad * 2 - 40);
+
+    ctx.font = `600 22px ${fontStack}`;
+    ctx.fillStyle = "#334155";
+    ctx.fillText(`${term}  ·  ${selectedPaper.year}  ·  ${medium} Medium`, wPx / 2, pad + 118);
+
+    ctx.textAlign = "left";
+    ctx.font = `600 20px ${fontStack}`;
+    ctx.fillText("Name / Index No: ____________________________", pad + 28, pad + 174);
+    ctx.textAlign = "right";
+    ctx.fillText(`Time: ${duration}   |   Marks: ____ / ${totalMarks}`, wPx - pad - 28, pad + 174);
+
+    // Questions with ruled answer lines
+    let y = pad + 268;
+    const maxW = wPx - pad * 2;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    let firstPage = true;
+
+    const flushPage = () => {
+      if (!firstPage) pdf.addPage("a4", "portrait");
+      pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
+      firstPage = false;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, wPx, hPx);
+      y = pad;
+    };
+
+    for (const q of questions) {
+      const neededH = 56 + q.lines * 42;
+      if (y + neededH > hPx - pad) {
+        flushPage();
+      }
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `700 23px ${fontStack}`;
+      ctx.fillText(q.text, pad, y, maxW - 120);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#475569";
+      ctx.font = `600 18px ${fontStack}`;
+      ctx.fillText(`[${q.marks} marks]`, wPx - pad, y + 3);
+      y += 46;
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 6]);
+      for (let ln = 0; ln < q.lines; ln++) {
+        ctx.beginPath();
+        ctx.moveTo(pad, y + 26);
+        ctx.lineTo(wPx - pad, y + 26);
+        ctx.stroke();
+        y += 42;
+      }
+      ctx.setLineDash([]);
+      y += 18;
+    }
+
+    flushPage();
+    pdf.save(`${selectedPaper.grade}-${selectedPaper.subjectEn}-Exam-Paper.pdf`.replace(/\s+/g, "_"));
+  };
+
   if (isTrial) {
     return (
       <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-10 text-center max-w-xl mx-auto my-8 space-y-4">
@@ -55,15 +166,15 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
           <Lock className="w-7 h-7" />
         </div>
         <h1 className="text-xl font-extrabold">
-          {mode === "grade-6-9" ? "Grade 6–9 Papers" : "Past Paper Finder"}
+          {mode === "grade-6-9" ? "Grade 6–9 Exam Paper Builder" : "Exam Cover & Question Paper Builder"}
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          This module requires Full Access. Activate a license key or sign in with a Pro account to browse and print
-          Sri Lankan Past Papers & Term Test Cover Sheets.
+          This module requires Full Access. Activate a license key to build and export formatted Sri Lankan Exam Cover
+          &amp; Question Papers as A4 PDFs.
         </p>
         <button
           type="button"
-          onClick={() => onRequestUpgrade(`${mode === "grade-6-9" ? "Grade 6–9 Papers" : "Past Paper Finder"} requires Full Access`)}
+          onClick={() => onRequestUpgrade("Exam Paper Builder requires Full Access")}
           className="px-6 py-2.5 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
         >
           Unlock Full Access
@@ -76,10 +187,13 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
     <div className="space-y-5">
       <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">SRI LANKAN SYLLABUS ARCHIVE</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">PRINTABLE A4 EXAM BUILDER</p>
           <h1 className="text-xl font-extrabold mt-0.5">
-            {mode === "grade-6-9" ? "Grade 6–9 Term Test Papers" : "Past Paper Finder (O/L & A/L)"}
+            {mode === "grade-6-9" ? "Grade 6–9 Exam Paper Builder" : "Exam Cover & Question Paper Builder"}
           </h1>
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Create formatted school term test cover sheets &amp; structured question papers with ruled answer lines.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
@@ -143,24 +257,29 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
               </div>
               <BookOpenCheck className="w-5 h-5 text-[var(--brand)] shrink-0" />
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedPaper({ subject: p.subject, year: p.year, grade: p.grade })}
-                className="flex-1 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" /> Open Exam Cover & Sheet
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedPaper({ subject: p.subject, subjectEn: p.subjectEn, year: p.year, grade: p.grade })}
+              className="w-full py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" /> Build Exam Paper
+            </button>
           </div>
         ))}
       </div>
 
       {selectedPaper && (
-        <div className="print-only-sheet rounded-2xl bg-white text-slate-900 border border-slate-300 p-8 shadow-md space-y-4">
-          <div className="no-print flex justify-between items-center border-b pb-3">
-            <span className="text-xs font-bold text-slate-500">Printable Exam Cover & Answer Sheet</span>
-            <div className="flex gap-2">
+        <div className="print-only-sheet rounded-2xl bg-white text-slate-900 border border-slate-300 p-6 sm:p-8 shadow-md space-y-5">
+          <div className="no-print flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+            <span className="text-xs font-bold text-slate-500">Live Editable Exam Paper ({totalMarks} total marks)</span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="px-4 py-1.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Save A4 PDF
+              </button>
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -178,14 +297,100 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
             </div>
           </div>
 
-          <div className="text-center border-2 border-slate-900 p-6 rounded-xl space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest">Sri Lanka School Assessment</p>
-            <h2 className="text-2xl font-extrabold">{selectedPaper.grade} — {selectedPaper.subject}</h2>
+          <div className="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              placeholder="School / Institute name"
+              className="h-9 rounded-xl border border-slate-300 px-3 font-semibold"
+            />
+            <input
+              type="text"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              placeholder="Duration (e.g. 2 Hours)"
+              className="h-9 rounded-xl border border-slate-300 px-3 font-semibold"
+            />
+          </div>
+
+          <div className="text-center border-2 border-slate-900 p-5 rounded-xl space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-600">{schoolName}</p>
+            <h2 className="text-xl font-extrabold">{selectedPaper.grade} — {selectedPaper.subject}</h2>
             <p className="text-sm font-semibold">{term} · {selectedPaper.year} · {medium} Medium</p>
-            <div className="pt-4 grid grid-cols-2 gap-4 text-left text-xs border-t mt-4">
-              <p>Index No / Name: __________________________________</p>
-              <p>Time: 2 Hours &nbsp;&nbsp;|&nbsp;&nbsp; Marks: ______ / 100</p>
+            <div className="pt-3 grid grid-cols-2 gap-4 text-left text-xs border-t mt-3">
+              <p>Index No / Name: ______________________________</p>
+              <p className="text-right">Time: {duration} &nbsp;|&nbsp; Marks: _____ / {totalMarks}</p>
             </div>
+          </div>
+
+          <div className="space-y-3">
+            {questions.map((q) => (
+              <div key={q.id} className="p-3 rounded-xl border border-slate-200 space-y-2">
+                <div className="no-print flex flex-wrap gap-2 items-center text-xs">
+                  <input
+                    type="text"
+                    value={q.text}
+                    onChange={(e) =>
+                      setQuestions((prev) => prev.map((x) => (x.id === q.id ? { ...x, text: e.target.value } : x)))
+                    }
+                    className="flex-1 min-w-[200px] h-8 rounded-lg border border-slate-300 px-2.5 font-semibold"
+                  />
+                  <label className="flex items-center gap-1">
+                    Marks:
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={q.marks}
+                      onChange={(e) =>
+                        setQuestions((prev) => prev.map((x) => (x.id === q.id ? { ...x, marks: Number(e.target.value) || 0 } : x)))
+                      }
+                      className="w-14 h-8 rounded-lg border border-slate-300 text-center"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1">
+                    Lines:
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={q.lines}
+                      onChange={(e) =>
+                        setQuestions((prev) => prev.map((x) => (x.id === q.id ? { ...x, lines: Number(e.target.value) || 1 } : x)))
+                      }
+                      className="w-14 h-8 rounded-lg border border-slate-300 text-center"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setQuestions((prev) => prev.filter((x) => x.id !== q.id))}
+                    className="p-1.5 text-rose-500 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="hidden print:block text-sm font-bold">
+                  {q.text} <span className="float-right font-normal text-xs">[{q.marks} marks]</span>
+                </p>
+                {Array.from({ length: q.lines }, (_, li) => (
+                  <div key={li} className="border-b border-dotted border-slate-400 h-5" />
+                ))}
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={() =>
+                setQuestions((prev) => [
+                  ...prev,
+                  { id: `q-${Date.now()}`, text: `${prev.length + 1}. Enter your question here.`, marks: 10, lines: 3 },
+                ])
+              }
+              className="no-print px-3.5 py-2 rounded-xl border border-dashed border-slate-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Question
+            </button>
           </div>
         </div>
       )}

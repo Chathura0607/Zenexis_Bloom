@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { jsPDF } from "jspdf";
 import { SavedDocument } from "@/lib/types";
-import { Plus, Printer, Save, Search, Trash2 } from "lucide-react";
+import { Copy, Download, Plus, Printer, Save, Search, Trash2 } from "lucide-react";
 
 interface DocumentsFormsScreenProps {
   savedDocs: SavedDocument[];
@@ -576,9 +577,88 @@ export function DocumentsFormsScreen({
           </div>
 
           <div className="print-only-sheet rounded-2xl bg-white text-slate-900 border border-slate-300 p-6 shadow-md space-y-3">
-            <div className="no-print flex items-center justify-between">
+            <div className="no-print flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Edit the final document</span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(renderedText);
+                    const btn = document.getElementById("doc-copy-btn");
+                    if (btn) {
+                      const prev = btn.textContent;
+                      btn.textContent = "Copied!";
+                      setTimeout(() => { btn.textContent = prev || "Copy"; }, 1400);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" /> <span id="doc-copy-btn">Copy</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (isTrial) {
+                      onRequestUpgrade("Downloading document PDF requires Full Access");
+                      return;
+                    }
+                    if (typeof document !== "undefined" && "fonts" in document) {
+                      await document.fonts.ready;
+                    }
+                    const wPx = 1240;
+                    const hPx = 1754;
+                    const pad = 96;
+                    const c = document.createElement("canvas");
+                    c.width = wPx;
+                    c.height = hPx;
+                    const ctx = c.getContext("2d");
+                    if (!ctx) return;
+                    const fontStack = `"Noto Sans Sinhala", "Noto Sans Tamil", "Inter", Arial, sans-serif`;
+                    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+                    const maxW = wPx - pad * 2;
+                    const lineH = 38;
+                    const lines: string[] = [];
+                    ctx.font = `500 24px ${fontStack}`;
+                    for (const para of renderedText.split(/\r?\n/)) {
+                      const words = para.split(/\s+/).filter(Boolean);
+                      if (words.length === 0) { lines.push(""); continue; }
+                      let cur = "";
+                      for (const w of words) {
+                        const t = cur ? `${cur} ${w}` : w;
+                        if (ctx.measureText(t).width <= maxW || !cur) cur = t;
+                        else { lines.push(cur); cur = w; }
+                      }
+                      if (cur) lines.push(cur);
+                    }
+                    const perPage = Math.max(10, Math.floor((hPx - pad * 2 - 48) / lineH));
+                    const pages = Math.max(1, Math.ceil(lines.length / perPage));
+                    for (let p = 0; p < pages; p++) {
+                      if (p > 0) pdf.addPage("a4", "portrait");
+                      ctx.fillStyle = "#ffffff";
+                      ctx.fillRect(0, 0, wPx, hPx);
+                      ctx.fillStyle = "#0f172a";
+                      ctx.textAlign = "left";
+                      ctx.textBaseline = "top";
+                      if (p === 0) {
+                        ctx.font = `700 28px ${fontStack}`;
+                        ctx.fillText(lang === "si" ? activeTpl.titleSi : activeTpl.titleEn, pad, pad - 12);
+                        ctx.fillStyle = "#cbd5e1";
+                        ctx.fillRect(pad, pad + 32, maxW, 2);
+                      }
+                      ctx.font = `500 24px ${fontStack}`;
+                      ctx.fillStyle = "#1e293b";
+                      const slice = lines.slice(p * perPage, (p + 1) * perPage);
+                      slice.forEach((ln, idx) => {
+                        ctx.fillText(ln, pad, pad + (p === 0 ? 52 : 0) + idx * lineH);
+                      });
+                      pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
+                    }
+                    pdf.save(`${activeTpl.id}.pdf`);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> PDF
+                </button>
                 <button
                   type="button"
                   onClick={() =>

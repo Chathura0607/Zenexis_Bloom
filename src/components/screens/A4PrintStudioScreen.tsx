@@ -25,6 +25,8 @@ export function A4PrintStudioScreen({
     orientation: design.mode === "cover" ? "portrait" : "portrait",
     marginMm: design.mode === "cover" ? 4 : 8,
     gapMm: 4,
+    rowGapMm: 4,
+    showCutMarks: true,
   });
   const [pageIdx, setPageIdx] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -181,19 +183,39 @@ export function A4PrintStudioScreen({
               className="grid"
               style={{
                 gridTemplateColumns: `repeat(${grid.cols}, ${Math.round(design.widthMm * previewPxPerMm)}px)`,
-                gap: `${Math.round(sheet.gapMm * previewPxPerMm)}px`,
+                columnGap: `${Math.round(grid.colGap * previewPxPerMm)}px`,
+                rowGap: `${Math.round(grid.rowGap * previewPxPerMm)}px`,
               }}
             >
               {pageItems.map((item, idx) => (
-                <StickerCanvas
-                  key={idx}
-                  design={item.design}
-                  subjectName={item.subjectName}
-                  photoOverride={item.photoUrl}
-                  widthPx={Math.round(design.widthMm * previewPxPerMm)}
-                />
+                <div key={idx} className="relative">
+                  {sheet.showCutMarks && (
+                    <>
+                      <span className="pointer-events-none absolute -top-1 -left-1 w-2 h-2 border-t border-l border-slate-400" />
+                      <span className="pointer-events-none absolute -top-1 -right-1 w-2 h-2 border-t border-r border-slate-400" />
+                      <span className="pointer-events-none absolute -bottom-1 -left-1 w-2 h-2 border-b border-l border-slate-400" />
+                      <span className="pointer-events-none absolute -bottom-1 -right-1 w-2 h-2 border-b border-r border-slate-400" />
+                    </>
+                  )}
+                  <StickerCanvas
+                    design={item.design}
+                    subjectName={item.subjectName}
+                    photoOverride={item.photoUrl}
+                    widthPx={Math.round(design.widthMm * previewPxPerMm)}
+                  />
+                </div>
               ))}
             </div>
+          </div>
+
+          {/* 50 mm Physical Print Ruler Calibration Strip */}
+          <div className="no-print text-center text-[11px] text-[var(--muted)] space-y-1">
+            <div className="mx-auto h-3 border-x-2 border-b-2 border-[var(--ink)] flex items-end justify-between px-1" style={{ width: `${Math.round(50 * previewPxPerMm)}px` }}>
+              <span className="text-[9px] font-mono leading-none">0</span>
+              <span className="text-[9px] font-mono leading-none">25mm</span>
+              <span className="text-[9px] font-mono leading-none">50mm</span>
+            </div>
+            <p className="text-[10.5px]">Preview scaled to fit screen · PDF &amp; Print output at exact 1:1 millimeter scale</p>
           </div>
 
           {/* Hidden exact-mm Print Pages for window.print() */}
@@ -215,7 +237,8 @@ export function A4PrintStudioScreen({
                     style={{
                       display: "grid",
                       gridTemplateColumns: `repeat(${grid.cols}, ${design.widthMm}mm)`,
-                      gap: `${sheet.gapMm}mm`,
+                      columnGap: `${grid.colGap}mm`,
+                      rowGap: `${grid.rowGap}mm`,
                     }}
                   >
                     {items.map((item, idx) => (
@@ -325,7 +348,7 @@ export function A4PrintStudioScreen({
                 />
               </div>
               <div>
-                <label className="block text-[var(--muted)] mb-1">Gap (mm)</label>
+                <label className="block text-[var(--muted)] mb-1">Col Gap (mm)</label>
                 <input
                   type="number"
                   min={0}
@@ -335,6 +358,26 @@ export function A4PrintStudioScreen({
                   className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
                 />
               </div>
+              <div>
+                <label className="block text-[var(--muted)] mb-1">Row Gap (mm)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={sheet.rowGapMm ?? sheet.gapMm}
+                  onChange={(e) => setSheet({ ...sheet, rowGapMm: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })}
+                  className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
+                />
+              </div>
+              <label className="col-span-2 inline-flex items-center gap-2 text-xs font-semibold cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={Boolean(sheet.showCutMarks)}
+                  onChange={(e) => setSheet({ ...sheet, showCutMarks: e.target.checked })}
+                  className="accent-[var(--primary-blue)]"
+                />
+                Show corner crop / cut marks in PDF &amp; preview
+              </label>
             </div>
 
             {/* Subjects & Copies */}

@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { jsPDF } from "jspdf";
 import { SINHALA_FONTS } from "@/lib/singlish";
 import { ColorWell } from "../ColorWell";
-import { Printer } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 
 interface SinhalaHodiyaScreenProps {
   isTrial: boolean;
@@ -44,6 +45,8 @@ export function SinhalaHodiyaScreen({ isTrial, onRequestUpgrade }: SinhalaHodiya
   const [cols, setCols] = useState(8);
   const [tileGapMm, setTileGapMm] = useState(4);
   const [tileSizeMm, setTileSizeMm] = useState(18);
+  const [tracingMode, setTracingMode] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const toggle = (ch: string) => {
     setSelected((prev) => (prev.includes(ch) ? prev.filter((x) => x !== ch) : [...prev, ch]));
@@ -62,6 +65,97 @@ export function SinhalaHodiyaScreen({ isTrial, onRequestUpgrade }: SinhalaHodiya
       return;
     }
     window.print();
+  };
+
+  const handleExportPdf = async (lettersList: string[], filename: string, forceCols?: number) => {
+    if (isTrial) {
+      onRequestUpgrade("Saving Sinhala Hodiya PDF requires Full Access");
+      return;
+    }
+    if (lettersList.length === 0) return;
+    setExportingPdf(true);
+    try {
+      if (typeof document !== "undefined" && "fonts" in document) {
+        await document.fonts.ready;
+      }
+      const wPx = 1240;
+      const hPx = 1754;
+      const c = document.createElement("canvas");
+      c.width = wPx;
+      c.height = hPx;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, wPx, hPx);
+
+      const pad = 64;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.font = `700 32px "${font}", "Noto Sans Sinhala", sans-serif`;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(tracingMode ? "සිංහල හෝඩිය — තිත් අකුරු (Tracing)" : "සිංහල හෝඩිය · Sinhala Hodiya", wPx / 2, pad);
+
+      const useCols = forceCols || Math.max(1, cols);
+      const gap = tileGapMm * 4.5;
+      const innerW = wPx - pad * 2;
+      const cellW = (innerW - gap * (useCols - 1)) / useCols;
+      const cellH = forceCols === 1 ? 620 : Math.min(cellW * 1.05, tileSizeMm * 5.8);
+      const startY = pad + 68;
+      const maxRows = Math.max(1, Math.floor((hPx - startY - pad) / (cellH + gap)));
+      const perPage = useCols * maxRows;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pages = Math.ceil(lettersList.length / perPage);
+
+      for (let p = 0; p < pages; p++) {
+        if (p > 0) {
+          pdf.addPage("a4", "portrait");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, wPx, hPx);
+        }
+        const slice = lettersList.slice(p * perPage, (p + 1) * perPage);
+        slice.forEach((ch, i) => {
+          const col = i % useCols;
+          const row = Math.floor(i / useCols);
+          const x = pad + col * (cellW + gap);
+          const y = startY + row * (cellH + gap);
+
+          ctx.save();
+          ctx.fillStyle = tracingMode ? "#ffffff" : tileBg;
+          ctx.strokeStyle = tracingMode ? "#cbd5e1" : "#94a3b8";
+          ctx.lineWidth = 2.5;
+          if (tracingMode) ctx.setLineDash([7, 6]);
+          ctx.beginPath();
+          if (tileShape === "Circle") {
+            ctx.arc(x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) / 2, 0, Math.PI * 2);
+          } else {
+            ctx.roundRect(x, y, cellW, cellH, tileShape === "Rounded" ? 18 : 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `700 ${Math.min(cellH * 0.56, forceCols === 1 ? 260 : fontSize * 2.1)}px "${font}", "Noto Sans Sinhala", sans-serif`;
+          if (tracingMode) {
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([5, 5]);
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillText(ch, x + cellW / 2, y + cellH / 2 + 2);
+            ctx.strokeText(ch, x + cellW / 2, y + cellH / 2 + 2);
+          } else {
+            ctx.fillStyle = textColor;
+            ctx.fillText(ch, x + cellW / 2, y + cellH / 2 + 2);
+          }
+          ctx.restore();
+        });
+        pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
+      }
+      pdf.save(filename);
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   return (
@@ -85,6 +179,15 @@ export function SinhalaHodiyaScreen({ isTrial, onRequestUpgrade }: SinhalaHodiya
             className="px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-semibold cursor-pointer"
           >
             Clear
+          </button>
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={() => handleExportPdf(finalLetters, "sinhala-hodiya-a4.pdf")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {exportingPdf ? "Exporting..." : "Save A4 PDF"}
           </button>
           <button
             type="button"
@@ -159,6 +262,10 @@ export function SinhalaHodiyaScreen({ isTrial, onRequestUpgrade }: SinhalaHodiya
                 <input type="checkbox" checked={includeEnglish} onChange={(e) => setIncludeEnglish(e.target.checked)} />
                 Include English A–Z and 0–9
               </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer font-bold text-[var(--primary-blue)]">
+                <input type="checkbox" checked={tracingMode} onChange={(e) => setTracingMode(e.target.checked)} />
+                Dotted tracing mode (තිත් අකුරු)
+              </label>
             </div>
           </div>
 
@@ -226,20 +333,25 @@ export function SinhalaHodiyaScreen({ isTrial, onRequestUpgrade }: SinhalaHodiya
               }}
             >
               {finalLetters.map((ch, i) => (
-                <div
+                <button
                   key={`${ch}-${i}`}
-                  className="flex items-center justify-center border border-slate-300 font-bold"
+                  type="button"
+                  title="Click to download large single-letter poster PDF"
+                  onClick={() => handleExportPdf([ch], `letter-${i + 1}.pdf`, 1)}
+                  className="flex items-center justify-center border border-slate-300 font-bold cursor-pointer hover:ring-2 hover:ring-blue-400"
                   style={{
                     fontFamily: `"${font}", "Noto Sans Sinhala", sans-serif`,
                     fontSize: `${fontSize}px`,
-                    color: textColor,
-                    backgroundColor: tileBg,
+                    color: tracingMode ? "#94a3b8" : textColor,
+                    backgroundColor: tracingMode ? "#ffffff" : tileBg,
+                    borderStyle: tracingMode ? "dashed" : "solid",
                     minHeight: `${tileSizeMm * 2.4}px`,
                     borderRadius: tileShape === "Circle" ? "9999px" : tileShape === "Rounded" ? "10px" : "2px",
+                    opacity: tracingMode ? 0.65 : 1,
                   }}
                 >
                   {ch}
-                </div>
+                </button>
               ))}
             </div>
           </div>
