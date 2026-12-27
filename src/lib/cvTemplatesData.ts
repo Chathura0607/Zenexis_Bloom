@@ -7,7 +7,12 @@ export type CvLayoutKind =
   | "split-header"
   | "executive"
   | "classic"
-  | "minimal-ats";
+  | "minimal-ats"
+  | "curved-photo"
+  | "arch-photo"
+  | "editorial-photo"
+  | "card-photo"
+  | "offset-photo";
 
 export interface CvTemplateDef {
   id: string;
@@ -19,10 +24,17 @@ export interface CvTemplateDef {
   fontFamily: string;
   photoShape: "circle" | "square";
   tag: string;
+  photoFirst?: boolean;
 }
+
+export const CV_SAMPLE_PORTRAITS = [
+  { id: "male", label: "Sample Male", src: "/art/cv-sample-male.jpg" },
+  { id: "female", label: "Sample Female", src: "/art/cv-sample-female.jpg" },
+] as const;
 
 export const CV_CATEGORIES = [
   "All Templates",
+  "Photo CVs",
   "Students & Graduates",
   "IT & Technology",
   "Corporate & Finance",
@@ -35,6 +47,11 @@ export const CV_CATEGORIES = [
 ] as const;
 
 export const CV_LAYOUT_LABELS: { id: CvLayoutKind; label: string; desc: string }[] = [
+  { id: "curved-photo", label: "Curved Halo", desc: "Wave header with overlapping halo portrait" },
+  { id: "arch-photo", label: "Arch Studio", desc: "Editorial arch-topped frame & warm studio card" },
+  { id: "editorial-photo", label: "Magazine Portrait", desc: "Full-height side portrait & bold headline" },
+  { id: "card-photo", label: "Floating Card", desc: "Elevated profile card over gradient banner" },
+  { id: "offset-photo", label: "Offset Frame", desc: "Modern geometric matte backing behind photo" },
   { id: "sidebar", label: "Left Sidebar", desc: "Bold left color rail with photo & skills" },
   { id: "sidebar-right", label: "Right Rail", desc: "Wide main column with sleek right rail" },
   { id: "top-bar", label: "Hero Banner", desc: "Full-width colored header with portrait" },
@@ -75,7 +92,21 @@ export const CV_ACCENT_SWATCHES = [
   { hex: "#0369a1", name: "Ocean Sky" },
 ];
 
-export const CV_TEMPLATES_48: CvTemplateDef[] = [
+export const CV_TEMPLATES_60: CvTemplateDef[] = [
+  // Photo-First Signature Designer Templates (12)
+  { id: "photo-wave-navy", name: "Curved Halo Navy", cat: "Photo CVs", accent: "#1e3a8a", secondary: "#dbeafe", layout: "curved-photo", fontFamily: "Inter", photoShape: "circle", tag: "Photo Pro", photoFirst: true },
+  { id: "photo-arch-emerald", name: "Arch Studio Sage", cat: "Photo CVs", accent: "#14532d", secondary: "#ecfdf5", layout: "arch-photo", fontFamily: "Lora", photoShape: "square", tag: "Trending", photoFirst: true },
+  { id: "photo-mag-obsidian", name: "Magazine Executive", cat: "Photo CVs", accent: "#0f172a", secondary: "#f1f5f9", layout: "editorial-photo", fontFamily: "Cinzel", photoShape: "square", tag: "Luxury", photoFirst: true },
+  { id: "photo-card-indigo", name: "Floating Card Tech", cat: "Photo CVs", accent: "#3730a3", secondary: "#e0e7ff", layout: "card-photo", fontFamily: "Inter", photoShape: "square", tag: "Modern", photoFirst: true },
+  { id: "photo-offset-ocean", name: "Offset Frame Ocean", cat: "Photo CVs", accent: "#0369a1", secondary: "#e0f2fe", layout: "offset-photo", fontFamily: "Montserrat", photoShape: "square", tag: "Agency", photoFirst: true },
+  { id: "photo-wave-teal", name: "Curved Halo Teal", cat: "Photo CVs", accent: "#0f766e", secondary: "#ccfbf1", layout: "curved-photo", fontFamily: "DM Sans", photoShape: "circle", tag: "Popular", photoFirst: true },
+  { id: "photo-arch-espresso", name: "Arch Studio Espresso", cat: "Photo CVs", accent: "#7c2d12", secondary: "#fef3c7", layout: "arch-photo", fontFamily: "Playfair Display", photoShape: "square", tag: "Boutique", photoFirst: true },
+  { id: "photo-mag-royal", name: "Magazine Corporate", cat: "Photo CVs", accent: "#1e40af", secondary: "#eff6ff", layout: "editorial-photo", fontFamily: "Montserrat", photoShape: "square", tag: "Bold", photoFirst: true },
+  { id: "photo-wave-burgundy", name: "Curved Halo Burgundy", cat: "Photo CVs", accent: "#881337", secondary: "#ffe4e6", layout: "curved-photo", fontFamily: "Poppins", photoShape: "circle", tag: "Signature", photoFirst: true },
+  { id: "photo-arch-plum", name: "Arch Studio Plum", cat: "Photo CVs", accent: "#581c87", secondary: "#f3e8ff", layout: "arch-photo", fontFamily: "DM Sans", photoShape: "square", tag: "Creative", photoFirst: true },
+  { id: "photo-mag-bronze", name: "Magazine Hospitality", cat: "Photo CVs", accent: "#92400e", secondary: "#fef3c7", layout: "editorial-photo", fontFamily: "Lora", photoShape: "square", tag: "5-Star", photoFirst: true },
+  { id: "photo-card-slate", name: "Floating Card Classic", cat: "Photo CVs", accent: "#334155", secondary: "#f1f5f9", layout: "card-photo", fontFamily: "Lato", photoShape: "circle", tag: "Clean", photoFirst: true },
+
   // Corporate & Finance (6)
   { id: "modern-navy", name: "Modern Navy Rail", cat: "Corporate & Finance", accent: "#1e3a8a", secondary: "#dbeafe", layout: "sidebar", fontFamily: "Inter", photoShape: "circle", tag: "Bestseller" },
   { id: "boardroom-serif", name: "Boardroom Executive", cat: "Corporate & Finance", accent: "#0f172a", secondary: "#f1f5f9", layout: "executive", fontFamily: "Lora", photoShape: "square", tag: "Luxury" },
@@ -142,6 +173,8 @@ export const CV_TEMPLATES_48: CvTemplateDef[] = [
   { id: "ats-gov-lk", name: "Sri Lanka Gov / Public", cat: "ATS-Friendly", accent: "#0f172a", secondary: "#f8fafc", layout: "classic", fontFamily: "Roboto", photoShape: "square", tag: "Official" },
   { id: "ats-sinhala-clean", name: "ATS සිංහල Simple", cat: "ATS-Friendly", accent: "#1e293b", secondary: "#f1f5f9", layout: "minimal-ats", fontFamily: "Noto Sans Sinhala", photoShape: "square", tag: "සිංහල" },
 ];
+
+export const CV_TEMPLATES_48 = CV_TEMPLATES_60;
 
 export interface CvPreset {
   id: string;

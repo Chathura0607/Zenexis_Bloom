@@ -209,12 +209,18 @@ async function ensureFontsReady(fontFamily: string) {
   }
 }
 
+export interface RenderCvOptions {
+  showPhotoPlaceholder?: boolean;
+}
+
 export async function renderCvPages(
   cv: CVData,
   layout: CvLayoutKind = "classic",
   widthPx = 1240,
-  heightPx = 1754
+  heightPx = 1754,
+  options?: RenderCvOptions
 ): Promise<HTMLCanvasElement[]> {
+  const showPlaceholder = Boolean(options?.showPhotoPlaceholder);
   const fontName = cv.fontFamily || "Inter";
   await ensureFontsReady(fontName);
 
@@ -340,32 +346,112 @@ export async function renderCvPages(
     return false;
   };
 
-  const drawPhoto = (x: number, y: number, w: number, h: number, isCircle: boolean, borderHex = accent) => {
-    if (!photoImg) return;
-    ctx.save();
+  const traceFramePath = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    mode: "circle" | "square" | "arch" | "squircle" | "fullbleed"
+  ) => {
     ctx.beginPath();
-    if (isCircle) {
+    if (mode === "circle") {
       ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+    } else if (mode === "arch") {
+      const r = w / 2;
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y + r);
+      ctx.arc(x + r, y + r, r, Math.PI, 0, false);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+    } else if (mode === "squircle") {
+      ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.2);
+    } else if (mode === "fullbleed") {
+      ctx.rect(x, y, w, h);
     } else {
       ctx.roundRect(x, y, w, h, 10 * s);
     }
-    ctx.clip();
-    const aspect = photoImg.naturalWidth / Math.max(1, photoImg.naturalHeight);
-    let dw = w;
-    let dh = h;
-    if (aspect > w / h) dw = h * aspect;
-    else dh = w / aspect;
-    ctx.drawImage(photoImg, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-    ctx.restore();
+  };
+
+  const drawPhoto = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    isCircle: boolean,
+    borderHex = accent,
+    frameOpts?: {
+      shape?: "circle" | "square" | "arch" | "squircle" | "fullbleed";
+      shadow?: boolean;
+      doubleRing?: boolean;
+      outerRingColor?: string;
+    }
+  ) => {
+    const mode = frameOpts?.shape ?? (isCircle ? "circle" : "square");
+    if (!photoImg && !showPlaceholder) return;
+
+    // Optional soft ambient cast shadow behind frame
+    if (frameOpts?.shadow !== false && mode !== "fullbleed") {
+      ctx.save();
+      ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
+      ctx.shadowBlur = 24 * s;
+      ctx.shadowOffsetY = 10 * s;
+      ctx.fillStyle = "#ffffff";
+      traceFramePath(x, y, w, h, mode);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.save();
-    ctx.strokeStyle = borderHex;
-    ctx.lineWidth = 3.5 * s;
-    ctx.beginPath();
-    if (isCircle) ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
-    else ctx.roundRect(x, y, w, h, 10 * s);
-    ctx.stroke();
+    traceFramePath(x, y, w, h, mode);
+    ctx.clip();
+
+    if (photoImg) {
+      const aspect = photoImg.naturalWidth / Math.max(1, photoImg.naturalHeight);
+      let dw = w;
+      let dh = h;
+      if (aspect > w / h) dw = h * aspect;
+      else dh = w / aspect;
+      // Bias slightly toward top so head/eyes stay framed cleanly
+      const oy = dh > h ? (h - dh) * 0.2 : 0;
+      ctx.drawImage(photoImg, x + (w - dw) / 2, y + oy, dw, dh);
+    } else {
+      // Tasteful neutral studio guide (only shown in preview mode)
+      ctx.fillStyle = lightenHex(accent, 0.9);
+      ctx.fillRect(x, y, w, h);
+      const cx = x + w / 2;
+      const headR = Math.min(w, h) * 0.16;
+      ctx.fillStyle = hexWithAlpha(accent, 0.28);
+      ctx.beginPath();
+      ctx.arc(cx, y + h * 0.36, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, y + h * 0.96, headR * 2.2, Math.PI, 0, false);
+      ctx.fill();
+      ctx.font = `700 ${Math.max(10 * s, Math.min(w, h) * 0.08)}px ${fontStack}`;
+      ctx.fillStyle = accent;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("YOUR PHOTO", cx, y + h * 0.72);
+    }
     ctx.restore();
+
+    if (mode !== "fullbleed") {
+      if (frameOpts?.doubleRing) {
+        ctx.save();
+        ctx.strokeStyle = frameOpts.outerRingColor || accent;
+        ctx.lineWidth = 3 * s;
+        traceFramePath(x - 6 * s, y - 6 * s, w + 12 * s, h + 12 * s, mode);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = (mode === "arch" || mode === "squircle" ? 5 : 4) * s;
+      if (!photoImg && showPlaceholder) ctx.setLineDash([7 * s, 5 * s]);
+      traceFramePath(x, y, w, h, mode);
+      ctx.stroke();
+      ctx.restore();
+    }
   };
 
   const getPhotoDims = (maxSize: number) => {
@@ -397,7 +483,7 @@ export async function renderCvPages(
       return y + basePt * 2.0;
     }
 
-    if (layout === "executive") {
+    if (layout === "executive" || layout === "arch-photo" || layout === "card-photo") {
       ctx.font = `700 ${basePt * 1.02}px ${fontStack}`;
       ctx.fillStyle = accent;
       ctx.fillText(label, x, y);
@@ -409,7 +495,7 @@ export async function renderCvPages(
       return y + basePt * 2.15;
     }
 
-    if (layout === "split-header" || layout === "top-bar") {
+    if (layout === "split-header" || layout === "top-bar" || layout === "curved-photo" || layout === "editorial-photo" || layout === "offset-photo") {
       ctx.fillStyle = accent;
       ctx.beginPath();
       ctx.roundRect(x, y + 2 * s, 5 * s, basePt * 1.1, 2.5 * s);
@@ -478,9 +564,12 @@ export async function renderCvPages(
     const sMax = sideW - sPad * 2;
     let sy = 50 * s;
 
-    if (photoImg) {
+    if (photoImg || showPlaceholder) {
       const pd = getPhotoDims(Math.min(182 * s, sMax - 24 * s));
-      drawPhoto(rx + (sideW - pd.w) / 2, sy, pd.w, pd.h, cv.personal.photoShape === "circle", "rgba(255,255,255,0.9)");
+      drawPhoto(rx + (sideW - pd.w) / 2, sy, pd.w, pd.h, cv.personal.photoShape === "circle", "rgba(255,255,255,0.95)", {
+        doubleRing: true,
+        outerRingColor: "rgba(255,255,255,0.32)",
+      });
       sy += pd.h + 28 * s;
     }
 
@@ -599,6 +688,331 @@ export async function renderCvPages(
     ctx.fillStyle = accent;
     ctx.fillRect(mainX, mainY + 4 * s, 88 * s, 4 * s);
     mainY += 28 * s;
+  } else if (layout === "curved-photo") {
+    // Dramatic sweeping Bezier wave header + overlapping double-halo circular portrait
+    const waveH = 266 * s;
+    const grad = ctx.createLinearGradient(0, 0, widthPx, waveH);
+    grad.addColorStop(0, accentDark);
+    grad.addColorStop(1, accent);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(widthPx, 0);
+    ctx.lineTo(widthPx, waveH - 78 * s);
+    ctx.bezierCurveTo(widthPx * 0.72, waveH + 14 * s, widthPx * 0.36, waveH - 122 * s, 0, waveH - 22 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft translucent secondary wave accent
+    ctx.fillStyle = hexWithAlpha(accent, 0.14);
+    ctx.beginPath();
+    ctx.moveTo(0, waveH - 22 * s);
+    ctx.bezierCurveTo(widthPx * 0.36, waveH - 122 * s, widthPx * 0.72, waveH + 14 * s, widthPx, waveH - 78 * s);
+    ctx.lineTo(widthPx, waveH - 52 * s);
+    ctx.bezierCurveTo(widthPx * 0.72, waveH + 34 * s, widthPx * 0.36, waveH - 96 * s, 0, waveH - 2 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    const pSize = Math.max(182 * s, Math.min(220 * s, (cv.personal.photoWidthMm || 28) * 6.8 * s));
+    const px = pagePadX + 10 * s;
+    const py = 54 * s;
+    drawPhoto(px, py, pSize, pSize, true, "#ffffff", {
+      shape: "circle",
+      shadow: true,
+      doubleRing: true,
+      outerRingColor: hexWithAlpha(accent, 0.38),
+    });
+
+    const tx = px + pSize + 44 * s;
+    const tw = widthPx - tx - pagePadX;
+    let ty = 48 * s;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `800 ${basePt * 2.2}px ${fontStack}`;
+    ctx.fillStyle = "#ffffff";
+    for (const ln of wrapLines(ctx, cv.personal.fullName || "Curriculum Vitae", tw).slice(0, 2)) {
+      ctx.fillText(ln, tx, ty);
+      ty += basePt * 2.4;
+    }
+    if (cv.personal.title) {
+      ctx.font = `600 ${basePt * 1.12}px ${fontStack}`;
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillText(cv.personal.title, tx, ty + 2 * s, tw);
+    }
+
+    // Contact strip cleanly below the right curve edge
+    let cy = Math.max(py + pSize + 18 * s, waveH - 36 * s);
+    const colW = (widthPx - pagePadX * 2) / 3 - 8 * s;
+    ctx.font = `500 ${basePt * 0.78}px ${fontStack}`;
+    ctx.fillStyle = "#334155";
+    contactItems.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const ix = pagePadX + col * (colW + 12 * s);
+      const iy = cy + row * (basePt * 1.32);
+      drawMiniIcon(ctx, it.icon, ix, iy + basePt * 0.48, 16 * s, accent);
+      ctx.fillText(it.text, ix + 22 * s, iy, colW - 24 * s);
+    });
+    cy += Math.ceil(Math.min(6, contactItems.length) / 3) * (basePt * 1.32) + 12 * s;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(mainX, cy, mainW, 1.5 * s);
+    mainY = cy + 20 * s;
+  } else if (layout === "arch-photo") {
+    // Editorial arch-topped portrait studio card + bold magazine typography
+    const hdrH = 296 * s;
+    ctx.fillStyle = accentSoft;
+    ctx.fillRect(0, 0, widthPx, hdrH);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, widthPx, 10 * s);
+    ctx.fillStyle = hexWithAlpha(accent, 0.25);
+    ctx.fillRect(0, hdrH - 2 * s, widthPx, 2 * s);
+
+    // Tall arch portrait cutout on left with delicate outer arch frame
+    const aw = 204 * s;
+    const ah = 240 * s;
+    const ax = pagePadX;
+    const ay = 36 * s;
+    ctx.save();
+    ctx.strokeStyle = hexWithAlpha(accent, 0.45);
+    ctx.lineWidth = 2.2 * s;
+    traceFramePath(ax - 9 * s, ay - 9 * s, aw + 18 * s, ah + 9 * s, "arch");
+    ctx.stroke();
+    ctx.restore();
+    drawPhoto(ax, ay, aw, ah, false, "#ffffff", { shape: "arch", shadow: true });
+
+    // Right typographic header block
+    const tx = ax + aw + 52 * s;
+    const tw = widthPx - tx - pagePadX;
+    let ty = 48 * s;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    if (cv.personal.title) {
+      const badgeText = cv.personal.title.toUpperCase();
+      ctx.font = `700 ${basePt * 0.78}px ${fontStack}`;
+      const bw = Math.min(tw, ctx.measureText(badgeText).width + 26 * s);
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(tx, ty, bw, basePt * 1.48, basePt * 0.74);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, tx + 13 * s, ty + basePt * 0.74, bw - 26 * s);
+      ctx.textBaseline = "top";
+      ty += basePt * 2.1;
+    }
+
+    ctx.font = `800 ${basePt * 2.45}px ${fontStack}`;
+    ctx.fillStyle = "#0f172a";
+    for (const ln of wrapLines(ctx, cv.personal.fullName || "Curriculum Vitae", tw).slice(0, 2)) {
+      ctx.fillText(ln, tx, ty);
+      ty += basePt * 2.65;
+    }
+    ctx.fillStyle = accent;
+    ctx.fillRect(tx, ty + 4 * s, 72 * s, 4 * s);
+    ty += 26 * s;
+
+    ctx.font = `500 ${basePt * 0.8}px ${fontStack}`;
+    ctx.fillStyle = "#334155";
+    const cColW = tw / 2 - 8 * s;
+    contactItems.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const ix = tx + col * (cColW + 14 * s);
+      const iy = ty + row * (basePt * 1.32);
+      drawMiniIcon(ctx, it.icon, ix, iy + basePt * 0.48, 16 * s, accent);
+      ctx.fillText(it.text, ix + 22 * s, iy, cColW - 24 * s);
+    });
+    mainY = hdrH + 28 * s;
+  } else if (layout === "editorial-photo") {
+    // Magazine full-bleed left portrait panel + bold dark right executive header
+    const hdrH = 294 * s;
+    const panelW = widthPx * 0.34;
+    ctx.fillStyle = accentDark;
+    ctx.fillRect(panelW, 0, widthPx - panelW, hdrH);
+    ctx.fillStyle = accent;
+    ctx.fillRect(panelW, 0, 12 * s, hdrH);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, hdrH, widthPx, 5 * s);
+
+    drawPhoto(0, 0, panelW, hdrH, false, "transparent", { shape: "fullbleed", shadow: false });
+
+    // Subtle right gradient edge on portrait panel for seamless magazine transition
+    if (photoImg) {
+      const fade = ctx.createLinearGradient(panelW - 40 * s, 0, panelW, 0);
+      fade.addColorStop(0, "rgba(15,23,42,0)");
+      fade.addColorStop(1, "rgba(15,23,42,0.32)");
+      ctx.fillStyle = fade;
+      ctx.fillRect(panelW - 40 * s, 0, 40 * s, hdrH);
+    }
+
+    const tx = panelW + 52 * s;
+    const tw = widthPx - tx - pagePadX;
+    let ty = 46 * s;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `700 ${basePt * 2.25}px ${fontStack}`;
+    ctx.fillStyle = "#ffffff";
+    for (const ln of wrapLines(ctx, (cv.personal.fullName || "Curriculum Vitae").toUpperCase(), tw).slice(0, 2)) {
+      ctx.fillText(ln, tx, ty);
+      ty += basePt * 2.48;
+    }
+    if (cv.personal.title) {
+      ctx.font = `600 ${basePt * 1.05}px ${fontStack}`;
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.fillText(cv.personal.title, tx, ty + 2 * s, tw);
+      ty += basePt * 1.85;
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(tx, ty, tw, 1.5 * s);
+    ty += 22 * s;
+
+    ctx.font = `400 ${basePt * 0.8}px ${fontStack}`;
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    const cColW = tw / 2 - 8 * s;
+    contactItems.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const ix = tx + col * (cColW + 14 * s);
+      const iy = ty + row * (basePt * 1.38);
+      drawMiniIcon(ctx, it.icon, ix, iy + basePt * 0.48, 16 * s, "rgba(255,255,255,0.85)");
+      ctx.fillText(it.text, ix + 22 * s, iy, cColW - 24 * s);
+    });
+    mainY = hdrH + 30 * s;
+  } else if (layout === "card-photo") {
+    // Rich gradient banner + elevated floating white profile card with squircle portrait
+    const bannerH = 175 * s;
+    const grad = ctx.createLinearGradient(0, 0, widthPx, bannerH);
+    grad.addColorStop(0, accentDark);
+    grad.addColorStop(0.6, accent);
+    grad.addColorStop(1, accentDark);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, widthPx, bannerH);
+
+    // Subtle geometric accent dot matrix inside banner
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    for (let dx = 40 * s; dx < widthPx; dx += 44 * s) {
+      for (let dy = 26 * s; dy < bannerH; dy += 38 * s) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, 2.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const cardX = pagePadX;
+    const cardY = 58 * s;
+    const cardW = widthPx - pagePadX * 2;
+    const cardH = 228 * s;
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+    ctx.shadowBlur = 32 * s;
+    ctx.shadowOffsetY = 12 * s;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 20 * s);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 1.6 * s;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 20 * s);
+    ctx.stroke();
+
+    const pSize = 174 * s;
+    drawPhoto(cardX + 28 * s, cardY + (cardH - pSize) / 2, pSize, pSize, cv.personal.photoShape === "circle", "#ffffff", {
+      shape: cv.personal.photoShape === "circle" ? "circle" : "squircle",
+      shadow: true,
+      doubleRing: true,
+      outerRingColor: hexWithAlpha(accent, 0.4),
+    });
+
+    const tx = cardX + 28 * s + pSize + 36 * s;
+    const tw = cardX + cardW - tx - 28 * s;
+    let ty = cardY + 34 * s;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `800 ${basePt * 2.1}px ${fontStack}`;
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(cv.personal.fullName || "Curriculum Vitae", tx, ty, tw);
+    ty += basePt * 2.45;
+    if (cv.personal.title) {
+      ctx.font = `700 ${basePt * 1.05}px ${fontStack}`;
+      ctx.fillStyle = accent;
+      ctx.fillText(cv.personal.title, tx, ty, tw);
+      ty += basePt * 1.72;
+    }
+    ctx.fillStyle = hexWithAlpha(accent, 0.16);
+    ctx.fillRect(tx, ty, tw, 1.5 * s);
+    ty += 16 * s;
+
+    ctx.font = `500 ${basePt * 0.79}px ${fontStack}`;
+    ctx.fillStyle = "#334155";
+    const cColW = tw / 2 - 8 * s;
+    contactItems.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const ix = tx + col * (cColW + 12 * s);
+      const iy = ty + row * (basePt * 1.28);
+      drawMiniIcon(ctx, it.icon, ix, iy + basePt * 0.48, 16 * s, accent);
+      ctx.fillText(it.text, ix + 22 * s, iy, cColW - 24 * s);
+    });
+    mainY = cardY + cardH + 30 * s;
+  } else if (layout === "offset-photo") {
+    // Crisp white agency header with geometric solid matte backing rectangle behind photo
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, widthPx, 10 * s);
+
+    const pw = 186 * s;
+    const ph = 216 * s;
+    const px = widthPx - pagePadX - pw - 16 * s;
+    const py = 46 * s;
+
+    // Solid offset matte layer shifted down-right
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(px + 16 * s, py + 16 * s, pw, ph, 12 * s);
+    ctx.fill();
+    ctx.fillStyle = hexWithAlpha(accent, 0.16);
+    ctx.beginPath();
+    ctx.roundRect(px - 12 * s, py - 12 * s, pw * 0.55, ph * 0.42, 8 * s);
+    ctx.fill();
+
+    drawPhoto(px, py, pw, ph, false, "#ffffff", { shape: "square", shadow: true });
+
+    const tw = px - pagePadX - 40 * s;
+    let ty = 56 * s;
+    ctx.fillStyle = accent;
+    ctx.fillRect(pagePadX, ty + 4 * s, 8 * s, 108 * s);
+    const tx = pagePadX + 26 * s;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.font = `800 ${basePt * 2.25}px ${fontStack}`;
+    ctx.fillStyle = "#0f172a";
+    for (const ln of wrapLines(ctx, cv.personal.fullName || "Curriculum Vitae", tw - 26 * s).slice(0, 2)) {
+      ctx.fillText(ln, tx, ty);
+      ty += basePt * 2.45;
+    }
+    if (cv.personal.title) {
+      ctx.font = `700 ${basePt * 1.05}px ${fontStack}`;
+      ctx.fillStyle = accent;
+      ctx.fillText(cv.personal.title.toUpperCase(), tx, ty + 4 * s, tw - 26 * s);
+    }
+
+    const cy = Math.max(ty + basePt * 2.2, 184 * s);
+    ctx.font = `500 ${basePt * 0.8}px ${fontStack}`;
+    ctx.fillStyle = "#334155";
+    const cColW = tw / 2 - 8 * s;
+    contactItems.slice(0, 6).forEach((it, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const ix = pagePadX + col * (cColW + 12 * s);
+      const iy = cy + row * (basePt * 1.32);
+      drawMiniIcon(ctx, it.icon, ix, iy + basePt * 0.48, 16 * s, accent);
+      ctx.fillText(it.text, ix + 22 * s, iy, cColW - 24 * s);
+    });
+    mainY = Math.max(py + ph + 34 * s, cy + 88 * s);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(mainX, mainY - 12 * s, mainW, 1.5 * s);
+    mainY += 12 * s;
   } else if (layout === "top-bar") {
     const barH = 228 * s;
     const grad = ctx.createLinearGradient(0, 0, widthPx, barH);
@@ -646,13 +1060,16 @@ export async function renderCvPages(
       ctx.fillText(it.text, cx + 22 * s, cy, cColW - 24 * s);
     });
 
-    if (photoImg) {
-      drawPhoto(widthPx - pagePadX - pd.w, (barH - pd.h) / 2, pd.w, pd.h, cv.personal.photoShape === "circle", "#ffffff");
+    if (photoImg || showPlaceholder) {
+      drawPhoto(widthPx - pagePadX - pd.w, (barH - pd.h) / 2, pd.w, pd.h, cv.personal.photoShape === "circle", "#ffffff", {
+        doubleRing: true,
+        outerRingColor: "rgba(255,255,255,0.35)",
+      });
     }
     mainY = barH + 34 * s;
   } else if (layout === "split-header") {
     const hdrH = 212 * s;
-    const leftBlockW = photoImg ? 265 * s : 26 * s;
+    const leftBlockW = photoImg || showPlaceholder ? 265 * s : 26 * s;
     ctx.fillStyle = accent;
     ctx.fillRect(0, 0, leftBlockW, hdrH);
     ctx.fillStyle = accentSoft;
@@ -660,9 +1077,12 @@ export async function renderCvPages(
     ctx.fillStyle = accent;
     ctx.fillRect(0, hdrH - 5 * s, widthPx, 5 * s);
 
-    if (photoImg) {
+    if (photoImg || showPlaceholder) {
       const pd = getPhotoDims(156 * s);
-      drawPhoto((leftBlockW - pd.w) / 2, (hdrH - pd.h) / 2, pd.w, pd.h, cv.personal.photoShape === "circle", "#ffffff");
+      drawPhoto((leftBlockW - pd.w) / 2, (hdrH - pd.h) / 2, pd.w, pd.h, cv.personal.photoShape === "circle", "#ffffff", {
+        doubleRing: true,
+        outerRingColor: "rgba(255,255,255,0.35)",
+      });
     }
 
     const tx = leftBlockW + 42 * s;
@@ -788,7 +1208,7 @@ export async function renderCvPages(
       ctx.fillText(it.text, cx + 22 * s, cy, cColW - 24 * s);
     });
     mainY += Math.ceil(Math.min(6, contactItems.length) / 2) * (basePt * 1.3) + 6 * s;
-    if (photoImg) {
+    if (photoImg || showPlaceholder) {
       drawPhoto(widthPx - pagePadX - pd.w, 52 * s, pd.w, pd.h, cv.personal.photoShape === "circle", accent);
       mainY = Math.max(mainY, 52 * s + pd.h + 12 * s);
     }
