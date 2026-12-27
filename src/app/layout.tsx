@@ -1,11 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Zenexis Bloom | Stationery & Creative Studio",
   description:
     "Sri Lankan bookshop creative studio for name stickers, notebook covers, A4 print sheets, worksheets, CVs, documents, and notices.",
-  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/bookshop-icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1f63b9",
 };
 
 const GOOGLE_FONTS_URL =
@@ -19,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
       </head>
       <body className="antialiased">{children}</body>

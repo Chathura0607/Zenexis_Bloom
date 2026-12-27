@@ -184,6 +184,8 @@ export function ActivationScreen({
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#324a6e] bg-[#1b2d49] px-2.5 py-1.5">
             <Languages className="w-3.5 h-3.5 text-slate-300" />
             <select
+              id="activation-language"
+              name="language"
               aria-label="Language"
               value={language}
               onChange={(e) => onChangeLanguage(e.target.value as AppLanguage)}

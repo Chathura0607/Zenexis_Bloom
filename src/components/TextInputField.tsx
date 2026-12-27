@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { SINHALA_QUICK_KEYS, TAMIL_QUICK_KEYS, singlishToSinhala } from "@/lib/singlish";
 import { TypingMode } from "@/lib/types";
 import { Keyboard } from "lucide-react";
@@ -26,6 +26,7 @@ export function TextInputField({
   rows = 3,
   className = "",
 }: TextInputFieldProps) {
+  const fieldId = useId();
   const [showVirtualKeys, setShowVirtualKeys] = useState(false);
   const [showSinhalaInsert, setShowSinhalaInsert] = useState(false);
 
@@ -53,7 +54,7 @@ export function TextInputField({
     <div className={`flex flex-col gap-1 ${className}`}>
       {label && (
         <div className="flex items-center justify-between gap-2">
-          <label className="text-xs font-medium text-[var(--muted)]">{label}</label>
+          <label htmlFor={fieldId} className="text-xs font-medium text-[var(--muted)]">{label}</label>
           <div className="flex items-center gap-1.5">
             {typingMode === "singlish" && value && /[A-Za-z]/.test(value) && (
               <button
@@ -92,6 +93,8 @@ export function TextInputField({
 
       {multiline ? (
         <textarea
+          id={fieldId}
+          name={fieldId}
           rows={rows}
           value={value}
           onChange={(e) => handleChange(e.target.value)}
@@ -105,6 +108,8 @@ export function TextInputField({
         />
       ) : (
         <input
+          id={fieldId}
+          name={fieldId}
           type="text"
           value={value}
           onChange={(e) => handleChange(e.target.value)}

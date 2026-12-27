@@ -541,6 +541,8 @@ export function StudioApp() {
             </button>
 
             <select
+              id="studio-language"
+              name="language"
               aria-label="Language"
               value={settings.language}
               onChange={(e) => updateSettings({ ...settings, language: e.target.value as AppLanguage })}
