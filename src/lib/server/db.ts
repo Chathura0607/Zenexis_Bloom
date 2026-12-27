@@ -107,6 +107,17 @@ export async function ensureSchema(): Promise<void> {
         )
         ON CONFLICT (id) DO NOTHING
       `;
+
+      // Replace the initial dummy placeholder phone/WhatsApp if still untouched
+      await sql`
+        UPDATE app_settings
+        SET
+          phone = ${DEFAULT_BRAND_CONFIG.phone},
+          whatsapp = ${DEFAULT_BRAND_CONFIG.whatsapp},
+          updated_at = NOW()
+        WHERE id = 'global'
+          AND (phone = '077 000 0000' OR whatsapp = '94770000000')
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;

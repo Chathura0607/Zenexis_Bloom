@@ -898,7 +898,7 @@ export function AdminDashboard() {
                   type="text"
                   value={brand.phone}
                   onChange={(e) => setBrand({ ...brand, phone: e.target.value })}
-                  placeholder="077 123 4567"
+                  placeholder="071 112 0945"
                   className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
                 />
               </div>
@@ -908,7 +908,7 @@ export function AdminDashboard() {
                   type="text"
                   value={brand.whatsapp}
                   onChange={(e) => setBrand({ ...brand, whatsapp: e.target.value })}
-                  placeholder="94771234567"
+                  placeholder="94711120945"
                   className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
                 />
               </div>
@@ -1003,7 +1003,7 @@ export function AdminDashboard() {
                     type="text"
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
-                    placeholder="94771234567"
+                    placeholder="94711120945"
                     className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
                   />
                 </div>
