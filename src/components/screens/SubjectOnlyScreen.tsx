@@ -22,23 +22,24 @@ export interface SubjectArtEntry {
 }
 
 export const SUBJECT_ART_MAP: Record<string, SubjectArtEntry> = {
-  buddhism: { src: "/art/lotus-temple.png", bg: "#fff9dc", bg2: "#fef08a", border: "#f59e0b", accent: "#1e296b" },
+  buddhism: { src: "/art/subj-buddhism.png", bg: "#fff9dc", bg2: "#fef08a", border: "#f59e0b", accent: "#1e296b" },
   sinhala: { src: "/art/subj-sinhala.png", bg: "#fdf2f8", bg2: "#fce7f3", border: "#ec4899", accent: "#831843" },
   mathematics: { src: "/art/subj-maths.png", bg: "#eff6ff", bg2: "#dbeafe", border: "#2563eb", accent: "#1e3a8a" },
   science: { src: "/art/subj-science.png", bg: "#ecfeff", bg2: "#cffafe", border: "#0891b2", accent: "#155e75" },
   history: { src: "/art/subj-history.png", bg: "#fff7ed", bg2: "#ffedd5", border: "#ea580c", accent: "#7c2d12" },
   english: { src: "/art/subj-english.png", bg: "#f5f3ff", bg2: "#ede9fe", border: "#7c3aed", accent: "#4c1d95" },
-  tamil: { src: "/art/book-buddy.png", bg: "#fff1f2", bg2: "#ffe4e6", border: "#e11d48", accent: "#881337" },
-  environment: { src: "/art/woodland-hedgehog.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#14532d" },
+  tamil: { src: "/art/subj-tamil.png", bg: "#fff1f2", bg2: "#ffe4e6", border: "#e11d48", accent: "#881337" },
+  environment: { src: "/art/subj-environment.png", bg: "#f0fdf4", bg2: "#dcfce7", border: "#16a34a", accent: "#14532d" },
   ict: { src: "/art/subj-ict.png", bg: "#eef2ff", bg2: "#e0e7ff", border: "#4f46e5", accent: "#312e81" },
   art: { src: "/art/subj-art.png", bg: "#fff1f2", bg2: "#fce7f3", border: "#db2777", accent: "#831843" },
   music: { src: "/art/subj-music.png", bg: "#faf5ff", bg2: "#f3e8ff", border: "#9333ea", accent: "#581c87" },
-  dance: { src: "/art/rose-princess.png", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#9d174d" },
+  dance: { src: "/art/subj-dance.png", bg: "#fdf2f8", bg2: "#fbcfe8", border: "#ec4899", accent: "#9d174d" },
   health: { src: "/art/subj-health.png", bg: "#f0fdf4", bg2: "#d1fae5", border: "#059669", accent: "#064e3b" },
   geography: { src: "/art/subj-geography.png", bg: "#f0f9ff", bg2: "#e0f2fe", border: "#0284c7", accent: "#0c4a6e" },
   civic: { src: "/art/subj-civic.png", bg: "#eef2ff", bg2: "#dbeafe", border: "#3730a3", accent: "#1e1b4b" },
-  agriculture: { src: "/art/flower-scooter.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#365314" },
-  drama: { src: "/art/maple-mage.png", bg: "#fffbeb", bg2: "#fef3c7", border: "#d97706", accent: "#78350f" },
+  agriculture: { src: "/art/subj-agriculture.png", bg: "#f7fee7", bg2: "#dcfce7", border: "#65a30d", accent: "#365314" },
+  drama: { src: "/art/subj-drama.png", bg: "#fffbeb", bg2: "#fef3c7", border: "#d97706", accent: "#78350f" },
+  commerce: { src: "/art/subj-commerce.png", bg: "#eff6ff", bg2: "#dbeafe", border: "#0369a1", accent: "#0c4a6e" },
 };
 
 const DISPLAY_IDS = [
@@ -57,6 +58,9 @@ const DISPLAY_IDS = [
   "health",
   "geography",
   "civic",
+  "agriculture",
+  "drama",
+  "commerce",
 ];
 
 type CutGuideMode = "dashed" | "solid" | "none";
@@ -86,7 +90,18 @@ export function SubjectOnlyScreen({ isTrial, onRequestUpgrade, onSendToA4Print }
     return {
       id,
       en: id.charAt(0).toUpperCase() + id.slice(1),
-      si: id === "dance" ? "නැටුම්" : id === "music" ? "සංගීතය" : id,
+      si:
+        id === "dance"
+          ? "නැටුම්"
+          : id === "music"
+            ? "සංගීතය"
+            : id === "agriculture"
+              ? "කෘෂිකර්මය"
+              : id === "drama"
+                ? "නාට්‍ය හා රංග කලාව"
+                : id === "commerce"
+                  ? "ව්‍යාපාර අධ්‍යයනය"
+                  : id,
       ta: id,
       category: "Grades 6-11" as const,
       color: SUBJECT_ART_MAP[id]?.border || "#2563eb",

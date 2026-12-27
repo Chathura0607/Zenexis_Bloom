@@ -326,7 +326,7 @@ export const BUILT_IN_ASSETS: ArtAsset[] = [
   { id: "lighthouse-boat", name: "Lighthouse Sailboat", category: "Vehicles", builtIn: true, src: richVehicleSvg("sailboat", "#ef4444", "#38bdf8") },
 
   // Subject badges (Real Studio Die-Cut Vinyl Illustrations)
-  { id: "subj-buddhism", name: "Buddhism Badge", category: "Subjects", builtIn: true, src: "/art/lotus-temple.png" },
+  { id: "subj-buddhism", name: "Buddhism Badge", category: "Subjects", builtIn: true, src: "/art/subj-buddhism.png" },
   { id: "subj-sinhala", name: "Sinhala Badge", category: "Subjects", builtIn: true, src: "/art/subj-sinhala.png" },
   { id: "subj-maths", name: "Mathematics Badge", category: "Subjects", builtIn: true, src: "/art/subj-maths.png" },
   { id: "subj-science", name: "Science Badge", category: "Subjects", builtIn: true, src: "/art/subj-science.png" },
@@ -338,10 +338,11 @@ export const BUILT_IN_ASSETS: ArtAsset[] = [
   { id: "subj-health", name: "Health & P.E. Badge", category: "Subjects", builtIn: true, src: "/art/subj-health.png" },
   { id: "subj-civic", name: "Civic Education Badge", category: "Subjects", builtIn: true, src: "/art/subj-civic.png" },
   { id: "subj-geography", name: "Geography Badge", category: "Subjects", builtIn: true, src: "/art/subj-geography.png" },
-  { id: "subj-environment", name: "Environment Badge", category: "Subjects", builtIn: true, src: "/art/woodland-hedgehog.png" },
-  { id: "subj-dance", name: "Dance Badge", category: "Subjects", builtIn: true, src: "/art/rose-princess.png" },
-  { id: "subj-tamil", name: "Tamil Badge", category: "Subjects", builtIn: true, src: "/art/book-buddy.png" },
+  { id: "subj-environment", name: "Environment Badge", category: "Subjects", builtIn: true, src: "/art/subj-environment.png" },
+  { id: "subj-dance", name: "Dance Badge", category: "Subjects", builtIn: true, src: "/art/subj-dance.png" },
+  { id: "subj-tamil", name: "Tamil Badge", category: "Subjects", builtIn: true, src: "/art/subj-tamil.png" },
   { id: "subj-sports", name: "Sports Badge", category: "Subjects", builtIn: true, src: "/art/football-hero.png" },
-  { id: "subj-agriculture", name: "Agriculture Badge", category: "Subjects", builtIn: true, src: "/art/flower-scooter.png" },
-  { id: "subj-drama", name: "Drama Badge", category: "Subjects", builtIn: true, src: "/art/maple-mage.png" },
+  { id: "subj-agriculture", name: "Agriculture Badge", category: "Subjects", builtIn: true, src: "/art/subj-agriculture.png" },
+  { id: "subj-drama", name: "Drama Badge", category: "Subjects", builtIn: true, src: "/art/subj-drama.png" },
+  { id: "subj-commerce", name: "Commerce Badge", category: "Subjects", builtIn: true, src: "/art/subj-commerce.png" },
 ];

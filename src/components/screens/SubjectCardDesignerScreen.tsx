@@ -45,6 +45,9 @@ function findSubjectArt(subjectName: string) {
   if (lower.includes("env")) return SUBJECT_ART_MAP.environment;
   if (lower.includes("dance")) return SUBJECT_ART_MAP.dance;
   if (lower.includes("agri")) return SUBJECT_ART_MAP.agriculture;
+  if (lower.includes("drama") || lower.includes("theat")) return SUBJECT_ART_MAP.drama;
+  if (lower.includes("comm") || lower.includes("acc") || lower.includes("bus")) return SUBJECT_ART_MAP.commerce;
+  if (lower.includes("tamil")) return SUBJECT_ART_MAP.tamil;
   return {
     src: "/art/book-buddy.png",
     bg: "#eff6ff",

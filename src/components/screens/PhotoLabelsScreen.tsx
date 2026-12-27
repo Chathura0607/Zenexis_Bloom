@@ -40,7 +40,7 @@ const PHOTO_THEMES: PhotoTheme[] = [
   { id: "butter-daisy", name: "Sunny Daisy", wave1: "#fde68a", wave2: "#f59e0b", border: "#d97706", pillBg: "linear-gradient(90deg,#fef9c3,#fde68a)", pillText: "#92400e", motif: "flowers" },
   { id: "ocean-teal", name: "Ocean Breeze", wave1: "#67e8f9", wave2: "#0891b2", border: "#0891b2", pillBg: "linear-gradient(90deg,#cffafe,#e0f2fe)", pillText: "#155e75", motif: "sparkles" },
   { id: "unicorn-art", name: "Unicorn Sticker", wave1: "#f9a8d4", wave2: "#a855f7", border: "#c026d3", pillBg: "linear-gradient(90deg,#fdf4ff,#fce7f3)", pillText: "#86198f", motif: "sparkles", art: "/art/rainbow-unicorn.png" },
-  { id: "lotus-art", name: "Lotus Temple", wave1: "#fde68a", wave2: "#2563eb", border: "#2563eb", pillBg: "linear-gradient(90deg,#fef3c7,#dbeafe)", pillText: "#1e40af", motif: "flowers", art: "/art/lotus-temple.png" },
+  { id: "lotus-art", name: "Buddhism Scholar", wave1: "#fde68a", wave2: "#f59e0b", border: "#d97706", pillBg: "linear-gradient(90deg,#fef3c7,#fde68a)", pillText: "#1e296b", motif: "flowers", art: "/art/subj-buddhism.png" },
   { id: "science-art", name: "Science Scholar", wave1: "#a5f3fc", wave2: "#0891b2", border: "#0891b2", pillBg: "linear-gradient(90deg,#cffafe,#e0f2fe)", pillText: "#155e75", motif: "stars", art: "/art/subj-science.png" },
   { id: "maths-art", name: "Maths Owl", wave1: "#bfdbfe", wave2: "#1d4ed8", border: "#2563eb", pillBg: "linear-gradient(90deg,#dbeafe,#eff6ff)", pillText: "#1e40af", motif: "stars", art: "/art/subj-maths.png" },
 ];
