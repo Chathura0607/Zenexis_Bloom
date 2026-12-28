@@ -1,5 +1,6 @@
 import {
   AppSettings,
+  BookshopOrder,
   CVData,
   CertificateDraft,
   CustomPrintDesign,
@@ -13,7 +14,7 @@ import {
 } from "./types";
 
 const DB_NAME = "zenexis-bloom-db";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export type StoreName =
   | "designs"
@@ -25,7 +26,8 @@ export type StoreName =
   | "notices"
   | "customPrints"
   | "numberPlates"
-  | "certificates";
+  | "certificates"
+  | "orders";
 
 const ALL_STORES: StoreName[] = [
   "designs",
@@ -38,6 +40,7 @@ const ALL_STORES: StoreName[] = [
   "customPrints",
   "numberPlates",
   "certificates",
+  "orders",
 ];
 
 function openDB(): Promise<IDBDatabase> {
@@ -164,10 +167,11 @@ export interface StorageSummary {
   customPrints: number;
   numberPlates: number;
   certificates: number;
+  orders: number;
 }
 
 export async function getStorageSummary(): Promise<StorageSummary> {
-  const [designs, templates, assets, cvs, worksheets, documents, notices, customPrints, numberPlates, certificates] =
+  const [designs, templates, assets, cvs, worksheets, documents, notices, customPrints, numberPlates, certificates, orders] =
     await Promise.all([
       idbGetAll<SavedDesign>("designs"),
       idbGetAll<StickerTemplate>("templates"),
@@ -179,6 +183,7 @@ export async function getStorageSummary(): Promise<StorageSummary> {
       idbGetAll<CustomPrintDesign>("customPrints"),
       idbGetAll<NumberPlateDraft>("numberPlates"),
       idbGetAll<CertificateDraft>("certificates"),
+      idbGetAll<BookshopOrder>("orders"),
     ]);
   return {
     designs: designs.length,
@@ -191,6 +196,7 @@ export async function getStorageSummary(): Promise<StorageSummary> {
     customPrints: customPrints.length,
     numberPlates: numberPlates.length,
     certificates: certificates.length,
+    orders: orders.length,
   };
 }
 

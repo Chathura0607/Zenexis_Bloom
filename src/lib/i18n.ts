@@ -54,6 +54,8 @@ export const UI_COPY: Record<
       noticeTemplates: string;
       sinhalaHodiya: string;
       customPrintStudio: string;
+      passportPhoto: string;
+      orderTracker: string;
       settings: string;
     };
     fullAccessRequired: string;
@@ -118,6 +120,8 @@ export const UI_COPY: Record<
       noticeTemplates: "A4 දැන්වීම් සැකිලි",
       sinhalaHodiya: "සිංහල හෝඩිය",
       customPrintStudio: "අභිරුචි මුද්‍රණ මැදිරිය",
+      passportPhoto: "පාස්පෝට් / ID ඡායාරූප",
+      orderTracker: "ඇණවුම් කළමනාකරණය",
       settings: "සැකසුම්",
     },
     fullAccessRequired: "සම්පූර්ණ ප්‍රවේශය අවශ්‍යයි",
@@ -181,6 +185,8 @@ export const UI_COPY: Record<
       noticeTemplates: "A4 Notice & Advertisement Templates",
       sinhalaHodiya: "Sinhala Hodiya",
       customPrintStudio: "Custom Print Studio",
+      passportPhoto: "Passport & ID Photo Sheet",
+      orderTracker: "Customer Orders & Queue",
       settings: "Settings",
     },
     fullAccessRequired: "Full access required",
@@ -244,6 +250,8 @@ export const UI_COPY: Record<
       noticeTemplates: "A4 அறிவிப்பு மாதிரிகள்",
       sinhalaHodiya: "சிங்கள எழுத்துக்கள் (Hodiya)",
       customPrintStudio: "தனிப்பயன் அச்சு கூடம்",
+      passportPhoto: "பாஸ்போர்ட் / ID புகைப்படம்",
+      orderTracker: "வாடிக்கையாளர் ஆர்டர்கள்",
       settings: "அமைப்புகள்",
     },
     fullAccessRequired: "முழு அணுகல் தேவை",

@@ -114,8 +114,8 @@ export function HomeScreen({
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs">
               <p className="text-[11px] text-emerald-200 uppercase font-semibold">Templates</p>
-              <p className="text-xl font-extrabold text-white mt-0.5">115+</p>
-              <p className="text-[11px] text-slate-300">Stickers & covers</p>
+              <p className="text-xl font-extrabold text-white mt-0.5">295+</p>
+              <p className="text-[11px] text-slate-300">Stickers, CVs, Certs & Letters</p>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs">
               <p className="text-[11px] text-amber-200 uppercase font-semibold">Print Ready</p>

@@ -30,6 +30,8 @@ export type NavSectionId =
   | "notice-templates"
   | "sinhala-hodiya"
   | "custom-print-studio"
+  | "passport-photo"
+  | "order-tracker"
   | "settings";
 
 export interface BrandConfig {
@@ -307,7 +309,7 @@ export interface NoticeDesign {
   id: string;
   category: string;
   styleId: string;
-  languageOrder: "bilingual" | "si" | "en";
+  languageOrder: "bilingual" | "si" | "en" | "ta";
   paperSize: "A4" | "A5" | "A6";
   orientation: "portrait" | "landscape";
   align: "left" | "center" | "right";
@@ -318,17 +320,38 @@ export interface NoticeDesign {
   bgColor: string;
   font: string;
   photoUrl?: string;
+  qrText?: string;
   fields: {
     headingSi: string;
     headingEn: string;
+    headingTa?: string;
     subheading: string;
     detailsSi: string;
     detailsEn: string;
+    detailsTa?: string;
     priceOrBadge: string;
     location: string;
     contact: string;
   };
   showFields: Record<string, boolean>;
+  updatedAt: number;
+}
+
+export type OrderStatus = "pending" | "printing" | "ready" | "delivered";
+
+export interface BookshopOrder {
+  id: string;
+  orderNo: string;
+  customerName: string;
+  phone: string;
+  item: string;
+  qty: number;
+  amount: number;
+  paid: boolean;
+  status: OrderStatus;
+  dueDate: string;
+  notes: string;
+  createdAt: number;
   updatedAt: number;
 }
 
