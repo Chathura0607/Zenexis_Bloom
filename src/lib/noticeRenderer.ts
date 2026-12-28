@@ -228,8 +228,18 @@ export async function renderNoticeToCanvas(
     (h3Lines.length ? 6 * s + h3Lines.length * (headingPx * 0.56 * 1.2) : 0) +
     (notice.showFields.subheading && notice.fields.subheading ? detailsPx * 1.85 : 0);
 
+  let bandBottomY = 0;
   if (isBandHeader) {
-    const bandH = Math.min(h * 0.34, y + estHeaderTextH + 54 * s);
+    const bandH = Math.min(h * 0.42, y + estHeaderTextH + 58 * s);
+    bandBottomY =
+      bandH +
+      (st === "bold-public"
+        ? 14 * s
+        : st === "crimson-deal"
+        ? 30 * s
+        : st === "fresh-garden"
+        ? 26 * s
+        : 0);
     const grad = ctx.createLinearGradient(0, 0, w, bandH);
     grad.addColorStop(0, accentDark);
     grad.addColorStop(1, accent);
@@ -327,7 +337,7 @@ export async function renderNoticeToCanvas(
     ctx.fillRect(ruleX, y, ruleW, 5 * s);
     y += 30 * s;
   } else {
-    y += 68 * s;
+    y = Math.max(y + 56 * s, bandBottomY + 48 * s);
   }
 
   // Reserve footer contact banner space

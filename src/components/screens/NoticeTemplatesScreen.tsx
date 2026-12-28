@@ -56,7 +56,7 @@ function buildNoticeFromTemplate(tpl: NoticeTemplateDef): NoticeDesign {
     paperSize: "A4",
     orientation: tpl.defaultOrientation,
     align: "center",
-    headingSizePt: tpl.mode === "artwork" ? 32 : 34,
+    headingSizePt: tpl.mode === "artwork" ? 28 : 32,
     detailsSizePt: 16,
     textColor: st.text,
     accentColor: st.accent,
