@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="770" cy="145" r="56" fill="#fef08a" opacity="0.92"/>
+  <path d="M0 325 Q240 245 480 295 T960 285 L960 390 L0 390 Z" fill="#15803d" opacity="0.4"/>
+  <path d="M0 345 Q310 290 610 330 T960 315 L960 395 L0 395 Z" fill="#0f766e" opacity="0.55"/>
+  <rect y="382" width="960" height="158" fill="url(#road)"/>
+  <g fill="#f8fafc" opacity="0.72">
+    <rect x="40" y="458" width="95" height="10" rx="5"/>
+    <rect x="215" y="458" width="95" height="10" rx="5"/>
+    <rect x="390" y="458" width="95" height="10" rx="5"/>
+    <rect x="565" y="458" width="95" height="10" rx="5"/>
+    <rect x="740" y="458" width="95" height="10" rx="5"/>
+  </g>
+  <ellipse cx="480" cy="402" rx="285" ry="20" fill="#020617" opacity="0.45"/>
+  <!-- Stylized modern compact SUV -->
+  <g transform="translate(185,212)">
+    <path d="M40 120 Q46 82 95 72 L185 62 L270 18 Q295 4 345 4 L470 4 Q515 4 548 36 L592 78 Q622 86 626 122 L626 150 Q626 164 606 164 L40 164 Q24 164 24 148 Z" fill="url(#body)" stroke="#94a3b8" stroke-width="4"/>
+    <path d="M210 64 L276 22 Q298 14 338 14 L462 14 Q498 14 522 38 L544 66 Z" fill="url(#glass)"/>
+    <rect x="366" y="14" width="12" height="52" fill="#e2e8f0"/>
+    <rect x="28" y="96" width="54" height="18" rx="9" fill="#fef08a"/>
+    <rect x="576" y="92" width="44" height="16" rx="6" fill="#ef4444"/>
+    <line x1="255" y1="88" x2="295" y2="88" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+    <line x1="398" y1="88" x2="438" y2="88" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+    <!-- Wheels -->
+    <g transform="translate(148,162)">
+      <circle r="54" fill="#0f172a"/>
+      <circle r="34" fill="#cbd5e1"/>
+      <circle r="14" fill="#334155"/>
+    </g>
+    <g transform="translate(502,162)">
+      <circle r="54" fill="#0f172a"/>
+      <circle r="34" fill="#cbd5e1"/>
+      <circle r="14" fill="#334155"/>
+    </g>
+  </g>
+</svg>
