@@ -139,6 +139,30 @@ function interpolateBody(
     .replaceAll("{{details}}", fields.details);
 }
 
+const DEFAULT_LOCALE_FIELDS: Record<
+  LetterLang,
+  { recipient: string; recipientAddress: string; subject: string; details: string }
+> = {
+  si: {
+    recipient: "ප්‍රාදේශීය ලේකම්තුමා",
+    recipientAddress: "ගම්පහ",
+    subject: "නිල ඉල්ලීම",
+    details: "අදාළ ලේඛන හා නිර්දේශය හැකි ඉක්මනින් ලබා ගැනීම",
+  },
+  en: {
+    recipient: "Divisional Secretary",
+    recipientAddress: "Gampaha",
+    subject: "Official Request",
+    details: "issuing the required confirmation and supporting documents at your earliest convenience",
+  },
+  ta: {
+    recipient: "பிரதேச செயலாளர்",
+    recipientAddress: "கம்பஹா",
+    subject: "அதிகாரப்பூர்வ கோரிக்கை",
+    details: "தேவையான சான்றிதழ் மற்றும் ஆவணங்களை விரைவில் வழங்குதல்",
+  },
+};
+
 export function DocumentsFormsScreen({
   savedDocs,
   isTrial,
@@ -179,10 +203,10 @@ export function DocumentsFormsScreen({
     phone: "071 112 0945",
     email: "",
     address: "No. 15, Main Street, Gampaha",
-    recipient: "ප්‍රාදේශීය ලේකම්තුමා",
-    recipientAddress: "ගම්පහ",
-    subject: "නිල ඉල්ලීම",
-    details: "අදාළ ලේඛන හා නිර්දේශය හැකි ඉක්මනින් ලබා දෙන මෙන්",
+    recipient: DEFAULT_LOCALE_FIELDS.si.recipient,
+    recipientAddress: DEFAULT_LOCALE_FIELDS.si.recipientAddress,
+    subject: DEFAULT_LOCALE_FIELDS.si.subject,
+    details: DEFAULT_LOCALE_FIELDS.si.details,
     invoiceNo: "INV-2026-001",
     businessName: "Zenexis Bookshop & Print Studio",
     ccText: "",
@@ -368,25 +392,16 @@ export function DocumentsFormsScreen({
     setLang(next);
     setFontFamily(defaultFontForLang(next));
     setCustomBody(null);
-    if (next === "si") {
-      setFields((p) => ({
-        ...p,
-        recipient: p.recipient === "Divisional Secretariat, Gampaha" || p.recipient === "பிரதேச செயலாளர், கம்பஹா" ? "ප්‍රාදේශීය ලේකම්තුමා" : p.recipient,
-        subject: p.subject === "Official Request" || p.subject === "அதிகாரப்பூர்வ கோரிக்கை" ? "නිල ඉල්ලීම" : p.subject,
-      }));
-    } else if (next === "ta") {
-      setFields((p) => ({
-        ...p,
-        recipient: p.recipient === "ප්‍රාදේශීය ලේකම්තුමා" || p.recipient === "Divisional Secretariat, Gampaha" ? "பிரதேச செயலாளர், கம்பஹா" : p.recipient,
-        subject: p.subject === "නිල ඉල්ලීම" || p.subject === "Official Request" ? "அதிகாரப்பூர்வ கோரிக்கை" : p.subject,
-      }));
-    } else {
-      setFields((p) => ({
-        ...p,
-        recipient: p.recipient === "ප්‍රාදේශීය ලේකම්තුමා" || p.recipient === "பிரதேச செயலாளர், கம்பஹா" ? "Divisional Secretariat, Gampaha" : p.recipient,
-        subject: p.subject === "නිල ඉල්ලීම" || p.subject === "அதிகாரப்பூர்வ கோரிக்கை" ? "Official Request" : p.subject,
-      }));
-    }
+    const target = DEFAULT_LOCALE_FIELDS[next];
+    const isDefault = (k: "recipient" | "recipientAddress" | "subject" | "details", val: string) =>
+      Object.values(DEFAULT_LOCALE_FIELDS).some((d) => d[k] === val);
+    setFields((p) => ({
+      ...p,
+      recipient: isDefault("recipient", p.recipient) ? target.recipient : p.recipient,
+      recipientAddress: isDefault("recipientAddress", p.recipientAddress) ? target.recipientAddress : p.recipientAddress,
+      subject: isDefault("subject", p.subject) ? target.subject : p.subject,
+      details: isDefault("details", p.details) ? target.details : p.details,
+    }));
   };
 
   const selectTemplate = (tpl: LetterTemplateDef) => {

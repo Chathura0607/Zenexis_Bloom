@@ -35,10 +35,10 @@ export function PassportPhotoScreen({ isTrial, onRequestUpgrade }: PassportPhoto
   const [sheetId, setSheetId] = useState<string>("4x6");
   const [zoom, setZoom] = useState<number>(1.08);
   const [offsetX, setOffsetX] = useState<number>(0);
-  const [offsetY, setOffsetY] = useState<number>(-10);
+  const [offsetY, setOffsetY] = useState<number>(0);
   const [brightness, setBrightness] = useState<number>(102);
   const [contrast, setContrast] = useState<number>(104);
-  const [gapMm, setGapMm] = useState<number>(4);
+  const [gapMm, setGapMm] = useState<number>(2);
   const [showCutMarks, setShowCutMarks] = useState<boolean>(true);
   const [copyMode, setCopyMode] = useState<string>("auto");
   const [exporting, setExporting] = useState(false);
@@ -56,7 +56,7 @@ export function PassportPhotoScreen({ isTrial, onRequestUpgrade }: PassportPhoto
 
   const sheetW = sheet.orient === "landscape" ? Math.max(sheet.wMm, sheet.hMm) : sheet.wMm;
   const sheetH = sheet.orient === "landscape" ? Math.min(sheet.wMm, sheet.hMm) : sheet.hMm;
-  const marginMm = sheet.id === "a4" ? 10 : 5;
+  const marginMm = sheet.id === "a4" ? 8 : 2.5;
 
   const layoutMetrics = useMemo(() => {
     const cols = Math.max(1, Math.floor((sheetW - marginMm * 2 + gapMm) / (preset.wMm + gapMm)));
@@ -120,8 +120,11 @@ export function PassportPhotoScreen({ isTrial, onRequestUpgrade }: PassportPhoto
         else dh = cellW / aspect;
         dw *= zoom;
         dh *= zoom;
-        const dx = x + (cellW - dw) / 2 + (offsetX / 100) * cellW;
-        const dy = y + (cellH - dh) / 2 + (offsetY / 100) * cellH;
+        const rawDx = x + (cellW - dw) / 2 + (offsetX / 100) * cellW;
+        const rawDy = y + (cellH - dh) / 2 + (offsetY / 100) * cellH;
+        // Clamp image strictly to fill 100% of frame edge-to-edge (no blank gap at borders)
+        const dx = Math.min(x, Math.max(x + cellW - dw, rawDx));
+        const dy = Math.min(y, Math.max(y + cellH - dh, rawDy));
         ctx.drawImage(img, dx, dy, dw, dh);
         ctx.filter = "none";
       }

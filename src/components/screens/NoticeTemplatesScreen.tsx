@@ -55,7 +55,7 @@ function defaultNotice(): NoticeDesign {
     paperSize: "A4",
     orientation: "landscape",
     align: "center",
-    headingSizePt: 40,
+    headingSizePt: 34,
     detailsSizePt: 18,
     textColor: "#111827",
     accentColor: "#1d4ed8",
@@ -140,7 +140,7 @@ export function NoticeTemplatesScreen({
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">OFFLINE · A4 PRINT READY</p>
           <h1 className="text-xl font-extrabold mt-0.5">A4 Notice & Advertisement Templates</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Saved designs ({savedNotices.length}) · 17 bilingual Sri Lankan categories × 7 styles
+            Saved designs ({savedNotices.length}) · 17 trilingual Sri Lankan categories × 7 styles
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

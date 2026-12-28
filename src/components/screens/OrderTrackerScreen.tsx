@@ -166,9 +166,9 @@ export function OrderTrackerScreen({
           <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">Ready for Pickup</p>
           <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">{stats.ready}</p>
         </div>
-        <div className="rounded-2xl bg-[var(--surface)] border border-amber-200 dark:border-amber-900 p-4">
-          <p className="text-[11px] text-amber-700 dark:text-amber-400 font-semibold">Unpaid Balance</p>
-          <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-0.5">
+        <div className="rounded-2xl bg-[var(--surface)] border border-amber-300 dark:border-amber-800 p-4">
+          <p className="text-[11px] text-amber-900 dark:text-amber-300 font-semibold">Unpaid Balance</p>
+          <p className="text-2xl font-extrabold text-amber-800 dark:text-amber-300 mt-0.5">
             Rs. {stats.unpaidTotal.toLocaleString("en-LK")}
           </p>
         </div>
