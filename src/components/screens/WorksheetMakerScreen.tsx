@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { exportWorksheetToPdf } from "@/lib/worksheetRenderer";
+import { exportWorksheetToPdf, printWorksheetOnA4 } from "@/lib/worksheetRenderer";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { SavedWorksheet } from "@/lib/types";
 import { ColorWell } from "../ColorWell";
-import { Download, Printer, RotateCcw, Save, Sparkles, Upload } from "lucide-react";
+import { Download, Printer, RotateCcw, Save, Sparkles, Trash2, Upload } from "lucide-react";
 
 interface WorksheetMakerScreenProps {
   savedWorksheets: SavedWorksheet[];
   isTrial: boolean;
   onSaveWorksheet: (ws: SavedWorksheet) => void;
+  onDeleteWorksheet?: (id: string) => void;
   onRequestUpgrade: (reason: string) => void;
 }
 
@@ -126,6 +127,7 @@ export function WorksheetMakerScreen({
   savedWorksheets,
   isTrial,
   onSaveWorksheet,
+  onDeleteWorksheet,
   onRequestUpgrade,
 }: WorksheetMakerScreenProps) {
   const [tab, setTab] = useState<"browse" | "editor" | "saved">("browse");
@@ -455,14 +457,20 @@ export function WorksheetMakerScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={exportingPdf}
+                  onClick={async () => {
                     if (isTrial) {
                       onRequestUpgrade("Printing worksheets requires Full Access");
                       return;
                     }
-                    window.print();
+                    setExportingPdf(true);
+                    try {
+                      await printWorksheetOnA4(ws);
+                    } finally {
+                      setExportingPdf(false);
+                    }
                   }}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   <Printer className="w-3.5 h-3.5" /> Print
                 </button>
@@ -544,16 +552,28 @@ export function WorksheetMakerScreen({
                 <p className="text-xs text-[var(--muted)]">
                   {item.category} · {item.items.length} exercises
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWs(item);
-                    setTab("editor");
-                  }}
-                  className="w-full py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
-                >
-                  Open in editor
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWs(item);
+                      setTab("editor");
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Open in editor
+                  </button>
+                  {onDeleteWorksheet && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteWorksheet(item.id)}
+                      className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 cursor-pointer"
+                      title="Delete worksheet"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}

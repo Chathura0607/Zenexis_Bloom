@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { printCanvasOnA4 } from "./canvasHelpers";
 import { SavedWorksheet } from "./types";
 
 function renderWorksheetPage(
@@ -189,4 +190,15 @@ export async function exportWorksheetToPdf(ws: SavedWorksheet): Promise<void> {
   }
 
   pdf.save(`${(ws.title || "worksheet").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`);
+}
+
+export async function printWorksheetOnA4(ws: SavedWorksheet): Promise<void> {
+  if (typeof document !== "undefined" && "fonts" in document) {
+    await document.fonts.ready;
+  }
+  const isLand = ws.orientation === "landscape";
+  const wPx = isLand ? 1754 : 1240;
+  const hPx = isLand ? 1240 : 1754;
+  const mainCanvas = renderWorksheetPage(ws, false, wPx, hPx);
+  printCanvasOnA4(mainCanvas, ws.orientation);
 }

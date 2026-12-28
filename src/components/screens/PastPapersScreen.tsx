@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
+import { printCanvasOnA4 } from "@/lib/canvasHelpers";
 import { SUBJECT_CATALOG } from "@/lib/subjects";
 import { BookOpenCheck, Download, FileText, Lock, Plus, Printer, Search, Trash2 } from "lucide-react";
 
@@ -65,23 +66,31 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
     return list.filter((p) => p.subject.toLowerCase().includes(q) || p.subjectEn.toLowerCase().includes(q) || p.year.includes(q));
   }, [mode, grade, medium, term, query]);
 
-  const handleExportPdf = async () => {
-    if (!selectedPaper) return;
+  const buildExamCanvasPages = async (): Promise<HTMLCanvasElement[]> => {
+    if (!selectedPaper) return [];
     if (typeof document !== "undefined" && "fonts" in document) {
       await document.fonts.ready;
     }
     const wPx = 1240;
     const hPx = 1754;
     const pad = 74;
-    const c = document.createElement("canvas");
-    c.width = wPx;
-    c.height = hPx;
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
+    const pages: HTMLCanvasElement[] = [];
 
+    const makePage = () => {
+      const c = document.createElement("canvas");
+      c.width = wPx;
+      c.height = hPx;
+      const ctx = c.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, wPx, hPx);
+      pages.push(c);
+      return ctx;
+    };
+
+    let ctx = makePage();
+    if (!ctx) return [];
     const fontStack = `"Noto Sans Sinhala", "Noto Sans Tamil", "Inter", Arial, sans-serif`;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, wPx, hPx);
 
     // Formal exam header box
     ctx.strokeStyle = "#0f172a";
@@ -110,25 +119,14 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
     ctx.textAlign = "right";
     ctx.fillText(`Time: ${duration}   |   Marks: ____ / ${totalMarks}`, wPx - pad - 28, pad + 174);
 
-    // Questions with ruled answer lines
     let y = pad + 268;
     const maxW = wPx - pad * 2;
-    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    let firstPage = true;
-
-    const flushPage = () => {
-      if (!firstPage) pdf.addPage("a4", "portrait");
-      pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
-      firstPage = false;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, wPx, hPx);
-      y = pad;
-    };
-
     for (const q of questions) {
       const neededH = 56 + q.lines * 42;
       if (y + neededH > hPx - pad) {
-        flushPage();
+        ctx = makePage();
+        if (!ctx) break;
+        y = pad;
       }
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
@@ -154,9 +152,34 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
       ctx.setLineDash([]);
       y += 18;
     }
+    return pages;
+  };
 
-    flushPage();
+  const handleExportPdf = async () => {
+    if (!selectedPaper) return;
+    const pages = await buildExamCanvasPages();
+    if (pages.length === 0) return;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    pages.forEach((c, idx) => {
+      if (idx > 0) pdf.addPage("a4", "portrait");
+      pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
+    });
     pdf.save(`${selectedPaper.grade}-${selectedPaper.subjectEn}-Exam-Paper.pdf`.replace(/\s+/g, "_"));
+  };
+
+  const handlePrintPaper = async () => {
+    const pages = await buildExamCanvasPages();
+    if (pages.length === 1) {
+      printCanvasOnA4(pages[0], "portrait");
+    } else if (pages.length > 1) {
+      const win = window.open("", "_blank", "width=1000,height=780");
+      if (!win) return;
+      const imgs = pages.map((c) => `<div class="page"><img src="${c.toDataURL("image/png")}" /></div>`).join("");
+      win.document.write(
+        `<!doctype html><html><head><title>Print Exam Paper</title><style>@page{size:A4 portrait;margin:0}body{margin:0}.page{width:210mm;height:297mm;page-break-after:always}.page:last-child{page-break-after:auto}img{width:100%;height:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print();},220);};</script></body></html>`
+      );
+      win.document.close();
+    }
   };
 
   if (isTrial) {
@@ -282,7 +305,7 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrintPaper}
                 className="px-4 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" /> Print A4

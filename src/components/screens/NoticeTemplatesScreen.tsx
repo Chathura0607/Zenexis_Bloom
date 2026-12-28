@@ -2,16 +2,17 @@
 
 import React, { useMemo, useState } from "react";
 import { downloadCanvasPng } from "@/lib/canvasHelpers";
-import { exportNoticeToPdf, renderNoticeToCanvas } from "@/lib/noticeRenderer";
+import { exportNoticeToPdf, printNoticeOnA4, renderNoticeToCanvas } from "@/lib/noticeRenderer";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { NoticeDesign } from "@/lib/types";
 import { ColorWell } from "../ColorWell";
-import { Copy, Download, Printer, RotateCcw, Save, Search, Upload } from "lucide-react";
+import { Copy, Download, Printer, RotateCcw, Save, Search, Trash2, Upload } from "lucide-react";
 
 interface NoticeTemplatesScreenProps {
   savedNotices: NoticeDesign[];
   isTrial: boolean;
   onSaveNotice: (n: NoticeDesign) => void;
+  onDeleteNotice?: (id: string) => void;
   onRequestUpgrade: (reason: string) => void;
 }
 
@@ -79,11 +80,13 @@ export function NoticeTemplatesScreen({
   savedNotices,
   isTrial,
   onSaveNotice,
+  onDeleteNotice,
   onRequestUpgrade,
 }: NoticeTemplatesScreenProps) {
   const [notice, setNotice] = useState<NoticeDesign>(defaultNotice);
   const [query, setQuery] = useState("");
   const [showGallery, setShowGallery] = useState(true);
+  const [showSavedDrawer, setShowSavedDrawer] = useState(false);
 
   const filteredCats = useMemo(() => {
     if (!query.trim()) return NOTICE_CATEGORIES;
@@ -143,6 +146,13 @@ export function NoticeTemplatesScreen({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => setShowSavedDrawer((s) => !s)}
+            className="px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-semibold cursor-pointer"
+          >
+            Saved ({savedNotices.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setShowGallery((s) => !s)}
             className="px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-semibold cursor-pointer"
           >
@@ -173,19 +183,67 @@ export function NoticeTemplatesScreen({
           </button>
           <button
             type="button"
-            onClick={() => {
+            disabled={exporting}
+            onClick={async () => {
               if (isTrial) {
                 onRequestUpgrade("Printing notices requires Full Access");
                 return;
               }
-              window.print();
+              setExporting(true);
+              try {
+                await printNoticeOnA4(notice, activeStyle.border as "double" | "solid" | "dashed");
+              } finally {
+                setExporting(false);
+              }
             }}
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             <Printer className="w-3.5 h-3.5" /> Print
           </button>
         </div>
       </div>
+
+      {showSavedDrawer && (
+        <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-2">
+          <p className="text-xs font-bold">Saved Notices ({savedNotices.length})</p>
+          {savedNotices.length === 0 ? (
+            <p className="text-xs text-[var(--muted)]">No notices saved yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {savedNotices.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] flex items-center justify-between gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotice(item);
+                      setShowSavedDrawer(false);
+                    }}
+                    className="text-left flex-1 min-w-0 cursor-pointer"
+                  >
+                    <p className="text-xs font-bold truncate">{item.fields.headingSi || item.fields.headingEn}</p>
+                    <p className="text-[10px] text-[var(--muted)] truncate">
+                      {item.paperSize} · {new Date(item.updatedAt).toLocaleDateString()}
+                    </p>
+                  </button>
+                  {onDeleteNotice && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteNotice(item.id)}
+                      className="p-1.5 text-rose-500 cursor-pointer"
+                      title="Delete notice"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {showGallery && (
         <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3">
@@ -281,9 +339,10 @@ export function NoticeTemplatesScreen({
               onChange={(e) => setNotice({ ...notice, languageOrder: e.target.value as NoticeDesign["languageOrder"] })}
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
             >
-              <option value="bilingual">Bilingual (SI + EN)</option>
-              <option value="si">Sinhala only</option>
+              <option value="bilingual">Trilingual / Bilingual</option>
+              <option value="si">Sinhala only (සිංහල)</option>
               <option value="en">English only</option>
+              <option value="ta">Tamil only (தமிழ்)</option>
             </select>
             <select
               value={notice.orientation}
@@ -331,6 +390,13 @@ export function NoticeTemplatesScreen({
           />
           <input
             type="text"
+            value={notice.fields.headingTa || ""}
+            onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, headingTa: e.target.value } })}
+            placeholder="Heading (Tamil — தமிழ், Optional)"
+            className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
+          />
+          <input
+            type="text"
             value={notice.fields.subheading}
             onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, subheading: e.target.value } })}
             placeholder="Subheading"
@@ -349,6 +415,20 @@ export function NoticeTemplatesScreen({
             onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, detailsEn: e.target.value } })}
             placeholder="Details (English)"
             className="w-full rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] p-2.5"
+          />
+          <textarea
+            rows={2}
+            value={notice.fields.detailsTa || ""}
+            onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, detailsTa: e.target.value } })}
+            placeholder="Details (Tamil — தமிழ், Optional)"
+            className="w-full rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] p-2.5"
+          />
+          <input
+            type="text"
+            value={notice.qrText || ""}
+            onChange={(e) => setNotice({ ...notice, qrText: e.target.value })}
+            placeholder="QR Code link / WhatsApp (e.g., https://wa.me/94711120945 — Optional)"
+            className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
           />
 
           <div className="grid grid-cols-2 gap-2">

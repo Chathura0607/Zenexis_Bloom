@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { drawCredentialQrStamp, printCanvasOnA4 } from "./canvasHelpers";
 import { NoticeDesign } from "./types";
 
 function loadImage(src?: string): Promise<HTMLImageElement | null> {
@@ -115,8 +116,13 @@ export async function renderNoticeToCanvas(
   if (notice.languageOrder === "bilingual") {
     drawHeadingBlock(notice.fields.headingSi, notice.accentColor);
     drawHeadingBlock(notice.fields.headingEn, notice.textColor, 0.72);
+    if (notice.fields.headingTa) {
+      drawHeadingBlock(notice.fields.headingTa, notice.textColor, 0.62);
+    }
   } else if (notice.languageOrder === "si") {
     drawHeadingBlock(notice.fields.headingSi, notice.accentColor);
+  } else if (notice.languageOrder === "ta") {
+    drawHeadingBlock(notice.fields.headingTa || notice.fields.headingEn, notice.accentColor);
   } else {
     drawHeadingBlock(notice.fields.headingEn, notice.accentColor);
   }
@@ -179,8 +185,15 @@ export async function renderNoticeToCanvas(
     y += 14 * s;
   };
 
-  if (notice.showFields.detailsSi && notice.languageOrder !== "en") drawBody(notice.fields.detailsSi);
-  if (notice.showFields.detailsEn && notice.languageOrder !== "si") drawBody(notice.fields.detailsEn);
+  if (notice.showFields.detailsSi && (notice.languageOrder === "bilingual" || notice.languageOrder === "si")) {
+    drawBody(notice.fields.detailsSi);
+  }
+  if (notice.showFields.detailsEn && (notice.languageOrder === "bilingual" || notice.languageOrder === "en")) {
+    drawBody(notice.fields.detailsEn);
+  }
+  if (notice.fields.detailsTa && (notice.languageOrder === "bilingual" || notice.languageOrder === "ta")) {
+    drawBody(notice.fields.detailsTa);
+  }
 
   // Bottom Price / Location / Contact Callout Banner
   const footerH = 175 * s;
@@ -203,6 +216,10 @@ export async function renderNoticeToCanvas(
     ctx.fillText(notice.fields.priceOrBadge, px + pw / 2, py + ph / 2 + 2 * s, pw - 36 * s);
   }
 
+  // Optional QR Stamp inside contact strip right corner
+  const hasQr = Boolean(notice.qrText?.trim());
+  const qrSize = hasQr ? Math.round(footerH * 0.72) : 0;
+
   // Contact strip
   ctx.fillStyle = `${notice.accentColor}16`;
   ctx.beginPath();
@@ -212,20 +229,43 @@ export async function renderNoticeToCanvas(
   ctx.lineWidth = 3 * s;
   ctx.stroke();
 
+  const textCenterX = hasQr ? innerPad + (contentW - qrSize - 32 * s) / 2 : w / 2;
+  const textMaxW = hasQr ? contentW - qrSize - 76 * s : contentW - 40 * s;
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (notice.showFields.location && notice.fields.location) {
     ctx.font = `700 ${detailsPx * 0.96}px ${fontStack}`;
     ctx.fillStyle = notice.textColor;
-    ctx.fillText(notice.fields.location, w / 2, footerY + footerH * 0.34, contentW - 40 * s);
+    ctx.fillText(notice.fields.location, textCenterX, footerY + footerH * 0.34, textMaxW);
   }
   if (notice.showFields.contact && notice.fields.contact) {
     ctx.font = `800 ${detailsPx * 1.5}px ${fontStack}`;
     ctx.fillStyle = notice.accentColor;
-    ctx.fillText(`Tel: ${notice.fields.contact}`, w / 2, footerY + footerH * 0.69, contentW - 40 * s);
+    ctx.fillText(`Tel: ${notice.fields.contact}`, textCenterX, footerY + footerH * 0.69, textMaxW);
+  }
+
+  if (hasQr && notice.qrText) {
+    drawCredentialQrStamp(
+      ctx,
+      innerPad + contentW - qrSize - 24 * s,
+      footerY + (footerH - qrSize) / 2 - 8 * s,
+      qrSize,
+      notice.qrText.trim(),
+      notice.accentColor || "#0f172a",
+      "#ffffff"
+    );
   }
 
   return canvas;
+}
+
+export async function printNoticeOnA4(
+  notice: NoticeDesign,
+  borderKind: "double" | "solid" | "dashed" = "solid"
+): Promise<void> {
+  const canvas = await renderNoticeToCanvas(notice, borderKind);
+  printCanvasOnA4(canvas, notice.orientation);
 }
 
 export async function exportNoticeToPdf(

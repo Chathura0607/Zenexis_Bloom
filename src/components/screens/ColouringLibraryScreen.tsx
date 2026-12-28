@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
+import { printCanvasOnA4 } from "@/lib/canvasHelpers";
 import { Download, Eye, Printer, Search, Upload, X } from "lucide-react";
 
 interface ColouringLibraryScreenProps {
@@ -205,7 +206,35 @@ export function ColouringLibraryScreen({ isTrial, onRequestUpgrade }: ColouringL
       return;
     }
     setPreviewSheet(sheet);
-    setTimeout(() => window.print(), 200);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 1240;
+      c.height = 1754;
+      const ctx = c.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      ctx.font = '700 32px "Noto Sans Sinhala", "Inter", Arial, sans-serif';
+      ctx.fillText(sheet.title, c.width / 2, 90);
+      ctx.font = '500 20px "Inter", Arial, sans-serif';
+      ctx.fillStyle = "#475569";
+      ctx.fillText("Name: ___________________________   Grade / Date: _______________", c.width / 2, 148);
+      const maxW = 1080;
+      const maxH = 1420;
+      const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      let dw = maxW;
+      let dh = dw / aspect;
+      if (dh > maxH) {
+        dh = maxH;
+        dw = dh * aspect;
+      }
+      ctx.drawImage(img, (c.width - dw) / 2, 200, dw, dh);
+      printCanvasOnA4(c, "portrait");
+    };
+    img.src = makeLineArtSvg(sheet.svgBody);
   };
 
   return (

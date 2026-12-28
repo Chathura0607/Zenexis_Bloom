@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { jsPDF } from "jspdf";
 import { BUILT_IN_ASSETS } from "@/lib/assets";
+import { downloadCanvasPng, printCanvasOnA4 } from "@/lib/canvasHelpers";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { CustomPrintDesign } from "@/lib/types";
-import { Printer, Save } from "lucide-react";
+import { Download, Printer, Save, Trash2 } from "lucide-react";
 
 interface CustomPrintStudioScreenProps {
   savedCustomPrints: CustomPrintDesign[];
   isTrial: boolean;
   onSaveCustomPrint: (c: CustomPrintDesign) => void;
+  onDeleteCustomPrint?: (id: string) => void;
   onRequestUpgrade: (reason: string) => void;
 }
 
@@ -29,6 +32,7 @@ export function CustomPrintStudioScreen({
   savedCustomPrints,
   isTrial,
   onSaveCustomPrint,
+  onDeleteCustomPrint,
   onRequestUpgrade,
 }: CustomPrintStudioScreenProps) {
   const [activeTool, setActiveTool] = useState<CustomPrintDesign["tool"] | "saved" | null>(null);
@@ -105,12 +109,181 @@ export function CustomPrintStudioScreen({
     { id: "saved" as const, title: "Saved Custom Designs", desc: `Reopen & print saved sets (${savedCustomPrints.length}).` },
   ];
 
-  const handlePrint = () => {
+  const [exporting, setExporting] = useState(false);
+
+  const renderCustomPrintPages = async (): Promise<HTMLCanvasElement[]> => {
+    if (typeof document !== "undefined" && "fonts" in document) {
+      await document.fonts.ready;
+    }
+    const pxPerMm = 7.87; // 200 DPI A4
+    const pageW = Math.round(210 * pxPerMm);
+    const pageH = Math.round(297 * pxPerMm);
+    const margin = Math.round(10 * pxPerMm);
+    const gap = Math.round(3 * pxPerMm);
+    const cellW = Math.round(widthMm * pxPerMm);
+    const cellH = Math.round(heightMm * pxPerMm);
+    const cols = Math.max(1, Math.floor((pageW - margin * 2 + gap) / (cellW + gap)));
+    const rows = Math.max(1, Math.floor((pageH - margin * 2 + gap) / (cellH + gap)));
+    const perPage = cols * rows;
+
+    const expanded = generatedItems.flatMap((it) =>
+      Array.from({ length: copies }, () => it)
+    );
+    const imgCache = new Map<string, HTMLImageElement | null>();
+    const uniqueSrcs = Array.from(
+      new Set(
+        expanded
+          .map((it) => ("src" in it && typeof it.src === "string" ? it.src : ""))
+          .filter(Boolean)
+      )
+    );
+    await Promise.all(
+      uniqueSrcs.map(
+        (src) =>
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+              imgCache.set(src, img);
+              resolve();
+            };
+            img.onerror = () => {
+              imgCache.set(src, null);
+              resolve();
+            };
+            img.src = src;
+          })
+      )
+    );
+
+    const pages: HTMLCanvasElement[] = [];
+    const totalPages = Math.max(1, Math.ceil(expanded.length / perPage));
+    const fontStack = `"${font}", "Noto Sans Sinhala", "Noto Sans Tamil", Arial, sans-serif`;
+
+    for (let p = 0; p < totalPages; p++) {
+      const c = document.createElement("canvas");
+      c.width = pageW;
+      c.height = pageH;
+      const ctx = c.getContext("2d");
+      if (!ctx) continue;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, pageW, pageH);
+
+      const slice = expanded.slice(p * perPage, (p + 1) * perPage);
+      slice.forEach((it, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = margin + col * (cellW + gap);
+        const y = margin + row * (cellH + gap);
+
+        ctx.save();
+        ctx.fillStyle = it.bg || "#ffffff";
+        ctx.strokeStyle = it.color || "#1d4ed8";
+        ctx.lineWidth = Math.max(3, pxPerMm * 0.65);
+        ctx.beginPath();
+        if (shape === "circle") {
+          ctx.arc(x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) / 2 - 2, 0, Math.PI * 2);
+        } else if (shape === "rounded") {
+          ctx.roundRect(x, y, cellW, cellH, Math.min(cellW, cellH) * 0.18);
+        } else {
+          ctx.rect(x, y, cellW, cellH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        const src = "src" in it && typeof it.src === "string" ? it.src : "";
+        const img = src ? imgCache.get(src) : null;
+        if (img) {
+          const pad = Math.min(cellW, cellH) * 0.14;
+          const mw = cellW - pad * 2;
+          const mh = cellH - pad * 2;
+          const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+          let dw = mw;
+          let dh = dw / aspect;
+          if (dh > mh) {
+            dh = mh;
+            dw = dh * aspect;
+          }
+          ctx.drawImage(img, x + (cellW - dw) / 2, y + (cellH - dh) / 2, dw, dh);
+        } else {
+          let fontSize = Math.min(cellH * 0.34, cellW * 0.3);
+          ctx.font = `800 ${fontSize}px ${fontStack}`;
+          const maxTw = cellW * 0.82;
+          const measured = ctx.measureText(it.label).width;
+          if (measured > maxTw) {
+            fontSize = Math.max(16, fontSize * (maxTw / measured));
+            ctx.font = `800 ${fontSize}px ${fontStack}`;
+          }
+          ctx.fillStyle = it.color || "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(it.label, x + cellW / 2, y + cellH / 2 + 1, maxTw);
+        }
+        ctx.restore();
+      });
+
+      pages.push(c);
+    }
+    return pages;
+  };
+
+  const handleDownloadPdf = async () => {
+    if (isTrial) {
+      onRequestUpgrade("Downloading custom print PDF requires Full Access");
+      return;
+    }
+    setExporting(true);
+    try {
+      const pages = await renderCustomPrintPages();
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      pages.forEach((c, idx) => {
+        if (idx > 0) pdf.addPage("a4", "portrait");
+        pdf.addImage(c.toDataURL("image/png"), "PNG", 0, 0, 210, 297, undefined, "FAST");
+      });
+      pdf.save(`custom-${activeTool || "sheet"}-A4.pdf`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDownloadPng = async () => {
+    if (isTrial) {
+      onRequestUpgrade("Downloading custom print PNG requires Full Access");
+      return;
+    }
+    setExporting(true);
+    try {
+      const pages = await renderCustomPrintPages();
+      pages.forEach((c, idx) => {
+        downloadCanvasPng(c, pages.length > 1 ? `custom-${activeTool}-p${idx + 1}` : `custom-${activeTool}`);
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handlePrint = async () => {
     if (isTrial) {
       onRequestUpgrade("Printing custom stickers requires Full Access");
       return;
     }
-    window.print();
+    setExporting(true);
+    try {
+      const pages = await renderCustomPrintPages();
+      if (pages.length === 1) {
+        printCanvasOnA4(pages[0], "portrait");
+      } else {
+        const win = window.open("", "_blank", "width=1000,height=780");
+        if (!win) return;
+        const imgs = pages.map((c) => `<div class="page"><img src="${c.toDataURL("image/png")}" /></div>`).join("");
+        win.document.write(
+          `<!doctype html><html><head><title>Print A4</title><style>@page{size:A4 portrait;margin:0}body{margin:0}.page{width:210mm;height:297mm;page-break-after:always}.page:last-child{page-break-after:auto}img{width:100%;height:100%;display:block}</style></head><body>${imgs}<script>window.onload=function(){setTimeout(function(){window.print();},220);};</script></body></html>`
+        );
+        win.document.close();
+      }
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -161,13 +334,32 @@ export function CustomPrintStudioScreen({
                 <p className="text-xs text-[var(--muted)]">
                   {item.items.length} stickers · {item.widthMm} × {item.heightMm} mm
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTool(item.tool)}
-                  className="w-full py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
-                >
-                  Open
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTool(item.tool);
+                      setShape(item.shape);
+                      setWidthMm(item.widthMm);
+                      setHeightMm(item.heightMm);
+                      setFont(item.font);
+                      setCopies(item.copies);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Open
+                  </button>
+                  {onDeleteCustomPrint && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteCustomPrint(item.id)}
+                      className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 cursor-pointer"
+                      title="Delete set"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}
@@ -308,7 +500,7 @@ export function CustomPrintStudioScreen({
               </div>
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               <button
                 type="button"
                 onClick={() =>
@@ -327,12 +519,29 @@ export function CustomPrintStudioScreen({
                 }
                 className="flex-1 py-2.5 rounded-xl bg-[var(--brand)] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                <Save className="w-3.5 h-3.5" /> Save Set
+                <Save className="w-3.5 h-3.5" /> Save
               </button>
               <button
                 type="button"
+                disabled={exporting}
+                onClick={handleDownloadPng}
+                className="px-3 py-2.5 rounded-xl border border-[var(--line-blue)] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" /> PNG
+              </button>
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleDownloadPdf}
+                className="px-3 py-2.5 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" /> {exporting ? "..." : "PDF"}
+              </button>
+              <button
+                type="button"
+                disabled={exporting}
                 onClick={handlePrint}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--primary-blue)] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-[var(--primary-blue)] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <Printer className="w-3.5 h-3.5" /> Print A4
               </button>
