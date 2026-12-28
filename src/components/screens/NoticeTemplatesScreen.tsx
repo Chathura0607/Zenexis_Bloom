@@ -1,12 +1,33 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { downloadCanvasPng } from "@/lib/canvasHelpers";
-import { exportNoticeToPdf, printNoticeOnA4, renderNoticeToCanvas } from "@/lib/noticeRenderer";
+import {
+  exportNoticeToPdf,
+  printNoticeOnA4,
+  renderNoticeToCanvas,
+} from "@/lib/noticeRenderer";
+import {
+  NOTICE_STYLES,
+  NOTICE_TEMPLATES_24,
+  NoticeModeKind,
+  NoticeTemplateDef,
+} from "@/lib/noticeTemplatesData";
 import { ENGLISH_FONTS, SINHALA_FONTS } from "@/lib/singlish";
 import { NoticeDesign } from "@/lib/types";
 import { ColorWell } from "../ColorWell";
-import { Copy, Download, Printer, RotateCcw, Save, Search, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  Image as ImageIcon,
+  Printer,
+  RotateCcw,
+  Save,
+  Search,
+  Trash2,
+  Type,
+  Upload,
+} from "lucide-react";
 
 interface NoticeTemplatesScreenProps {
   savedNotices: NoticeDesign[];
@@ -16,62 +37,53 @@ interface NoticeTemplatesScreenProps {
   onRequestUpgrade: (reason: string) => void;
 }
 
-const NOTICE_CATEGORIES = [
-  { id: "land", name: "Land for Sale", si: "ඉඩමක් විකිණීමට ඇත", en: "LAND FOR SALE" },
-  { id: "house-sale", name: "House for Sale", si: "නිවසක් විකිණීමට ඇත", en: "HOUSE FOR SALE" },
-  { id: "house-rent", name: "House / Room for Rent", si: "නිවසක් / කාමර කුලියට දීමට ඇත", en: "HOUSE / ROOM FOR RENT" },
-  { id: "prop-wanted", name: "Property Wanted", si: "ඉඩම් / නිවාස අවශ්‍යයි", en: "PROPERTY WANTED" },
-  { id: "shop-rent", name: "Shop for Rent", si: "කඩ කාමරයක් කුලියට දීමට ඇත", en: "SHOP FOR RENT" },
-  { id: "gen-sale", name: "General Sale", si: "භාණ්ඩ විකිණීමට ඇත", en: "FOR SALE" },
-  { id: "second-hand", name: "Second-Hand Items", si: "පාවිච්චි කළ භාණ්ඩ", en: "SECOND-HAND ITEMS" },
-  { id: "jobs", name: "Jobs Available", si: "රැකියා ඇබෑර්තු", en: "JOBS AVAILABLE" },
-  { id: "employees", name: "Employees Wanted", si: "සේවකයින් අවශ්‍යයි", en: "EMPLOYEES WANTED" },
-  { id: "tuition", name: "Tuition Classes", si: "උපකාරක පන්ති", en: "TUITION CLASSES" },
-  { id: "lost-found", name: "Lost & Found", si: "නැතිවූ / හමුවූ දැන්වීම්", en: "LOST & FOUND" },
-  { id: "general", name: "General Notices", si: "විශේෂ නිවේදනයයි", en: "PUBLIC NOTICE" },
-  { id: "opening", name: "Shop Opening & Business", si: "නව ව්‍යාපාර ආරම්භය", en: "GRAND OPENING" },
-  { id: "offers", name: "Special Offers", si: "විශේෂ වට්ටම්", en: "SPECIAL OFFERS" },
-  { id: "services", name: "Services Available", si: "සේවාවන්", en: "SERVICES AVAILABLE" },
-  { id: "events", name: "Community Events", si: "ප්‍රජා උත්සව", en: "COMMUNITY EVENT" },
-  { id: "vehicles", name: "Vehicles for Sale", si: "වාහනයක් විකිණීමට ඇත", en: "VEHICLE FOR SALE" },
+const BUILTIN_ARTWORKS = [
+  { id: "house", label: "House", src: "/art/notice-house.jpg" },
+  { id: "land", label: "Land Plot", src: "/art/notice-land.jpg" },
+  { id: "tuition", label: "Education", src: "/art/notice-tuition.jpg" },
+  { id: "jobs", label: "Corporate / Jobs", src: "/art/notice-jobs.jpg" },
+  { id: "vehicle", label: "Vehicle", src: "/art/notice-vehicle.svg" },
+  { id: "sale", label: "Sale / Promo", src: "/art/notice-sale.jpg" },
 ];
 
-const VISUAL_STYLES = [
-  { id: "classic-lk", name: "Classic Sri Lankan", bg: "#ffffff", accent: "#0f172a", text: "#111827", border: "double" },
-  { id: "bold-public", name: "Bold Public Notice", bg: "#fef08a", accent: "#b91c1c", text: "#1e293b", border: "solid" },
-  { id: "prof-color", name: "Professional Colour", bg: "#eff6ff", accent: "#1d4ed8", text: "#0f172a", border: "solid" },
-  { id: "minimal-ink", name: "Minimal Ink Saver", bg: "#ffffff", accent: "#334155", text: "#1e293b", border: "dashed" },
-  { id: "fresh-garden", name: "Fresh Garden", bg: "#ecfdf5", accent: "#047857", text: "#064e3b", border: "solid" },
-  { id: "modern-blocks", name: "Modern Blocks", bg: "#f8fafc", accent: "#7c3aed", text: "#0f172a", border: "solid" },
-  { id: "elegant-frame", name: "Elegant Frame", bg: "#fffbeb", accent: "#b45309", text: "#451a03", border: "double" },
-];
-
-function defaultNotice(): NoticeDesign {
+function buildNoticeFromTemplate(tpl: NoticeTemplateDef): NoticeDesign {
+  const st = NOTICE_STYLES.find((s) => s.id === tpl.defaultStyle) || NOTICE_STYLES[0];
   return {
     id: `notice-${Date.now()}`,
-    category: "house-rent",
-    styleId: "classic-lk",
+    category: tpl.category,
+    styleId: st.id,
     languageOrder: "bilingual",
     paperSize: "A4",
-    orientation: "landscape",
+    orientation: tpl.defaultOrientation,
     align: "center",
-    headingSizePt: 34,
-    detailsSizePt: 18,
-    textColor: "#111827",
-    accentColor: "#1d4ed8",
-    bgColor: "#ffffff",
+    headingSizePt: tpl.mode === "artwork" ? 32 : 34,
+    detailsSizePt: 16,
+    textColor: st.text,
+    accentColor: st.accent,
+    bgColor: st.bg,
     font: "Noto Sans Sinhala",
+    photoUrl: tpl.defaultPhotoUrl,
+    qrText: "",
     fields: {
-      headingSi: "නිවසක් / කාමර කුලියට දීමට ඇත",
-      headingEn: "HOUSE / ROOM FOR RENT",
-      subheading: "පදිංචියට සුදුසු නිස්කලංක පරිසරය · Peaceful Residential Area",
-      detailsSi: "කාමර 2, නානකාමර 1, ජලය හා විදුලිය සහිතයි. ප්‍රධාන පාරට මීටර් 200 යි.",
-      detailsEn: "2 Bedrooms, 1 Bathroom, Water & Electricity. 200m to Main Road.",
-      priceOrBadge: "Rs. 35,000 / month",
-      location: "Maharagama / Highlevel Road",
-      contact: "077 123 4567",
+      headingSi: tpl.headingSi,
+      headingEn: tpl.headingEn,
+      headingTa: "",
+      subheading: tpl.subheading,
+      detailsSi: tpl.detailsSi,
+      detailsEn: tpl.detailsEn,
+      detailsTa: "",
+      priceOrBadge: tpl.priceOrBadge,
+      location: tpl.location,
+      contact: tpl.contact,
     },
-    showFields: { subheading: true, detailsSi: true, detailsEn: true, priceOrBadge: true, location: true, contact: true },
+    showFields: {
+      subheading: true,
+      detailsSi: true,
+      detailsEn: true,
+      priceOrBadge: true,
+      location: true,
+      contact: true,
+    },
     updatedAt: Date.now(),
   };
 }
@@ -83,28 +95,95 @@ export function NoticeTemplatesScreen({
   onDeleteNotice,
   onRequestUpgrade,
 }: NoticeTemplatesScreenProps) {
-  const [notice, setNotice] = useState<NoticeDesign>(defaultNotice);
+  const [selectedTplId, setSelectedTplId] = useState(NOTICE_TEMPLATES_24[0].id);
+  const [notice, setNotice] = useState<NoticeDesign>(() =>
+    buildNoticeFromTemplate(NOTICE_TEMPLATES_24[0])
+  );
+  const [modeFilter, setModeFilter] = useState<"all" | NoticeModeKind>("all");
   const [query, setQuery] = useState("");
   const [showGallery, setShowGallery] = useState(true);
   const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [rendering, setRendering] = useState(false);
+  const [savedToast, setSavedToast] = useState(false);
 
-  const filteredCats = useMemo(() => {
-    if (!query.trim()) return NOTICE_CATEGORIES;
-    const q = query.toLowerCase();
-    return NOTICE_CATEGORIES.filter((c) => c.name.toLowerCase().includes(q) || c.si.includes(query));
-  }, [query]);
+  const previewRef = useRef<HTMLCanvasElement>(null);
 
-  const activeStyle = VISUAL_STYLES.find((s) => s.id === notice.styleId) || VISUAL_STYLES[0];
+  const activeStyle = useMemo(
+    () => NOTICE_STYLES.find((s) => s.id === notice.styleId) || NOTICE_STYLES[0],
+    [notice.styleId]
+  );
+
+  const filteredTemplates = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return NOTICE_TEMPLATES_24.filter((t) => {
+      if (modeFilter !== "all" && t.mode !== modeFilter) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.headingEn.toLowerCase().includes(q) ||
+        t.headingSi.includes(query) ||
+        t.headingTa.includes(query) ||
+        t.category.toLowerCase().includes(q)
+      );
+    });
+  }, [modeFilter, query]);
+
+  const applyTemplate = (tpl: NoticeTemplateDef) => {
+    setSelectedTplId(tpl.id);
+    const next = buildNoticeFromTemplate(tpl);
+    if (notice.languageOrder === "ta") {
+      next.languageOrder = "ta";
+      next.fields.headingTa = tpl.headingTa;
+      next.fields.detailsTa = tpl.detailsTa;
+      next.font = "Noto Sans Tamil";
+    } else if (notice.languageOrder === "en") {
+      next.languageOrder = "en";
+    } else if (notice.languageOrder === "si") {
+      next.languageOrder = "si";
+    }
+    setNotice(next);
+  };
+
+  // Live debounced canvas preview (100% parity with PDF / PNG / Print!)
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setRendering(true);
+      try {
+        const c = await renderNoticeToCanvas(notice, activeStyle.border, 820);
+        if (cancelled || !previewRef.current) return;
+        const dst = previewRef.current;
+        dst.width = c.width;
+        dst.height = c.height;
+        const ctx = dst.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, dst.width, dst.height);
+          ctx.drawImage(c, 0, 0);
+        }
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    }, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [notice, activeStyle.border]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setNotice({ ...notice, photoUrl: reader.result as string });
+    reader.onload = () => setNotice((p) => ({ ...p, photoUrl: reader.result as string }));
     reader.readAsDataURL(file);
   };
 
-  const [exporting, setExporting] = useState(false);
+  const handleSave = () => {
+    onSaveNotice({ ...notice, updatedAt: Date.now() });
+    setSavedToast(true);
+    window.setTimeout(() => setSavedToast(false), 1600);
+  };
 
   const handleSavePdf = async () => {
     if (isTrial) {
@@ -113,7 +192,7 @@ export function NoticeTemplatesScreen({
     }
     setExporting(true);
     try {
-      await exportNoticeToPdf(notice, activeStyle.border as "double" | "solid" | "dashed");
+      await exportNoticeToPdf(notice, activeStyle.border);
     } finally {
       setExporting(false);
     }
@@ -126,23 +205,65 @@ export function NoticeTemplatesScreen({
     }
     setExporting(true);
     try {
-      const c = await renderNoticeToCanvas(notice, activeStyle.border as "double" | "solid" | "dashed");
+      const c = await renderNoticeToCanvas(notice, activeStyle.border);
       downloadCanvasPng(c, `notice-${notice.category}-${notice.paperSize}`);
     } finally {
       setExporting(false);
     }
   };
 
+  const handlePrint = async () => {
+    if (isTrial) {
+      onRequestUpgrade("Printing notices requires Full Access");
+      return;
+    }
+    setExporting(true);
+    try {
+      await printNoticeOnA4(notice, activeStyle.border);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const aspectW =
+    notice.orientation === "landscape"
+      ? notice.paperSize === "A6"
+        ? 148
+        : notice.paperSize === "A5"
+        ? 210
+        : 297
+      : notice.paperSize === "A6"
+      ? 105
+      : notice.paperSize === "A5"
+      ? 148
+      : 210;
+  const aspectH =
+    notice.orientation === "landscape"
+      ? notice.paperSize === "A6"
+        ? 105
+        : notice.paperSize === "A5"
+        ? 148
+        : 210
+      : notice.paperSize === "A6"
+      ? 148
+      : notice.paperSize === "A5"
+      ? 210
+      : 297;
+
   return (
-    <div className="space-y-5">
-      <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-4">
+      {/* Header Bar */}
+      <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">OFFLINE · A4 PRINT READY</p>
-          <h1 className="text-xl font-extrabold mt-0.5">A4 Notice & Advertisement Templates</h1>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
+            24 UNIQUE TRILINGUAL TEMPLATES · POSTERS &amp; CLEAN NOTICES
+          </p>
+          <h1 className="text-xl font-extrabold mt-0.5">A4 Notice &amp; Poster Studio</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Saved designs ({savedNotices.length}) · 17 trilingual Sri Lankan categories × 7 styles
+            12 artwork posters + 12 ink-saver text notices × 8 styles · Exact PDF, PNG &amp; Print parity
           </p>
         </div>
+
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -156,14 +277,14 @@ export function NoticeTemplatesScreen({
             onClick={() => setShowGallery((s) => !s)}
             className="px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-semibold cursor-pointer"
           >
-            {showGallery ? "Hide Template Picker" : "Browse Templates"}
+            {showGallery ? "Hide Gallery" : "Browse 24 Templates"}
           </button>
           <button
             type="button"
-            onClick={() => onSaveNotice({ ...notice, updatedAt: Date.now() })}
+            onClick={handleSave}
             className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--brand)] text-white text-xs font-bold cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" /> Save design
+            <Save className="w-3.5 h-3.5" /> {savedToast ? "Saved!" : "Save"}
           </button>
           <button
             type="button"
@@ -177,25 +298,14 @@ export function NoticeTemplatesScreen({
             type="button"
             disabled={exporting}
             onClick={handleSavePdf}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--line-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5" /> {exporting ? "Exporting..." : "Save PDF"}
+            <Download className="w-3.5 h-3.5" /> {exporting ? "Exporting..." : "PDF"}
           </button>
           <button
             type="button"
             disabled={exporting}
-            onClick={async () => {
-              if (isTrial) {
-                onRequestUpgrade("Printing notices requires Full Access");
-                return;
-              }
-              setExporting(true);
-              try {
-                await printNoticeOnA4(notice, activeStyle.border as "double" | "solid" | "dashed");
-              } finally {
-                setExporting(false);
-              }
-            }}
+            onClick={handlePrint}
             className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             <Printer className="w-3.5 h-3.5" /> Print
@@ -203,9 +313,10 @@ export function NoticeTemplatesScreen({
         </div>
       </div>
 
+      {/* Saved Drawer */}
       {showSavedDrawer && (
         <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-2">
-          <p className="text-xs font-bold">Saved Notices ({savedNotices.length})</p>
+          <p className="text-xs font-bold">Saved Notices &amp; Posters ({savedNotices.length})</p>
           {savedNotices.length === 0 ? (
             <p className="text-xs text-[var(--muted)]">No notices saved yet.</p>
           ) : (
@@ -225,7 +336,7 @@ export function NoticeTemplatesScreen({
                   >
                     <p className="text-xs font-bold truncate">{item.fields.headingSi || item.fields.headingEn}</p>
                     <p className="text-[10px] text-[var(--muted)] truncate">
-                      {item.paperSize} · {new Date(item.updatedAt).toLocaleDateString()}
+                      {item.paperSize} · {item.orientation} · {new Date(item.updatedAt).toLocaleDateString()}
                     </p>
                   </button>
                   {onDeleteNotice && (
@@ -245,21 +356,144 @@ export function NoticeTemplatesScreen({
         </div>
       )}
 
+      {/* Template Gallery */}
       {showGallery && (
         <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative w-64">
-              <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 top-2.5" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["all", `All (${NOTICE_TEMPLATES_24.length})`, null],
+                  ["artwork", "Artwork Posters (12)", ImageIcon],
+                  ["text-only", "Clean Text Notices (12)", Type],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setModeFilter(id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                    modeFilter === id
+                      ? "bg-[var(--primary-blue)] text-white"
+                      : "bg-[var(--surface-input)] border border-[var(--line-blue)] text-[var(--muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search category..."
-                className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] pl-9 pr-3 text-xs"
+                placeholder="Search land, tuition, jobs, lost..."
+                className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] pl-8 pr-3 text-xs"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {VISUAL_STYLES.map((st) => (
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+            {filteredTemplates.map((tpl) => {
+              const st = NOTICE_STYLES.find((s) => s.id === tpl.defaultStyle) || NOTICE_STYLES[0];
+              const isSelected = selectedTplId === tpl.id;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => applyTemplate(tpl)}
+                  className={`group rounded-xl border overflow-hidden text-left transition-all cursor-pointer flex flex-col ${
+                    isSelected
+                      ? "border-[var(--primary-blue)] ring-2 ring-[var(--primary-blue)]/25 bg-[var(--surface-input)]"
+                      : "border-[var(--line-blue)] bg-[var(--surface-input)] hover:border-[var(--primary-blue)]"
+                  }`}
+                >
+                  {tpl.mode === "artwork" && tpl.defaultPhotoUrl ? (
+                    <div className="relative h-20 w-full overflow-hidden bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={tpl.defaultPhotoUrl}
+                        alt={tpl.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <span
+                        className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[8.5px] font-bold text-white shadow-xs"
+                        style={{ backgroundColor: st.accent }}
+                      >
+                        {tpl.priceOrBadge}
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      className="h-20 w-full p-2 flex flex-col justify-center items-center text-center relative"
+                      style={{
+                        backgroundColor: st.bg,
+                        borderBottom: `3px ${st.border} ${st.accent}`,
+                      }}
+                    >
+                      <span
+                        className="text-[10px] font-extrabold leading-tight line-clamp-2"
+                        style={{ color: st.accent }}
+                      >
+                        {tpl.headingEn}
+                      </span>
+                      <span
+                        className="mt-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold text-white"
+                        style={{ backgroundColor: st.accent }}
+                      >
+                        {tpl.priceOrBadge}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="p-2">
+                    <p className="text-[11px] font-bold truncate">{tpl.name}</p>
+                    <p className="text-[9.5px] text-[var(--muted)] truncate">{tpl.headingSi}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Main Editor + Live Canvas Preview */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Left Controls */}
+        <div className="no-print xl:col-span-5 rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold">Customize Notice / Poster</h2>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setNotice({ ...notice, id: `notice-${Date.now()}` })}
+                className="p-1.5 rounded-lg border border-[var(--line-blue)] cursor-pointer"
+                title="Duplicate as new"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const found = NOTICE_TEMPLATES_24.find((t) => t.id === selectedTplId) || NOTICE_TEMPLATES_24[0];
+                  setNotice(buildNoticeFromTemplate(found));
+                }}
+                className="p-1.5 rounded-lg border border-[var(--line-blue)] cursor-pointer"
+                title="Reset template defaults"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* 8 Visual Styles */}
+          <div>
+            <p className="font-bold mb-1.5">Visual Style (8 Designs)</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {NOTICE_STYLES.map((st) => (
                 <button
                   key={st.id}
                   type="button"
@@ -272,71 +506,74 @@ export function NoticeTemplatesScreen({
                       textColor: st.text,
                     })
                   }
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
-                    notice.styleId === st.id ? "ring-2 ring-[var(--primary-blue)]" : "border-[var(--line-blue)]"
+                  className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border text-center cursor-pointer transition-all ${
+                    notice.styleId === st.id
+                      ? "ring-2 ring-[var(--primary-blue)] border-[var(--primary-blue)]"
+                      : "border-[var(--line-blue)]"
                   }`}
                   style={{ backgroundColor: st.bg, color: st.text }}
                 >
+                  <span className="block w-full h-1.5 rounded-full mb-1" style={{ backgroundColor: st.accent }} />
                   {st.name}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-            {filteredCats.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() =>
-                  setNotice({
-                    ...notice,
-                    category: cat.id,
-                    fields: { ...notice.fields, headingSi: cat.si, headingEn: cat.en },
-                  })
-                }
-                className={`p-2.5 rounded-xl border text-left cursor-pointer ${
-                  notice.category === cat.id
-                    ? "border-[var(--primary-blue)] bg-[var(--brand-soft)]"
-                    : "border-[var(--line-blue)] bg-[var(--surface-input)]"
-                }`}
-              >
-                <p className="text-xs font-bold">{cat.name}</p>
-                <p className="text-[10px] text-[var(--muted)] truncate">{cat.si}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="no-print xl:col-span-5 rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 space-y-3 text-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Edit Notice Details</h2>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setNotice({ ...notice, id: `notice-${Date.now()}` })}
-                className="p-1.5 rounded-lg border border-[var(--line-blue)]"
-                title="Duplicate Template"
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setNotice(defaultNotice())}
-                className="p-1.5 rounded-lg border border-[var(--line-blue)]"
-                title="Reset"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
+          {/* Artwork Switcher / Upload / Text-only toggle */}
+          <div className="p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold">Poster Artwork / Photo</span>
+              <div className="flex items-center gap-1.5">
+                <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand)] text-white font-bold text-[11px] cursor-pointer">
+                  <Upload className="w-3 h-3" /> Upload
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+                </label>
+                {notice.photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setNotice({ ...notice, photoUrl: undefined })}
+                    className="px-2 py-1 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold cursor-pointer"
+                  >
+                    Text-Only
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {BUILTIN_ARTWORKS.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => setNotice({ ...notice, photoUrl: art.src })}
+                  title={art.label}
+                  className={`h-9 rounded-md overflow-hidden border cursor-pointer ${
+                    notice.photoUrl === art.src ? "ring-2 ring-[var(--primary-blue)] border-[var(--primary-blue)]" : "border-[var(--line-blue)]"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={art.src} alt={art.label} className="w-full h-full object-cover" />
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <select
               value={notice.languageOrder}
-              onChange={(e) => setNotice({ ...notice, languageOrder: e.target.value as NoticeDesign["languageOrder"] })}
+              onChange={(e) => {
+                const nextLang = e.target.value as NoticeDesign["languageOrder"];
+                const tpl = NOTICE_TEMPLATES_24.find((t) => t.id === selectedTplId);
+                setNotice((p) => ({
+                  ...p,
+                  languageOrder: nextLang,
+                  font: nextLang === "ta" ? "Noto Sans Tamil" : nextLang === "en" ? "Inter" : "Noto Sans Sinhala",
+                  fields:
+                    nextLang === "ta" && tpl && !p.fields.headingTa
+                      ? { ...p.fields, headingTa: tpl.headingTa, detailsTa: tpl.detailsTa }
+                      : p.fields,
+                }));
+              }}
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
             >
               <option value="bilingual">Trilingual / Bilingual</option>
@@ -349,8 +586,8 @@ export function NoticeTemplatesScreen({
               onChange={(e) => setNotice({ ...notice, orientation: e.target.value as "portrait" | "landscape" })}
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
             >
-              <option value="landscape">Landscape</option>
               <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
             </select>
             <select
               value={notice.paperSize}
@@ -358,15 +595,15 @@ export function NoticeTemplatesScreen({
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
             >
               <option value="A4">A4 (210 × 297 mm)</option>
-              <option value="A5">A5</option>
-              <option value="A6">A6</option>
+              <option value="A5">A5 (148 × 210 mm)</option>
+              <option value="A6">A6 (105 × 148 mm)</option>
             </select>
             <select
               value={notice.font}
               onChange={(e) => setNotice({ ...notice, font: e.target.value })}
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
             >
-              {[...SINHALA_FONTS, ...ENGLISH_FONTS].map((f) => (
+              {[...SINHALA_FONTS, ...ENGLISH_FONTS, "Noto Sans Tamil"].map((f) => (
                 <option key={f} value={f}>
                   {f}
                 </option>
@@ -399,7 +636,7 @@ export function NoticeTemplatesScreen({
             type="text"
             value={notice.fields.subheading}
             onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, subheading: e.target.value } })}
-            placeholder="Subheading"
+            placeholder="Subheading / Tagline"
             className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
           />
           <textarea
@@ -423,20 +660,13 @@ export function NoticeTemplatesScreen({
             placeholder="Details (Tamil — தமிழ், Optional)"
             className="w-full rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] p-2.5"
           />
-          <input
-            type="text"
-            value={notice.qrText || ""}
-            onChange={(e) => setNotice({ ...notice, qrText: e.target.value })}
-            placeholder="QR Code link / WhatsApp (e.g., https://wa.me/94711120945 — Optional)"
-            className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
-          />
 
           <div className="grid grid-cols-2 gap-2">
             <input
               type="text"
               value={notice.fields.priceOrBadge}
               onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, priceOrBadge: e.target.value } })}
-              placeholder="Price / Highlight"
+              placeholder="Price / Highlight Badge"
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
             />
             <input
@@ -447,22 +677,20 @@ export function NoticeTemplatesScreen({
               className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
             />
           </div>
-
-          <div className="flex items-center gap-3 pt-1">
-            <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] font-semibold cursor-pointer">
-              <Upload className="w-3.5 h-3.5" /> Add photo
-              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
-            </label>
-            {notice.photoUrl && (
-              <button
-                type="button"
-                onClick={() => setNotice({ ...notice, photoUrl: undefined })}
-                className="text-rose-600 font-semibold"
-              >
-                Remove photo
-              </button>
-            )}
-          </div>
+          <input
+            type="text"
+            value={notice.fields.location}
+            onChange={(e) => setNotice({ ...notice, fields: { ...notice.fields, location: e.target.value } })}
+            placeholder="Location / Town / Address"
+            className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
+          />
+          <input
+            type="text"
+            value={notice.qrText || ""}
+            onChange={(e) => setNotice({ ...notice, qrText: e.target.value })}
+            placeholder="QR Code link / WhatsApp (e.g., https://wa.me/94711120945 — Optional)"
+            className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3"
+          />
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
@@ -470,7 +698,7 @@ export function NoticeTemplatesScreen({
               <input
                 type="range"
                 min={22}
-                max={60}
+                max={54}
                 value={notice.headingSizePt}
                 onChange={(e) => setNotice({ ...notice, headingSizePt: Number(e.target.value) })}
                 className="w-full"
@@ -481,7 +709,7 @@ export function NoticeTemplatesScreen({
               <input
                 type="range"
                 min={12}
-                max={30}
+                max={28}
                 value={notice.detailsSizePt}
                 onChange={(e) => setNotice({ ...notice, detailsSizePt: Number(e.target.value) })}
                 className="w-full"
@@ -492,64 +720,22 @@ export function NoticeTemplatesScreen({
           </div>
         </div>
 
-        {/* Live Poster Preview */}
-        <div className="xl:col-span-7">
-          <div
-            className="print-only-sheet rounded-2xl p-8 shadow-lg flex flex-col justify-between min-h-[460px]"
-            style={{
-              backgroundColor: notice.bgColor,
-              color: notice.textColor,
-              borderColor: notice.accentColor,
-              borderWidth: activeStyle.border === "double" ? "8px" : "4px",
-              borderStyle: activeStyle.border,
-              textAlign: notice.align,
-              fontFamily: `"${notice.font}", "Noto Sans Sinhala", sans-serif`,
-            }}
-          >
-            <div className="space-y-3">
-              {notice.languageOrder !== "en" && (
-                <h2 className="font-extrabold leading-tight" style={{ fontSize: `${notice.headingSizePt}px`, color: notice.accentColor }}>
-                  {notice.fields.headingSi}
-                </h2>
-              )}
-              {notice.languageOrder !== "si" && (
-                <h2 className="font-extrabold leading-tight uppercase" style={{ fontSize: `${Math.round(notice.headingSizePt * 0.85)}px` }}>
-                  {notice.fields.headingEn}
-                </h2>
-              )}
-              <p className="font-semibold opacity-85" style={{ fontSize: `${Math.round(notice.detailsSizePt * 0.9)}px` }}>
-                {notice.fields.subheading}
-              </p>
-            </div>
-
-            {notice.photoUrl && (
-              <div className="my-4 flex justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={notice.photoUrl} alt="Notice" className="max-h-44 rounded-xl object-cover border" />
-              </div>
-            )}
-
-            <div className="space-y-2 my-4" style={{ fontSize: `${notice.detailsSizePt}px` }}>
-              {notice.languageOrder !== "en" && <p>{notice.fields.detailsSi}</p>}
-              {notice.languageOrder !== "si" && <p className="opacity-85">{notice.fields.detailsEn}</p>}
-            </div>
-
-            <div
-              className="pt-4 border-t-2 flex flex-wrap items-center justify-between gap-3"
-              style={{ borderColor: notice.accentColor }}
-            >
-              <span
-                className="px-4 py-1.5 rounded-xl text-white font-extrabold text-lg"
-                style={{ backgroundColor: notice.accentColor }}
-              >
-                {notice.fields.priceOrBadge}
-              </span>
-              <span className="text-base font-bold">{notice.fields.location}</span>
-              <span className="text-2xl font-extrabold" style={{ color: notice.accentColor }}>
-                📞 {notice.fields.contact}
-              </span>
-            </div>
-          </div>
+        {/* Right Sticky Live Canvas Preview */}
+        <div className="xl:col-span-7 xl:sticky xl:top-20 rounded-2xl bg-slate-200/70 dark:bg-slate-900/60 border border-[var(--line-blue)] p-3 sm:p-4 flex flex-col items-center relative">
+          {rendering && (
+            <span className="absolute top-5 right-5 z-10 px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
+              Updating preview...
+            </span>
+          )}
+          <canvas
+            ref={previewRef}
+            className="w-full max-w-[640px] h-auto rounded-lg shadow-xl bg-white"
+            style={{ aspectRatio: `${aspectW} / ${aspectH}` }}
+          />
+          <p className="no-print text-[10.5px] text-[var(--muted)] mt-2.5 text-center">
+            Exact {notice.paperSize} {notice.orientation} live canvas preview — {activeStyle.name} ·{" "}
+            {notice.photoUrl ? "Artwork Poster" : "Clean Text Notice"} (PDF, PNG &amp; Print match 100%)
+          </p>
         </div>
       </div>
     </div>
