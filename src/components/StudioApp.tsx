@@ -10,6 +10,7 @@ import {
   AppLanguage,
   AppSettings,
   ArtAsset,
+  BookshopOrder,
   BrandConfig,
   CVData,
   CustomPrintDesign,
@@ -40,6 +41,8 @@ import { IllustratedStickersScreen } from "./screens/IllustratedStickersScreen";
 import { NotebookCoversScreen } from "./screens/NotebookCoversScreen";
 import { NoticeTemplatesScreen } from "./screens/NoticeTemplatesScreen";
 import { NumberPlatesScreen } from "./screens/NumberPlatesScreen";
+import { OrderTrackerScreen } from "./screens/OrderTrackerScreen";
+import { PassportPhotoScreen } from "./screens/PassportPhotoScreen";
 import { PastPapersScreen } from "./screens/PastPapersScreen";
 import { PhotoLabelsScreen } from "./screens/PhotoLabelsScreen";
 import { PngAssetsScreen } from "./screens/PngAssetsScreen";
@@ -57,6 +60,7 @@ import {
   Briefcase,
   Camera,
   Car,
+  ClipboardList,
   Clock,
   FileBadge2,
   FileSpreadsheet,
@@ -109,6 +113,7 @@ export function StudioApp() {
   const [savedDocs, setSavedDocs] = useState<SavedDocument[]>([]);
   const [savedNotices, setSavedNotices] = useState<NoticeDesign[]>([]);
   const [savedCustomPrints, setSavedCustomPrints] = useState<CustomPrintDesign[]>([]);
+  const [orders, setOrders] = useState<BookshopOrder[]>([]);
 
   // Modals
   const [trialWelcomeOpen, setTrialWelcomeOpen] = useState(false);
@@ -116,10 +121,16 @@ export function StudioApp() {
   const [authChecking, setAuthChecking] = useState(true);
   const [activationNotice, setActivationNotice] = useState("");
 
-  // Apply theme & hydrate local IndexedDB data
+  // Apply theme & register offline Service Worker
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", settings.theme);
   }, [settings.theme]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+  }, []);
 
   // Fetch public brand settings from backend & verify device license session
   useEffect(() => {
@@ -188,7 +199,8 @@ export function StudioApp() {
       idbGetAll<SavedDocument>("documents"),
       idbGetAll<NoticeDesign>("notices"),
       idbGetAll<CustomPrintDesign>("customPrints"),
-    ]).then(([d, t, a, cv, ws, doc, not, cp]) => {
+      idbGetAll<BookshopOrder>("orders"),
+    ]).then(([d, t, a, cv, ws, doc, not, cp, ord]) => {
       setSavedDesigns(d.sort((x, y) => y.updatedAt - x.updatedAt));
       setCustomTemplates(t);
       setCustomAssets(a);
@@ -197,6 +209,7 @@ export function StudioApp() {
       setSavedDocs(doc.sort((x, y) => y.updatedAt - x.updatedAt));
       setSavedNotices(not.sort((x, y) => y.updatedAt - x.updatedAt));
       setSavedCustomPrints(cp.sort((x, y) => y.updatedAt - x.updatedAt));
+      setOrders(ord.sort((x, y) => y.updatedAt - x.updatedAt));
     });
   }, [session?.storageSuffix]);
 
@@ -352,6 +365,15 @@ export function StudioApp() {
           icon: FileSpreadsheet,
         },
         { id: "notice-templates", label: t.nav.noticeTemplates, icon: Megaphone },
+        { id: "passport-photo", label: t.nav.passportPhoto, icon: Camera },
+        {
+          id: "order-tracker",
+          label: t.nav.orderTracker,
+          icon: ClipboardList,
+          badge: orders.filter((o) => o.status !== "delivered").length
+            ? String(orders.filter((o) => o.status !== "delivered").length)
+            : undefined,
+        },
         { id: "sinhala-hodiya", label: t.nav.sinhalaHodiya, icon: Languages },
         { id: "custom-print-studio", label: t.nav.customPrintStudio, icon: Wand2 },
       ],
@@ -720,6 +742,10 @@ export function StudioApp() {
                 await idbPut("worksheets", ws);
                 setSavedWorksheets((prev) => [ws, ...prev.filter((x) => x.id !== ws.id)]);
               }}
+              onDeleteWorksheet={async (id) => {
+                await idbDelete("worksheets", id);
+                setSavedWorksheets((prev) => prev.filter((x) => x.id !== id));
+              }}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
@@ -864,7 +890,33 @@ export function StudioApp() {
                 await idbPut("notices", n);
                 setSavedNotices((prev) => [n, ...prev.filter((x) => x.id !== n.id)]);
               }}
+              onDeleteNotice={async (id) => {
+                await idbDelete("notices", id);
+                setSavedNotices((prev) => prev.filter((x) => x.id !== id));
+              }}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "passport-photo" && (
+            <PassportPhotoScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
+            />
+          )}
+
+          {activeNav === "order-tracker" && (
+            <OrderTrackerScreen
+              orders={orders}
+              brandName={brand.brandName}
+              onSaveOrder={async (order) => {
+                await idbPut("orders", order);
+                setOrders((prev) => [order, ...prev.filter((x) => x.id !== order.id)]);
+              }}
+              onDeleteOrder={async (id) => {
+                await idbDelete("orders", id);
+                setOrders((prev) => prev.filter((x) => x.id !== id));
+              }}
             />
           )}
 
@@ -882,6 +934,10 @@ export function StudioApp() {
               onSaveCustomPrint={async (cp) => {
                 await idbPut("customPrints", cp);
                 setSavedCustomPrints((prev) => [cp, ...prev.filter((x) => x.id !== cp.id)]);
+              }}
+              onDeleteCustomPrint={async (id) => {
+                await idbDelete("customPrints", id);
+                setSavedCustomPrints((prev) => prev.filter((x) => x.id !== id));
               }}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
