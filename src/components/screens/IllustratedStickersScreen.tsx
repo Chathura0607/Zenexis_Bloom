@@ -303,7 +303,7 @@ export function IllustratedStickersScreen({ language, onSelectTemplate }: Illust
                     {isSi ? "4 ශ්‍රේණිය" : "Grade 4"}
                   </p>
                   <p className="text-[9.5px] font-semibold text-slate-500 truncate w-full mt-0.5">
-                    {isSi ? "විලෝ ප්‍රාථමික විද්‍යාලය" : "Zenexis Primary School"}
+                    {isSi ? "විලෝ ප්‍රාථමික විද්‍යාලය" : "Willow Primary School"}
                   </p>
                   <span
                     className="mt-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold truncate max-w-full"

@@ -327,7 +327,7 @@ export function NotebookCoversScreen({ language, onSelectCover }: NotebookCovers
                         {isSi ? "4 ශ්‍රේණිය" : "Grade 4"}
                       </p>
                       <p className="text-[9px] text-slate-500 truncate">
-                        {isSi ? "රාජකීය ප්‍රාථමික විද්‍යාලය" : "Zenexis Primary School"}
+                        {isSi ? "රාජකීය ප්‍රාථමික විද්‍යාලය" : "Royal Primary School"}
                       </p>
                     </div>
                   </div>

@@ -28,6 +28,15 @@ const EN_NUM_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Sev
 
 const REWARDS = ["Excellent! ⭐", "Well Done! 👍", "Super Star! 🌟", "Great Job! 🏆", "ඉතා හොඳයි! ⭐", "නියමයි! 🏆", "Keep Going! 💪", "Neat Work! ✨"];
 
+function getProportionalFontPx(label: string, boxW: number, boxH: number): number {
+  const len = [...(label || "").trim()].length;
+  if (len <= 1) return Math.min(boxH * 0.62, boxW * 0.58);
+  if (len === 2) return Math.min(boxH * 0.52, boxW * 0.46);
+  if (len === 3) return Math.min(boxH * 0.42, boxW * 0.36);
+  if (len <= 6) return Math.min(boxH * 0.30, boxW * 0.24);
+  return Math.min(boxH * 0.22, boxW * 0.17);
+}
+
 export function CustomPrintStudioScreen({
   savedCustomPrints,
   isTrial,
@@ -206,12 +215,12 @@ export function CustomPrintStudioScreen({
           }
           ctx.drawImage(img, x + (cellW - dw) / 2, y + (cellH - dh) / 2, dw, dh);
         } else {
-          let fontSize = Math.min(cellH * 0.34, cellW * 0.3);
+          let fontSize = getProportionalFontPx(it.label, cellW, cellH);
           ctx.font = `800 ${fontSize}px ${fontStack}`;
-          const maxTw = cellW * 0.82;
+          const maxTw = cellW * 0.84;
           const measured = ctx.measureText(it.label).width;
           if (measured > maxTw) {
-            fontSize = Math.max(16, fontSize * (maxTw / measured));
+            fontSize = Math.max(12, fontSize * (maxTw / measured));
             ctx.font = `800 ${fontSize}px ${fontStack}`;
           }
           ctx.fillStyle = it.color || "#0f172a";
@@ -563,7 +572,7 @@ export function CustomPrintStudioScreen({
                   Array.from({ length: copies }, (_, cIdx) => (
                     <div
                       key={`${idx}-${cIdx}`}
-                      className="flex items-center justify-center border-2 font-extrabold text-center p-1"
+                      className="flex items-center justify-center border-2 font-extrabold text-center p-1 overflow-hidden"
                       style={{
                         width: `${widthMm * 2.8}px`,
                         height: `${heightMm * 2.8}px`,
@@ -578,7 +587,14 @@ export function CustomPrintStudioScreen({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={it.src as string} alt={it.label} className="w-3/4 h-3/4 object-contain" />
                       ) : (
-                        <span className="text-sm leading-tight">{it.label}</span>
+                        <span
+                          className="leading-none font-extrabold break-words px-0.5"
+                          style={{
+                            fontSize: `${Math.max(11, Math.round(getProportionalFontPx(it.label, widthMm * 2.8, heightMm * 2.8)))}px`,
+                          }}
+                        >
+                          {it.label}
+                        </span>
                       )}
                     </div>
                   ))

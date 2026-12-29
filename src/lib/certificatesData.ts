@@ -258,7 +258,7 @@ const DARK_GALA_TEMPLATES: CertificateTemplate[] = [
   category: "Dark Gala" as const,
   layout: "dark-gala" as const,
   styleKind: "dark-velvet" as const,
-  defaultOrgEn: "ZENEXIS PRESTIGE AWARDS · 2026",
+  defaultOrgEn: "PRESTIGE AWARDS · 2026",
   defaultOrgSi: "විශිෂ්ටතා සම්මාන උළෙල · 2026",
   defaultTitleEn: "Award of Excellence",
   defaultTitleSi: "විශිෂ්ටතා සම්මාන සහතිකය",
@@ -291,7 +291,7 @@ const COURSE_TEMPLATES: CertificateTemplate[] = [
   category: "Online Courses" as const,
   layout: "course-banner" as const,
   styleKind: styleKind as CertStyleKind,
-  defaultOrgEn: "ZENEXIS DIGITAL ACADEMY · VERIFIED",
+  defaultOrgEn: "VERIFIED CERTIFICATE · 2026",
   defaultOrgSi: "මාර්ගගත අධ්‍යයන ඇකඩමිය",
   defaultTitleEn: "Certificate of Completion",
   defaultTitleSi: "පාඨමාලා සම්පූර්ණ කිරීමේ සහතිකය",
@@ -582,7 +582,7 @@ export function createDefaultCertificateLines(
 
   const orgText = isSi
     ? tpl.defaultOrgSi || "නිල්මිණි විද්‍යාලය · ශ්‍රී ලංකාව"
-    : tpl.defaultOrgEn || "ZENEXIS ACADEMY · SRI LANKA";
+    : tpl.defaultOrgEn || "YOUR ORGANIZATION · SRI LANKA";
 
   if (tpl.layout === "course-banner") {
     return [
