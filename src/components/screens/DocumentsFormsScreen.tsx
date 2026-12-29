@@ -185,22 +185,22 @@ export function DocumentsFormsScreen({
   const [lineHeight, setLineHeight] = useState(1.52);
   const [bodyAlign, setBodyAlign] = useState<"left" | "justify">("justify");
   const [accentColor, setAccentColor] = useState("#1e3a8a");
-  const [showLetterhead, setShowLetterhead] = useState(true);
+  const [showLetterhead, setShowLetterhead] = useState(false);
   const [showEmblem, setShowEmblem] = useState(false);
   const [logoDataUrl, setLogoDataUrl] = useState("");
-  const [orgName, setOrgName] = useState("Zenexis Bloom Studio");
+  const [orgName, setOrgName] = useState("");
   const [orgTagline, setOrgTagline] = useState("");
   const [signatureDataUrl, setSignatureDataUrl] = useState("");
 
   // Fields
   const [fields, setFields] = useState({
     date: new Date().toISOString().slice(0, 10),
-    refNo: "ZB/2026/001",
+    refNo: "",
     yourRefNo: "",
     sender: "A.B.C. Perera",
     senderTitle: "",
     nic: "199512345678",
-    phone: "071 112 0945",
+    phone: "077 123 4567",
     email: "",
     address: "No. 15, Main Street, Gampaha",
     recipient: DEFAULT_LOCALE_FIELDS.si.recipient,
@@ -208,7 +208,7 @@ export function DocumentsFormsScreen({
     subject: DEFAULT_LOCALE_FIELDS.si.subject,
     details: DEFAULT_LOCALE_FIELDS.si.details,
     invoiceNo: "INV-2026-001",
-    businessName: "Zenexis Bookshop & Print Studio",
+    businessName: "Your Business / Shop Name",
     ccText: "",
     attachmentsText: "",
   });
@@ -409,7 +409,8 @@ export function DocumentsFormsScreen({
     setCustomBody(null);
     if (tpl.defaultStyle) setStyleId(tpl.defaultStyle);
     if (tpl.defaultPageSize) setPageSize(tpl.defaultPageSize);
-    setShowEmblem(tpl.defaultStyle === "government-lk");
+    setShowLetterhead(Boolean(tpl.isInvoiceLike));
+    setShowEmblem(tpl.defaultStyle === "government-lk" && Boolean(tpl.isInvoiceLike));
     setPageIdx(0);
     setTab("editor");
   };

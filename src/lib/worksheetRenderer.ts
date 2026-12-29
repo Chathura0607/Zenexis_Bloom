@@ -161,7 +161,7 @@ function renderWorksheetPage(
   ctx.font = `600 ${14 * s}px ${fontStack}`;
   ctx.fillStyle = "#94a3b8";
   ctx.fillText(
-    isAnswerPage ? "Teacher Answer Sheet · Zenexis Bloom" : "Keep practicing! Good job! · Zenexis Bloom",
+    isAnswerPage ? "Teacher Answer Sheet" : "Keep practicing! Good job!",
     widthPx / 2,
     heightPx - pad * 0.72
   );

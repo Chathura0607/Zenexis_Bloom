@@ -26,7 +26,7 @@ export function PastPapersScreen({ mode, isTrial, onRequestUpgrade }: PastPapers
   const [grade, setGrade] = useState(mode === "grade-6-9" ? "Grade 06" : "G.C.E. O/L");
   const [medium, setMedium] = useState<"Sinhala" | "English" | "Tamil">("Sinhala");
   const [term, setTerm] = useState("1st Term");
-  const [schoolName, setSchoolName] = useState("Zenexis Model Vidyalaya");
+  const [schoolName, setSchoolName] = useState("Your School Name");
   const [duration, setDuration] = useState("2 Hours");
   const [query, setQuery] = useState("");
   const [selectedPaper, setSelectedPaper] = useState<{ subject: string; subjectEn: string; year: string; grade: string } | null>(null);

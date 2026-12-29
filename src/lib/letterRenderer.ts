@@ -227,7 +227,7 @@ export async function renderLetterPages(
       ctx.fillStyle = "#64748b";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(config.orgName || config.title || "Official Document", padX, padTop - 4 * pxPerMm);
+      ctx.fillText(config.orgName || config.senderName || config.title || "", padX, padTop - 4 * pxPerMm);
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1.2 * s;
       ctx.beginPath();

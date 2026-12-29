@@ -144,7 +144,7 @@ export function WorksheetMakerScreen({
     activityType: "Addition & Subtraction",
     language: "en",
     instructions: "Solve each problem neatly in the space provided.",
-    schoolName: "Zenexis Model Primary School",
+    schoolName: "",
     font: "Fredoka",
     fontSize: 16,
     lineSpacing: 1.5,
