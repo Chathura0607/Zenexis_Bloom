@@ -346,7 +346,7 @@ export function ColouringLibraryScreen({
       ctx.strokeStyle = accent;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(pad, pad, wPx - pad * 2, 134, 14);
+      ctx.roundRect(pad, pad, wPx - pad * 2, 152, 14);
       ctx.stroke();
 
       ctx.textAlign = "center";
@@ -357,17 +357,17 @@ export function ColouringLibraryScreen({
       ctx.fillText(
         `${sheet.grade}  |  ${themePrefix}${sheet.lessonSi} (${sheet.lessonEn})`,
         wPx / 2,
-        pad + 18,
-        wPx - pad * 2 - 40
+        pad + 20,
+        wPx - pad * 2 - 44
       );
       ctx.font = `800 34px ${fontStack}`;
       ctx.fillStyle = "#0f172a";
-      ctx.fillText(`${sheet.titleSi} — ${sheet.titleEn}`, wPx / 2, pad + 52, wPx - pad * 2 - 40);
+      ctx.fillText(`${sheet.titleSi} — ${sheet.titleEn}`, wPx / 2, pad + 56, wPx - pad * 2 - 44);
       ctx.font = `500 17px ${fontStack}`;
       ctx.fillStyle = "#475569";
-      ctx.fillText("Name / නම: ______________________________   Grade / Date: _______________", wPx / 2, pad + 100);
+      ctx.fillText("Name / නම: ______________________________   Grade / Date: _______________", wPx / 2, pad + 110);
 
-      const startY = pad + 168;
+      const startY = pad + 184;
       const availW = wPx - pad * 2;
       const availH = hPx - startY - pad - 42;
       const layout = sheet.layout || "grid";
