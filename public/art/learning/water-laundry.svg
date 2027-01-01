@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Soap bubbles -->
+  <circle cx="80" cy="64" r="14" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.5"/>
+  <circle cx="75" cy="59" r="3" fill="#ffffff"/>
+  <circle cx="152" cy="52" r="17" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="2.5"/>
+  <circle cx="146" cy="46" r="4" fill="#ffffff"/>
+  <circle cx="118" cy="42" r="10" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="176" cy="84" r="11" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+  <!-- Shirt sticking out -->
+  <path d="M72 112 L94 86 L112 96 L128 96 L146 86 L168 112 L152 126 L88 126 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Tub with soapy water -->
+  <polygon points="36,120 204,120 182,196 58,196" fill="#0284c7" stroke="#0c4a6e" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="120" cy="120" rx="84" ry="18" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="3"/>
+  <!-- Foam puffs -->
+  <circle cx="68" cy="118" r="12" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+  <circle cx="92" cy="114" r="15" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <circle cx="120" cy="118" r="14" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+  <circle cx="148" cy="114" r="15" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+  <circle cx="174" cy="119" r="11" fill="#f8fafc" stroke="#bae6fd" stroke-width="2"/>
+  <!-- Tub stripes -->
+  <line x1="50" y1="154" x2="190" y2="154" stroke="#38bdf8" stroke-width="3" opacity="0.6"/>
+  <ellipse cx="120" cy="202" rx="70" ry="7" fill="#cbd5e1"/>
+</svg>

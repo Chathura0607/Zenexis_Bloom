@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Warm glowing halo behind flame -->
+  <circle cx="120" cy="68" r="44" fill="#fef3c7"/>
+  <circle cx="120" cy="68" r="28" fill="#fde68a"/>
+  <!-- Flame -->
+  <path d="M120 34 C138 60 140 82 120 92 C100 82 102 60 120 34 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+  <path d="M120 50 C130 66 130 80 120 88 C110 80 110 66 120 50 Z" fill="#facc15"/>
+  <!-- Wick -->
+  <line x1="120" y1="88" x2="120" y2="104" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+  <!-- Bold vibrant red-coral candle body for strong contrast -->
+  <rect x="92" y="102" width="56" height="86" rx="8" fill="#f43f5e" stroke="#9f1239" stroke-width="3"/>
+  <path d="M92 112 Q102 126 112 112 Q122 132 132 112 Q140 122 148 112" fill="none" stroke="#ffe4e6" stroke-width="5" stroke-linecap="round"/>
+  <rect x="102" y="122" width="8" height="54" rx="4" fill="#fda4af" opacity="0.65"/>
+  <!-- Terracotta saucer holder -->
+  <ellipse cx="120" cy="190" rx="64" ry="15" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/>
+  <ellipse cx="120" cy="186" rx="54" ry="10" fill="#ea580c"/>
+  <path d="M174 178 C194 178 194 196 172 194" fill="none" stroke="#7c2d12" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="120" cy="208" rx="60" ry="6" fill="#e2e8f0"/>
+</svg>

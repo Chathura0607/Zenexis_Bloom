@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Soft golden glow -->
+  <ellipse cx="120" cy="202" rx="68" ry="10" fill="#e2e8f0"/>
+  <!-- Terracotta/amber glass bottle of Kithul Pani -->
+  <rect x="96" y="34" width="48" height="22" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>
+  <path d="M98 56 L98 76 C70 90 62 114 62 146 L62 184 C62 198 76 204 120 204 C164 204 178 198 178 184 L178 146 C178 114 170 90 142 76 L142 56 Z" fill="#b45309" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Glowing amber treacle inside -->
+  <path d="M72 132 C98 124 142 136 168 130 L168 182 C168 191 154 195 120 195 C86 195 72 191 72 182 Z" fill="#d97706"/>
+  <path d="M78 144 C104 138 138 146 162 142 L162 180 C162 186 150 189 120 189 C90 189 78 186 78 180 Z" fill="#92400e" opacity="0.55"/>
+  <!-- Gloss highlight -->
+  <path d="M84 106 Q76 130 80 170" fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  <!-- Cream ribbon label (no text) -->
+  <rect x="80" y="130" width="80" height="36" rx="6" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+  <path d="M120 137 Q130 148 120 158 Q110 148 120 137 Z" fill="#b45309"/>
+  <!-- Dripping wooden spoon -->
+  <path d="M150 76 C176 62 196 42 204 34" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="144" cy="80" rx="14" ry="8" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+  <path d="M142 88 Q148 106 142 118 Q136 106 142 88 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+</svg>

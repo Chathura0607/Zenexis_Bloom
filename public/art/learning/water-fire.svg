@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Fire flames on right -->
+  <path d="M150 186 C132 152 146 112 172 90 C174 114 196 122 194 154 C194 176 176 188 150 186 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+  <path d="M158 186 C148 164 156 138 172 122 C176 138 186 146 184 166 C183 180 170 186 158 186 Z" fill="#f97316"/>
+  <path d="M164 185 C158 172 162 156 172 148 C176 158 180 166 178 176 C177 182 170 185 164 185 Z" fill="#facc15"/>
+  <!-- Logs -->
+  <rect x="134" y="180" width="76" height="12" rx="5" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+  <!-- Water hose & nozzle on left -->
+  <path d="M22 184 Q56 178 68 148" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+  <polygon points="62,140 86,124 94,136 70,152" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+  <!-- Water spray arc -->
+  <path d="M88 128 Q128 96 168 120" fill="none" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"/>
+  <path d="M90 132 Q128 112 162 138" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 6"/>
+  <path d="M92 134 Q124 128 154 156" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 6"/>
+  <!-- Water splash droplets -->
+  <circle cx="152" cy="108" r="5" fill="#38bdf8"/>
+  <circle cx="174" cy="112" r="4" fill="#0ea5e9"/>
+  <circle cx="144" cy="128" r="4.5" fill="#bae6fd"/>
+  <ellipse cx="122" cy="202" rx="82" ry="7" fill="#e2e8f0"/>
+</svg>

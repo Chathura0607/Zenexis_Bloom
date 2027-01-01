@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Diagonal wooden shaft -->
+  <line x1="38" y1="202" x2="174" y2="66" stroke="#92400e" stroke-width="12" stroke-linecap="round"/>
+  <line x1="40" y1="200" x2="172" y2="68" stroke="#b45309" stroke-width="5" stroke-linecap="round"/>
+  <!-- Binding collar -->
+  <polygon points="154,68 172,50 188,66 170,84" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+  <line x1="160" y1="62" x2="176" y2="78" stroke="#fef08a" stroke-width="2.5"/>
+  <line x1="166" y1="56" x2="182" y2="72" stroke="#fef08a" stroke-width="2.5"/>
+  <!-- Gleaming silver leaf-shaped spearhead -->
+  <path d="M168 54 C180 34 202 24 214 26 C216 38 206 60 186 72 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M174 60 L212 28" stroke="#64748b" stroke-width="2.5"/>
+  <path d="M178 52 C188 39 200 32 208 32" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <!-- Decorative red tassel -->
+  <path d="M162 78 C154 96 158 110 166 116" fill="none" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M162 78 C148 92 146 106 152 114" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

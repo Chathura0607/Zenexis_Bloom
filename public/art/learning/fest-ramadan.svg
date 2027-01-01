@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Night sky circle badge -->
+  <circle cx="120" cy="120" r="96" fill="#0f2942" stroke="#1e3a8a" stroke-width="3"/>
+  <!-- Golden crescent moon -->
+  <path d="M118 46 A54 54 0 1 0 162 132 A42 42 0 1 1 118 46 Z" fill="#facc15" stroke="#d97706" stroke-width="2"/>
+  <!-- Stars -->
+  <polygon points="154,60 158,72 170,72 160,79 164,91 154,84 144,91 148,79 138,72 150,72" fill="#fef08a"/>
+  <circle cx="62" cy="78" r="3" fill="#fef08a"/>
+  <circle cx="176" cy="108" r="2.5" fill="#fef08a"/>
+  <circle cx="58" cy="148" r="2.5" fill="#fef08a"/>
+  <!-- Hanging brass lantern -->
+  <line x1="154" y1="91" x2="154" y2="112" stroke="#fbbf24" stroke-width="2.5"/>
+  <path d="M140 120 Q154 106 168 120 Z" fill="#d97706" stroke="#78350f" stroke-width="1.5"/>
+  <rect x="138" y="120" width="32" height="44" rx="5" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+  <path d="M154 128 Q162 142 154 152 Q146 142 154 128 Z" fill="#f97316"/>
+  <rect x="143" y="120" width="3" height="44" fill="#b45309" opacity="0.5"/>
+  <rect x="162" y="120" width="3" height="44" fill="#b45309" opacity="0.5"/>
+  <path d="M135 164 L173 164 L166 174 L142 174 Z" fill="#d97706" stroke="#78350f" stroke-width="1.5"/>
+  <!-- Mosque dome silhouette at base -->
+  <path d="M52 184 Q120 156 188 184 L188 190 Q120 218 52 190 Z" fill="#064e3b" opacity="0.9"/>
+  <path d="M84 176 Q104 148 124 176 Z" fill="#047857" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="74" y="148" width="8" height="32" fill="#047857"/>
+  <polygon points="74,148 78,136 82,148" fill="#fbbf24"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Woody branch -->
+  <path d="M36 188 Q106 146 186 78" fill="none" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+  <!-- Green coral-tree leaves -->
+  <path d="M74 166 C48 158 38 134 52 120 C68 128 80 148 74 166 Z" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+  <path d="M110 148 C122 174 148 184 162 170 C152 152 132 142 110 148 Z" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+  <path d="M138 120 C166 124 188 110 190 92 C170 90 150 102 138 120 Z" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+  <!-- Vivid scarlet Erabadu curved flower cluster -->
+  <path d="M98 142 C82 108 92 78 112 66 C114 92 110 120 98 142 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+  <path d="M112 136 C106 96 124 64 148 52 C142 82 130 112 112 136 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+  <path d="M124 134 C134 94 160 66 188 58 C172 86 150 112 124 134 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+  <path d="M88 144 C64 118 62 90 74 74 C82 96 86 120 88 144 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/>
+  <path d="M132 130 C152 104 176 88 202 88 C184 106 160 120 132 130 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+  <!-- Yellow stamens / highlights -->
+  <line x1="106" y1="88" x2="108" y2="54" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="128" y1="82" x2="140" y2="48" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="146" y1="90" x2="174" y2="56" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

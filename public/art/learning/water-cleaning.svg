@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" fill="#ffffff"/>
+  <!-- Mop handle -->
+  <line x1="150" y1="32" x2="112" y2="156" stroke="#b45309" stroke-width="8" stroke-linecap="round"/>
+  <!-- Mop head -->
+  <path d="M90 148 Q114 140 132 150 L144 188 Q112 198 80 186 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+  <line x1="98" y1="152" x2="94" y2="188" stroke="#ca8a04" stroke-width="2"/>
+  <line x1="112" y1="150" x2="112" y2="191" stroke="#ca8a04" stroke-width="2"/>
+  <line x1="126" y1="152" x2="132" y2="189" stroke="#ca8a04" stroke-width="2"/>
+  <!-- Bucket -->
+  <polygon points="56,118 144,118 134,196 66,196" fill="#0ea5e9" stroke="#0369a1" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="118" rx="44" ry="11" fill="#bae6fd" stroke="#0369a1" stroke-width="2.5"/>
+  <path d="M56 122 Q100 66 144 122" fill="none" stroke="#475569" stroke-width="3.5"/>
+  <!-- Bubbles & sparkles -->
+  <circle cx="76" cy="112" r="9" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="116" cy="108" r="11" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="164" cy="108" r="8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+  <path d="M180 132 L184 144 L196 148 L184 152 L180 164 L176 152 L164 148 L176 144 Z" fill="#38bdf8"/>
+  <path d="M44 82 L47 90 L55 93 L47 96 L44 104 L41 96 L33 93 L41 90 Z" fill="#facc15"/>
+  <ellipse cx="116" cy="202" rx="74" ry="7" fill="#e2e8f0"/>
+</svg>
