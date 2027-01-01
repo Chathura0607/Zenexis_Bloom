@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import { downloadCanvasPng, printCanvasOnA4 } from "@/lib/canvasHelpers";
 import {
@@ -8,7 +8,18 @@ import {
   ENVIRONMENT_SHEETS,
   EnvironmentSheetDef,
 } from "@/lib/environmentSheetsData";
-import { Download, Eye, Image as ImageIcon, Palette, Printer, Search, Upload, X } from "lucide-react";
+import { CustomEnvSheetBuilder } from "./CustomEnvSheetBuilder";
+import {
+  Download,
+  Eye,
+  Image as ImageIcon,
+  Layers,
+  Palette,
+  Printer,
+  Search,
+  Upload,
+  X,
+} from "lucide-react";
 
 interface ColouringLibraryScreenProps {
   isTrial: boolean;
@@ -196,7 +207,7 @@ function createOutlineStamp(
   drawFn: (ctx: CanvasRenderingContext2D, size: number) => void,
   size: number
 ): HTMLCanvasElement {
-  const s = Math.max(96, Math.min(300, Math.round(size)));
+  const s = Math.max(96, Math.min(340, Math.round(size)));
   const c = document.createElement("canvas");
   c.width = s;
   c.height = s;
@@ -240,33 +251,54 @@ export function ColouringLibraryScreen({
   isTrial,
   onRequestUpgrade,
 }: ColouringLibraryScreenProps) {
-  const [tab, setTab] = useState<"env" | "line-art" | "converter">("env");
+  const [tab, setTab] = useState<"env" | "builder" | "line-art" | "converter">("env");
   const [gradeFilter, setGradeFilter] = useState<string>("All sheets");
+  const [lessonFilter, setLessonFilter] = useState<string>("All lessons");
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(24);
   const [bwMode, setBwMode] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [showCutGuides, setShowCutGuides] = useState(true);
 
   const [previewEnv, setPreviewEnv] = useState<EnvironmentSheetDef | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
   const [previewLine, setPreviewLine] = useState<LineArtSheet | null>(null);
   const [customSourceUrl, setCustomSourceUrl] = useState("");
   const [customOutlineUrl, setCustomOutlineUrl] = useState("");
   const [edgeThreshold, setEdgeThreshold] = useState(38);
 
+  const lessonsForGrade = useMemo(() => {
+    const pool =
+      gradeFilter === "All sheets"
+        ? ENVIRONMENT_SHEETS
+        : ENVIRONMENT_SHEETS.filter((s) => s.grade === gradeFilter);
+    const seen = new Map<string, string>();
+    pool.forEach((s) => {
+      if (!seen.has(s.lessonEn)) seen.set(s.lessonEn, s.lessonSi);
+    });
+    return Array.from(seen.entries());
+  }, [gradeFilter]);
+
   const filteredEnvSheets = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ENVIRONMENT_SHEETS.filter((s) => {
       if (gradeFilter !== "All sheets" && s.grade !== gradeFilter) return false;
+      if (lessonFilter !== "All lessons" && s.lessonEn !== lessonFilter) return false;
       if (!q) return true;
       return (
         s.titleEn.toLowerCase().includes(q) ||
         s.titleSi.includes(query) ||
         s.lessonEn.toLowerCase().includes(q) ||
         s.lessonSi.includes(query) ||
+        (s.themeNo || "").includes(query) ||
         s.items.some((it) => it.labelEn.toLowerCase().includes(q) || it.labelSi.includes(query))
       );
     });
-  }, [gradeFilter, query]);
+  }, [gradeFilter, lessonFilter, query]);
+
+  const shownEnvSheets = filteredEnvSheets.slice(0, visibleCount);
 
   const renderEnvSheetCanvas = useCallback(
     async (sheet: EnvironmentSheetDef): Promise<HTMLCanvasElement> => {
@@ -279,9 +311,14 @@ export function ColouringLibraryScreen({
         }
       }
 
-      // Preload all real images used in this sheet
       const uniqueSrcs = Array.from(
-        new Set(sheet.items.map((it) => it.imageSrc || "").filter(Boolean))
+        new Set(
+          [
+            ...sheet.items.map((it) => it.imageSrc || ""),
+            ...(sheet.posterPanels || []).map((p) => p.imageSrc || ""),
+            sheet.diagramSrc || "",
+          ].filter(Boolean)
+        )
       );
       const imgMap = new Map<string, HTMLImageElement | null>();
       await Promise.all(
@@ -299,113 +336,343 @@ export function ColouringLibraryScreen({
       if (!ctx) return c;
 
       const fontStack = '"Noto Sans Sinhala", "Inter", Arial, sans-serif';
-      const pad = 64;
+      const pad = 60;
       const accent = bwMode ? "#0f172a" : sheet.accent;
 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, wPx, hPx);
 
-      // Header Band
+      // Authentic Sri Lankan Theme Header
       ctx.strokeStyle = accent;
       ctx.lineWidth = 4;
-      ctx.strokeRect(pad, pad, wPx - pad * 2, 138);
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, wPx - pad * 2, 134, 14);
+      ctx.stroke();
+
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.font = `700 20px ${fontStack}`;
       ctx.fillStyle = accent;
-      ctx.fillText(`${sheet.grade}  ·  ${sheet.lessonSi} (${sheet.lessonEn})`, wPx / 2, pad + 20, wPx - pad * 2 - 40);
-      ctx.font = `800 36px ${fontStack}`;
+      const themePrefix = sheet.themeNo ? `${sheet.themeNo} · ` : "";
+      ctx.fillText(
+        `${sheet.grade}  |  ${themePrefix}${sheet.lessonSi} (${sheet.lessonEn})`,
+        wPx / 2,
+        pad + 18,
+        wPx - pad * 2 - 40
+      );
+      ctx.font = `800 34px ${fontStack}`;
       ctx.fillStyle = "#0f172a";
-      ctx.fillText(`${sheet.titleSi} — ${sheet.titleEn}`, wPx / 2, pad + 56, wPx - pad * 2 - 40);
-      ctx.font = `500 18px ${fontStack}`;
+      ctx.fillText(`${sheet.titleSi} — ${sheet.titleEn}`, wPx / 2, pad + 52, wPx - pad * 2 - 40);
+      ctx.font = `500 17px ${fontStack}`;
       ctx.fillStyle = "#475569";
-      ctx.fillText("Name: ___________________________   Grade / Date: _______________", wPx / 2, pad + 106);
+      ctx.fillText("Name / නම: ______________________________   Grade / Date: _______________", wPx / 2, pad + 100);
 
-      // Cutout Collage Grid
-      const cols = sheet.cols || 3;
-      const rows = Math.ceil(sheet.items.length / cols);
-      const startY = pad + 178;
+      const startY = pad + 168;
       const availW = wPx - pad * 2;
-      const availH = hPx - startY - pad - 44;
-      const gap = 24;
-      const cellW = (availW - gap * (cols - 1)) / cols;
-      const cellH = Math.min(390, (availH - gap * (rows - 1)) / rows);
-      const totalGridH = rows * cellH + (rows - 1) * gap;
-      const gridTop = startY + (availH - totalGridH) / 2;
+      const availH = hPx - startY - pad - 42;
+      const layout = sheet.layout || "grid";
 
-      sheet.items.forEach((item, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        const x = pad + col * (cellW + gap);
-        const y = gridTop + row * (cellH + gap);
-
-        ctx.save();
-        ctx.fillStyle = bwMode ? "#ffffff" : "#ffffff";
-        ctx.strokeStyle = showCutGuides ? "#64748b" : accent;
-        ctx.lineWidth = showCutGuides ? 3 : 3.5;
-        if (showCutGuides) ctx.setLineDash([12, 9]);
+      // ─── LAYOUT 1: Labeled Textbook Diagram ───────────────────────────
+      if (layout === "diagram" && sheet.diagramSrc) {
+        const diagImg = imgMap.get(sheet.diagramSrc);
+        const boxH = Math.min(880, availH * 0.72);
+        const boxY = startY + 24;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(x, y, cellW, cellH, 18);
-        ctx.fill();
+        ctx.roundRect(pad, boxY, availW, boxH, 18);
         ctx.stroke();
-        ctx.setLineDash([]);
 
-        const picBox = Math.min(cellW * 0.78, cellH * (showLabels ? 0.62 : 0.78));
-        const picCx = x + cellW / 2;
-        const picCy = y + cellH * (showLabels ? 0.39 : 0.5);
-        const loadedImg = item.imageSrc ? imgMap.get(item.imageSrc) : null;
-
-        const drawGraphic = (tctx: CanvasRenderingContext2D, s: number, cx: number, cy: number) => {
-          tctx.save();
-          tctx.globalAlpha = 1;
-          tctx.fillStyle = "#0f172a";
-          if (loadedImg) {
-            const aspect = loadedImg.naturalWidth / Math.max(1, loadedImg.naturalHeight);
-            let dw = s;
-            let dh = s;
-            if (aspect > 1) dh = dw / aspect;
-            else dw = dh * aspect;
-            tctx.drawImage(loadedImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        if (diagImg) {
+          if (bwMode) {
+            const stamp = createOutlineStamp((octx, s) => {
+              const asp = diagImg.naturalWidth / Math.max(1, diagImg.naturalHeight);
+              let dw = s * 0.92;
+              let dh = dw / asp;
+              if (dh > s * 0.92) {
+                dh = s * 0.92;
+                dw = dh * asp;
+              }
+              octx.drawImage(diagImg, (s - dw) / 2, (s - dh) / 2, dw, dh);
+            }, 340);
+            const asp = diagImg.naturalWidth / Math.max(1, diagImg.naturalHeight);
+            let dw = availW - 40;
+            let dh = dw / asp;
+            if (dh > boxH - 40) {
+              dh = boxH - 40;
+              dw = dh * asp;
+            }
+            ctx.drawImage(stamp, pad + (availW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
           } else {
-            tctx.font = `${Math.round(s * 0.72)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
-            tctx.textAlign = "center";
-            tctx.textBaseline = "middle";
-            tctx.fillText(item.emoji, cx, cy);
+            const asp = diagImg.naturalWidth / Math.max(1, diagImg.naturalHeight);
+            let dw = availW - 40;
+            let dh = dw / asp;
+            if (dh > boxH - 40) {
+              dh = boxH - 40;
+              dw = dh * asp;
+            }
+            ctx.drawImage(diagImg, pad + (availW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
           }
-          tctx.restore();
-        };
-
-        if (bwMode) {
-          const outline = createOutlineStamp(
-            (octx, s) => drawGraphic(octx, s * 0.88, s / 2, s / 2),
-            picBox
-          );
-          ctx.drawImage(outline, picCx - picBox / 2, picCy - picBox / 2, picBox, picBox);
-        } else {
-          drawGraphic(ctx, picBox, picCx, picCy);
         }
 
-        if (showLabels) {
-          ctx.textAlign = "center";
-          ctx.textBaseline = "top";
-          ctx.font = `700 22px ${fontStack}`;
-          ctx.fillStyle = "#0f172a";
-          ctx.fillText(item.labelSi, x + cellW / 2, y + cellH * 0.74, cellW - 22);
-          ctx.font = `600 17px ${fontStack}`;
-          ctx.fillStyle = "#475569";
-          ctx.fillText(item.labelEn, x + cellW / 2, y + cellH * 0.85, cellW - 22);
-        }
-        ctx.restore();
-      });
+        // Sharp HarfBuzz Sinhala/EN callout lines rendered straight on Canvas 2D
+        if (showLabels && sheet.callouts) {
+          sheet.callouts.forEach((co) => {
+            const ax = pad + co.x * availW;
+            const ay = boxY + co.y * boxH;
+            const pillW = 216;
+            const pillH = 52;
+            const rawLx = pad + co.lx * availW;
+            const rawLy = boxY + co.ly * boxH;
+            const pillX = Math.max(pad + 12, Math.min(pad + availW - pillW - 12, rawLx));
+            const pillY = Math.max(boxY + 12, Math.min(boxY + boxH - pillH - 12, rawLy));
+            const lineEndX = pillX + pillW < ax ? pillX + pillW : pillX > ax ? pillX : pillX + pillW / 2;
+            const lineEndY = pillY + pillH / 2;
 
-      ctx.font = `500 16px ${fontStack}`;
+            ctx.save();
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(lineEndX, lineEndY);
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(ax, ay, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.arc(ax, ay, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255,255,255,0.95)";
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(pillX, pillY, pillW, pillH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.font = `700 19px ${fontStack}`;
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(co.labelSi, pillX + 12, pillY + 6, pillW - 24);
+            ctx.font = `600 14px ${fontStack}`;
+            ctx.fillStyle = "#475569";
+            ctx.fillText(co.labelEn, pillX + 12, pillY + 29, pillW - 24);
+            ctx.restore();
+          });
+        }
+
+        // Bottom Student Copy / Colouring Practice Notes Lines
+        const noteY = boxY + boxH + 46;
+        ctx.textAlign = "left";
+        ctx.font = `700 22px ${fontStack}`;
+        ctx.fillStyle = accent;
+        ctx.fillText(
+          showLabels
+            ? "සටහන් / Notes (Write 3 facts you learned):"
+            : "රූපයේ කොටස් නම් කරන්න / Label the parts of the diagram:",
+          pad,
+          noteY
+        );
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        for (let line = 0; line < 6; line++) {
+          const ly = noteY + 58 + line * 52;
+          if (ly > hPx - 78) break;
+          ctx.beginPath();
+          ctx.moveTo(pad, ly);
+          ctx.lineTo(wPx - pad, ly);
+          ctx.stroke();
+        }
+      }
+
+      // ─── LAYOUT 2: 2-Panel Cultural Poster ───────────────────────────
+      else if (layout === "poster" && sheet.posterPanels && sheet.posterPanels.length > 0) {
+        const panelGap = 32;
+        const pCount = sheet.posterPanels.length;
+        const pH = (availH - panelGap * (pCount - 1)) / pCount;
+
+        sheet.posterPanels.forEach((panel, idx) => {
+          const py = startY + idx * (pH + panelGap);
+          ctx.save();
+          ctx.fillStyle = "#fffdf8";
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 4;
+          if (showCutGuides) ctx.setLineDash([14, 10]);
+          ctx.beginPath();
+          ctx.roundRect(pad, py, availW, pH, 20);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const img = panel.imageSrc ? imgMap.get(panel.imageSrc) : null;
+          const picMaxH = pH - (showLabels ? 165 : 64);
+          const picMaxW = availW - 80;
+          if (img) {
+            const asp = img.naturalWidth / Math.max(1, img.naturalHeight);
+            let dw = picMaxW;
+            let dh = dw / asp;
+            if (dh > picMaxH) {
+              dh = picMaxH;
+              dw = dh * asp;
+            }
+            const px = pad + (availW - dw) / 2;
+            const imgY = py + 28 + (picMaxH - dh) / 2;
+            if (bwMode) {
+              const stamp = createOutlineStamp((octx, s) => {
+                let sw = s * 0.92;
+                let sh = sw / asp;
+                if (sh > s * 0.92) {
+                  sh = s * 0.92;
+                  sw = sh * asp;
+                }
+                octx.drawImage(img, (s - sw) / 2, (s - sh) / 2, sw, sh);
+              }, 340);
+              ctx.drawImage(stamp, px, imgY, dw, dh);
+            } else {
+              ctx.drawImage(img, px, imgY, dw, dh);
+            }
+          }
+
+          if (showLabels) {
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.font = `800 30px ${fontStack}`;
+            ctx.fillStyle = accent;
+            ctx.fillText(panel.titleSi, wPx / 2, py + pH - 122, availW - 48);
+            ctx.font = `700 20px ${fontStack}`;
+            ctx.fillStyle = "#334155";
+            ctx.fillText(panel.titleEn, wPx / 2, py + pH - 82, availW - 48);
+            if (panel.captionSi) {
+              ctx.font = `500 18px ${fontStack}`;
+              ctx.fillStyle = "#64748b";
+              ctx.fillText(panel.captionSi, wPx / 2, py + pH - 48, availW - 48);
+            }
+          }
+          ctx.restore();
+        });
+      }
+
+      // ─── LAYOUT 3: Adaptive Cut-and-Paste Grid (4/6/9/12/15 items) ───
+      else {
+        const cols = sheet.cols || 3;
+        const rows = Math.max(1, Math.ceil(sheet.items.length / cols));
+        const gap = rows >= 5 ? 14 : 20;
+        const cellW = (availW - gap * (cols - 1)) / cols;
+        const cellH = Math.min(rows >= 4 ? 330 : 395, (availH - gap * (rows - 1)) / rows);
+        const totalGridH = rows * cellH + (rows - 1) * gap;
+        const gridTop = startY + (availH - totalGridH) / 2;
+
+        sheet.items.forEach((item, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const x = pad + col * (cellW + gap);
+          const y = gridTop + row * (cellH + gap);
+
+          ctx.save();
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = showCutGuides ? "#64748b" : accent;
+          ctx.lineWidth = showCutGuides ? 2.6 : 3.2;
+          if (showCutGuides) ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.roundRect(x, y, cellW, cellH, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const picBox = Math.min(cellW * 0.78, cellH * (showLabels ? 0.61 : 0.78));
+          const picCx = x + cellW / 2;
+          const picCy = y + cellH * (showLabels ? 0.39 : 0.5);
+          const loadedImg = item.imageSrc ? imgMap.get(item.imageSrc) : null;
+
+          const drawGraphic = (tctx: CanvasRenderingContext2D, s: number, cx: number, cy: number) => {
+            tctx.save();
+            tctx.globalAlpha = 1;
+            tctx.fillStyle = "#0f172a";
+            if (loadedImg) {
+              const aspect = loadedImg.naturalWidth / Math.max(1, loadedImg.naturalHeight);
+              let dw = s;
+              let dh = s;
+              if (aspect > 1) dh = dw / aspect;
+              else dw = dh * aspect;
+              tctx.drawImage(loadedImg, cx - dw / 2, cy - dh / 2, dw, dh);
+            } else {
+              tctx.font = `${Math.round(s * 0.70)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+              tctx.textAlign = "center";
+              tctx.textBaseline = "middle";
+              tctx.fillText(item.emoji, cx, cy);
+            }
+            tctx.restore();
+          };
+
+          if (bwMode) {
+            const outline = createOutlineStamp(
+              (octx, s) => drawGraphic(octx, s * 0.88, s / 2, s / 2),
+              picBox
+            );
+            ctx.drawImage(outline, picCx - picSizeSafe(picBox) / 2, picCy - picSizeSafe(picBox) / 2, picSizeSafe(picBox), picSizeSafe(picBox));
+          } else {
+            drawGraphic(ctx, picBox, picCx, picCy);
+          }
+
+          if (showLabels) {
+            const siPx = rows >= 4 ? 19 : 22;
+            const enPx = rows >= 4 ? 14 : 17;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.font = `700 ${siPx}px ${fontStack}`;
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(item.labelSi, x + cellW / 2, y + cellH * 0.73, cellW - 18);
+            ctx.font = `600 ${enPx}px ${fontStack}`;
+            ctx.fillStyle = "#475569";
+            ctx.fillText(item.labelEn, x + cellW / 2, y + cellH * 0.85, cellW - 18);
+          }
+          ctx.restore();
+        });
+      }
+
+      ctx.font = `500 15px ${fontStack}`;
       ctx.fillStyle = "#94a3b8";
       ctx.textAlign = "center";
-      ctx.fillText("Cut along dashed lines to paste in your Environment book  ·  A4 Print Ready", wPx / 2, hPx - 34);
+      ctx.fillText(
+        layout === "grid"
+          ? "Cut along dashed lines to paste in your Environment book  ·  A4 Print Ready"
+          : "Sri Lankan Environment Studies (පරිසරය)  ·  A4 Print Ready Sheet",
+        wPx / 2,
+        hPx - 32
+      );
       return c;
     },
     [bwMode, showLabels, showCutGuides]
   );
+
+  // Render exact A4 Canvas inside Preview Modal so Preview == PDF == Print 100%!
+  useEffect(() => {
+    if (!previewEnv) return;
+    let cancelled = false;
+    setPreviewLoading(true);
+    renderEnvSheetCanvas(previewEnv)
+      .then((c) => {
+        if (cancelled || !previewCanvasRef.current) return;
+        const dst = previewCanvasRef.current;
+        dst.width = c.width;
+        dst.height = c.height;
+        const ctx = dst.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, dst.width, dst.height);
+          ctx.drawImage(c, 0, 0);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewEnv, renderEnvSheetCanvas]);
 
   const exportEnvPdf = async (sheet: EnvironmentSheetDef) => {
     if (isTrial) {
@@ -529,11 +796,11 @@ export function ColouringLibraryScreen({
       <div className="no-print rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
-            පරිසරය පින්තූර පත්‍ර · GRADE 1–4 &amp; COLOURING
+            පරිසරය පින්තූර පත්‍ර · GRADE 1–4 SYLLABUS, DIAGRAMS &amp; CUSTOM SHEET BUILDER
           </p>
           <h1 className="text-xl font-extrabold mt-0.5">වර්ණ පින්තූර පුස්තකාලය · Picture Library</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            {ENVIRONMENT_SHEETS.length} unique Sri Lankan Environment cutout sheets (with real studio photos &amp; custom art) + upgraded line-art colouring pages + Photo → Outline converter
+            {ENVIRONMENT_SHEETS.length} Sri Lankan Environment cutout sheets (all Grade 1–4 lessons + 4 labeled textbook diagrams) · Build your own photo sheets · Colouring &amp; Outline tools
           </p>
         </div>
 
@@ -541,6 +808,7 @@ export function ColouringLibraryScreen({
           {(
             [
               ["env", `Environment Sheets (${ENVIRONMENT_SHEETS.length})`, ImageIcon],
+              ["builder", "Custom රූප කොළ Builder", Layers],
               ["line-art", `Line-Art Colouring (${LINE_ART_SHEETS.length})`, Palette],
               ["converter", "Photo → Outline", Upload],
             ] as const
@@ -561,33 +829,55 @@ export function ColouringLibraryScreen({
         </div>
       </div>
 
-      {/* Tab 1: Sri Lankan Environment Picture Cutout Sheets */}
+      {/* Tab 1: Full Grade 1-4 Sri Lankan Environment Picture Cutout Sheets */}
       {tab === "env" && (
         <div className="space-y-4">
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[240px] max-w-md">
-                <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 top-2.5" />
-                <input
-                  id="env-search"
-                  name="envSearch"
-                  aria-label="Search Environment picture sheets"
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search lesson or topic (සතුන්, පලතුරු, School, Water)..."
-                  className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] pl-9 pr-3 text-xs outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 top-2.5" />
+                  <input
+                    id="env-search"
+                    name="envSearch"
+                    aria-label="Search Environment picture sheets"
+                    type="text"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setVisibleCount(24);
+                    }}
+                    placeholder="Search lesson or sheet (සතුන්, වද මල, School, Water)..."
+                    className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] pl-9 pr-3 text-xs outline-none"
+                  />
+                </div>
+                <select
+                  id="env-lesson-filter"
+                  aria-label="Filter by lesson"
+                  value={lessonFilter}
+                  onChange={(e) => {
+                    setLessonFilter(e.target.value);
+                    setVisibleCount(24);
+                  }}
+                  className="h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-3 text-xs font-semibold outline-none max-w-[250px]"
+                >
+                  <option value="All lessons">All lessons ({lessonsForGrade.length})</option>
+                  {lessonsForGrade.map(([en, si]) => (
+                    <option key={en} value={en}>
+                      {si} · {en}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <label htmlFor="env-bw" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
                   <input id="env-bw" name="bwMode" type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
-                  B&amp;W Outline mode
+                  B&amp;W Outline
                 </label>
                 <label htmlFor="env-labels" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
                   <input id="env-labels" name="showLabels" type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
-                  Show Sinhala/EN labels
+                  Show labels
                 </label>
                 <label htmlFor="env-cut" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
                   <input id="env-cut" name="showCutGuides" type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
@@ -596,77 +886,128 @@ export function ColouringLibraryScreen({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {["All sheets", ...ENV_GRADES].map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGradeFilter(g)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                    gradeFilter === g
-                      ? "bg-[var(--primary-blue)] text-white"
-                      : "bg-[var(--surface-input)] text-[var(--muted)]"
-                  }`}
-                >
-                  {g} (
-                  {g === "All sheets"
-                    ? ENVIRONMENT_SHEETS.length
-                    : ENVIRONMENT_SHEETS.filter((s) => s.grade === g).length}
-                  )
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {["All sheets", ...ENV_GRADES].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      setGradeFilter(g);
+                      setLessonFilter("All lessons");
+                      setVisibleCount(24);
+                    }}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
+                      gradeFilter === g
+                        ? "bg-[var(--primary-blue)] text-white"
+                        : "bg-[var(--surface-input)] text-[var(--muted)]"
+                    }`}
+                  >
+                    {g} (
+                    {g === "All sheets"
+                      ? ENVIRONMENT_SHEETS.length
+                      : ENVIRONMENT_SHEETS.filter((s) => s.grade === g).length}
+                    )
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] font-bold text-[var(--muted)]">
+                Showing {shownEnvSheets.length} of {filteredEnvSheets.length} sheets
+              </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredEnvSheets.map((sheet) => (
+            {shownEnvSheets.map((sheet) => (
               <div
                 key={sheet.id}
                 className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 flex flex-col gap-3"
               >
-                <div
-                  className={`rounded-xl border bg-white p-2.5 grid grid-cols-3 gap-1.5 ${
-                    showCutGuides ? "border-dashed border-slate-400" : "border-slate-200"
-                  }`}
-                >
-                  {sheet.items.slice(0, 6).map((it, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-lg bg-slate-50/70 border border-slate-200/80 py-1.5 px-1 text-center flex flex-col items-center justify-center min-h-[58px]"
-                    >
-                      {it.imageSrc ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={it.imageSrc}
-                          alt={it.labelEn}
-                          className={`w-10 h-10 object-contain rounded ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
-                        />
-                      ) : (
-                        <span
-                          className={`text-2xl leading-none block ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
-                        >
-                          {it.emoji}
+                {/* Realistic Miniature A4 Paper Sheet Preview */}
+                {sheet.layout === "diagram" && sheet.diagramSrc ? (
+                  <div className="rounded-xl border border-slate-300 bg-white p-2 h-[142px] flex items-center justify-center overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={sheet.diagramSrc}
+                      alt={sheet.titleEn}
+                      className={`max-h-full max-w-full object-contain ${bwMode ? "grayscale contrast-150" : ""}`}
+                    />
+                  </div>
+                ) : sheet.layout === "poster" && sheet.posterPanels ? (
+                  <div className="rounded-xl border border-slate-300 bg-white p-2 h-[142px] grid grid-cols-2 gap-1.5 overflow-hidden">
+                    {sheet.posterPanels.map((p, i) => (
+                      <div key={i} className="rounded-lg border border-dashed border-slate-300 p-1.5 flex flex-col items-center justify-center">
+                        {p.imageSrc && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={p.imageSrc}
+                            alt={p.titleEn}
+                            className={`max-h-[76px] max-w-full object-contain ${bwMode ? "grayscale contrast-150" : ""}`}
+                          />
+                        )}
+                        <span className="text-[9px] font-bold text-slate-700 truncate w-full text-center mt-1">
+                          {p.titleSi}
                         </span>
-                      )}
-                      {showLabels && (
-                        <span className="block w-full text-[9px] font-bold text-slate-700 truncate mt-0.5">
-                          {it.labelSi}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={`rounded-xl border bg-white p-2.5 grid grid-cols-3 gap-1.5 min-h-[142px] ${
+                      showCutGuides ? "border-dashed border-slate-400" : "border-slate-200"
+                    }`}
+                  >
+                    {sheet.items.slice(0, 6).map((it, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-lg bg-slate-50/70 border border-slate-200/80 py-1.5 px-1 text-center flex flex-col items-center justify-center"
+                      >
+                        {it.imageSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={it.imageSrc}
+                            alt={it.labelEn}
+                            className={`w-10 h-10 object-contain rounded ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
+                          />
+                        ) : (
+                          <span
+                            className={`text-2xl leading-none block ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
+                          >
+                            {it.emoji}
+                          </span>
+                        )}
+                        {showLabels && (
+                          <span className="block w-full text-[9px] font-bold text-slate-700 truncate mt-0.5">
+                            {it.labelSi}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex-1">
-                  <span
-                    className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-white"
-                    style={{ backgroundColor: sheet.accent }}
-                  >
-                    {sheet.grade} · {sheet.lessonSi}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-white"
+                      style={{ backgroundColor: sheet.accent }}
+                    >
+                      {sheet.grade} · {sheet.lessonSi}
+                    </span>
+                    {sheet.layout && sheet.layout !== "grid" && (
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9.5px] font-bold uppercase">
+                        {sheet.layout}
+                      </span>
+                    )}
+                  </div>
                   <h3 className="text-sm font-extrabold mt-1">{sheet.titleSi}</h3>
                   <p className="text-[11px] text-[var(--muted)]">
-                    {sheet.titleEn} · {sheet.items.length} pictures
+                    {sheet.titleEn} ·{" "}
+                    {sheet.layout === "diagram"
+                      ? `${sheet.callouts?.length || 0} labeled parts`
+                      : sheet.layout === "poster"
+                      ? "2-panel A4 poster"
+                      : `${sheet.items.length} cutout pictures`}
                   </p>
                 </div>
 
@@ -697,10 +1038,37 @@ export function ColouringLibraryScreen({
               </div>
             ))}
           </div>
+
+          {visibleCount < filteredEnvSheets.length && (
+            <div className="text-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 24)}
+                className="px-5 py-2.5 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] text-xs font-bold hover:bg-[var(--primary-blue)]/10 cursor-pointer"
+              >
+                තවත් පත්‍ර බලන්න · Show more sheets ({filteredEnvSheets.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Tab 2: Classic Black & White Line-Art Colouring Pages */}
+      {/* Tab 2: Custom Photo රූප කොළ Builder */}
+      {tab === "builder" && (
+        <CustomEnvSheetBuilder
+          bwMode={bwMode}
+          showLabels={showLabels}
+          showCutGuides={showCutGuides}
+          onChangeBw={setBwMode}
+          onChangeLabels={setShowLabels}
+          onChangeCut={setShowCutGuides}
+          renderSheetCanvas={renderEnvSheetCanvas}
+          isTrial={isTrial}
+          onRequestUpgrade={onRequestUpgrade}
+        />
+      )}
+
+      {/* Tab 3: Classic Black & White Line-Art Colouring Pages */}
       {tab === "line-art" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {LINE_ART_SHEETS.map((sheet) => (
@@ -748,7 +1116,7 @@ export function ColouringLibraryScreen({
         </div>
       )}
 
-      {/* Tab 3: On-Device Photo -> Colouring Outline Converter */}
+      {/* Tab 4: On-Device Photo -> Colouring Outline Converter */}
       {tab === "converter" && (
         <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -838,70 +1206,57 @@ export function ColouringLibraryScreen({
         </div>
       )}
 
-      {/* Environment Sheet Preview Modal */}
+      {/* Exact A4 Canvas Preview Modal (Matches PDF/PNG/Print 100%!) */}
       {previewEnv && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white text-slate-900 p-6 shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setPreviewEnv(null)}
-              aria-label="Close preview"
-              className="absolute right-4 top-4 p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="border-b pb-3 mb-3 pr-8">
-              <p className="text-xs font-bold uppercase" style={{ color: previewEnv.accent }}>
-                {previewEnv.grade} · {previewEnv.lessonSi} ({previewEnv.lessonEn})
-              </p>
-              <h3 className="text-lg font-extrabold">
-                {previewEnv.titleSi} — {previewEnv.titleEn}
-              </h3>
-              <div className="flex flex-wrap gap-4 mt-2.5 text-xs text-slate-700 font-semibold">
-                <label htmlFor="modal-bw" className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input id="modal-bw" type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
-                  B&amp;W Outline (PDF/Print uses true edges)
-                </label>
-                <label htmlFor="modal-labels" className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input id="modal-labels" type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
-                  Show labels
-                </label>
-                <label htmlFor="modal-cut" className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input id="modal-cut" type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
-                  Dashed cut lines
-                </label>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-2">
-              {previewEnv.items.map((it, idx) => (
-                <div
-                  key={idx}
-                  className={`rounded-xl bg-white border p-3.5 text-center flex flex-col items-center justify-center ${
-                    showCutGuides ? "border-dashed border-slate-400" : "border-slate-200"
-                  }`}
-                >
-                  {it.imageSrc ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={it.imageSrc}
-                      alt={it.labelEn}
-                      className={`w-24 h-24 object-contain rounded ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
-                    />
-                  ) : (
-                    <span className={`text-5xl block my-3 ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}>
-                      {it.emoji}
-                    </span>
-                  )}
-                  {showLabels && (
-                    <>
-                      <p className="text-xs font-bold mt-2">{it.labelSi}</p>
-                      <p className="text-[11px] text-slate-500">{it.labelEn}</p>
-                    </>
-                  )}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="w-full max-w-3xl max-h-[94vh] flex flex-col rounded-2xl bg-white text-slate-900 shadow-2xl relative overflow-hidden">
+            <div className="flex items-start justify-between gap-2 px-5 pt-4 pb-3 border-b shrink-0">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase" style={{ color: previewEnv.accent }}>
+                  {previewEnv.grade} · {previewEnv.lessonSi} ({previewEnv.lessonEn})
+                </p>
+                <h3 className="text-base sm:text-lg font-extrabold truncate">
+                  {previewEnv.titleSi} — {previewEnv.titleEn}
+                </h3>
+                <div className="flex flex-wrap gap-3.5 mt-1.5 text-xs text-slate-700 font-semibold">
+                  <label htmlFor="modal-bw" className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input id="modal-bw" type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
+                    B&amp;W Outline
+                  </label>
+                  <label htmlFor="modal-labels" className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input id="modal-labels" type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
+                    Show labels
+                  </label>
+                  <label htmlFor="modal-cut" className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input id="modal-cut" type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
+                    Dashed cut lines
+                  </label>
                 </div>
-              ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewEnv(null)}
+                aria-label="Close preview"
+                className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 mt-5 pt-3 border-t">
+
+            <div className="flex-1 overflow-y-auto bg-slate-100 p-3 sm:p-4 flex justify-center relative">
+              {previewLoading && (
+                <span className="absolute top-5 right-5 z-10 px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
+                  Rendering A4...
+                </span>
+              )}
+              <canvas
+                ref={previewCanvasRef}
+                className="w-full max-w-[540px] h-auto rounded-lg shadow-lg bg-white"
+                style={{ aspectRatio: "210 / 297" }}
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 px-5 py-3 border-t bg-white shrink-0">
               <button
                 type="button"
                 onClick={() => exportEnvPng(previewEnv)}
@@ -971,4 +1326,8 @@ export function ColouringLibraryScreen({
       )}
     </div>
   );
+}
+
+function picSizeSafe(val: number): number {
+  return Math.max(48, val);
 }
