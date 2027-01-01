@@ -25,20 +25,216 @@ interface LineArtSheet {
 
 function makeLineArtSvg(body: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect width="300" height="220" fill="#ffffff"/>${body}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" fill="none" stroke="#111827" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect width="360" height="260" fill="#ffffff"/>${body}</svg>`
   )}`;
 }
 
 const LINE_ART_SHEETS: LineArtSheet[] = [
-  { id: "la-house", lesson: "Our home", title: "Village House & Garden", titleSi: "අපේ නිවස", svgDataUrl: makeLineArtSvg(`<path d="M55 110 L150 40 L245 110 Z"/><rect x="75" y="110" width="150" height="85"/><rect x="130" y="140" width="40" height="55"/><rect x="92" y="132" width="26" height="24"/><rect x="182" y="132" width="26" height="24"/><circle cx="245" cy="48" r="20"/>`) },
-  { id: "la-bag", lesson: "School", title: "School Bag & Books", titleSi: "පාසල් බෑගය", svgDataUrl: makeLineArtSvg(`<rect x="85" y="65" width="130" height="125" rx="22"/><path d="M120 65 V45 C120 32 180 32 180 45 V65"/><rect x="108" y="115" width="84" height="50" rx="8"/><path d="M85 95 H215"/>`) },
-  { id: "la-butterfly", lesson: "Animals", title: "Garden Butterfly", titleSi: "සමනලයා", svgDataUrl: makeLineArtSvg(`<ellipse cx="150" cy="115" rx="10" ry="52"/><circle cx="150" cy="54" r="11"/><path d="M144 45 L130 24 M156 45 L170 24"/><path d="M140 85 C85 40 48 88 92 120 C58 145 96 188 140 140"/><path d="M160 85 C215 40 252 88 208 120 C242 145 204 188 160 140"/><circle cx="102" cy="92" r="12"/><circle cx="198" cy="92" r="12"/>`) },
-  { id: "la-flower", lesson: "Plants", title: "Blooming Flower Pot", titleSi: "මල් පෝච්චිය", svgDataUrl: makeLineArtSvg(`<polygon points="105,135 195,135 180,195 120,195"/><path d="M150 135 V78"/><circle cx="150" cy="64" r="14"/><circle cx="150" cy="36" r="14"/><circle cx="176" cy="56" r="14"/><circle cx="166" cy="84" r="14"/><circle cx="134" cy="84" r="14"/><circle cx="124" cy="56" r="14"/><path d="M150 118 Q182 106 186 122 Q165 130 150 118"/>`) },
-  { id: "la-boat", lesson: "Water", title: "Paper Boat on Waves", titleSi: "කඩදාසි බෝට්ටුව", svgDataUrl: makeLineArtSvg(`<polygon points="60,125 240,125 210,168 90,168"/><polygon points="150,42 150,125 88,125"/><polygon points="150,55 212,125 150,125"/><path d="M30 185 Q65 170 100 185 T170 185 T240 185 T280 185"/>`) },
-  { id: "la-bus", lesson: "Transport", title: "School Bus", titleSi: "පාසල් බස් රථය", svgDataUrl: makeLineArtSvg(`<rect x="40" y="65" width="220" height="95" rx="16"/><rect x="60" y="82" width="40" height="32" rx="4"/><rect x="112" y="82" width="40" height="32" rx="4"/><rect x="164" y="82" width="40" height="32" rx="4"/><rect x="216" y="82" width="32" height="44" rx="4"/><circle cx="90" cy="164" r="20"/><circle cx="210" cy="164" r="20"/>`) },
-  { id: "la-fruit", lesson: "Food", title: "Fresh Fruit Basket", titleSi: "පළතුරු කූඩය", svgDataUrl: makeLineArtSvg(`<path d="M65 115 H235 L212 182 H88 Z"/><path d="M90 115 C90 55 210 55 210 115"/><circle cx="120" cy="100" r="22"/><circle cx="165" cy="96" r="24"/><circle cx="195" cy="104" r="18"/>`) },
-  { id: "la-rainbow", lesson: "Sky", title: "Sun, Clouds & Rainbow", titleSi: "හිරු සහ දේදුන්න", svgDataUrl: makeLineArtSvg(`<path d="M55 165 A95 95 0 0 1 245 165"/><path d="M78 165 A72 72 0 0 1 222 165"/><circle cx="235" cy="54" r="22"/><path d="M50 165 C35 165 30 142 50 138 C55 120 85 122 92 138 C110 140 110 165 92 165 Z"/>`) },
+  {
+    id: "la-house",
+    lesson: "Our home",
+    title: "Village House & Garden",
+    titleSi: "අපේ නිවස සහ වත්ත",
+    svgDataUrl: makeLineArtSvg(`
+      <circle cx="298" cy="48" r="22"/><path d="M298 16 V22 M298 74 V80 M266 48 H272 M324 48 H330 M276 26 L280 30 M316 66 L320 70 M276 70 L280 66 M316 30 L320 26"/>
+      <path d="M40 58 C28 58 26 42 40 40 C44 26 68 28 74 40 C88 42 88 58 74 58 Z"/>
+      <path d="M72 132 L180 64 L288 132 Z"/><path d="M104 112 H256 M88 124 H272"/>
+      <rect x="94" y="132" width="172" height="84"/><rect x="160" y="160" width="40" height="56" rx="4"/><circle cx="192" cy="190" r="3"/>
+      <rect x="112" y="152" width="32" height="28" rx="3"/><path d="M128 152 V180 M112 166 H144"/>
+      <rect x="216" y="152" width="32" height="28" rx="3"/><path d="M232 152 V180 M216 166 H248"/>
+      <path d="M210 83 V66 H232 V97"/>
+      <path d="M168 216 Q160 238 148 250 M192 216 Q200 238 212 250"/>
+      <rect x="26" y="216" width="308" height="0.5"/>
+      <path d="M36 216 V150 M50 216 V140"/><path d="M43 142 C18 118 8 136 16 146 M43 142 C24 106 42 98 52 118 M43 142 C68 110 84 128 70 144 M43 142 C68 140 78 156 58 158"/>
+      <circle cx="308" cy="196" r="6"/><circle cx="300" cy="192" r="5"/><circle cx="316" cy="192" r="5"/><circle cx="304" cy="204" r="5"/><circle cx="312" cy="204" r="5"/><path d="M308 206 V216"/>
+      <path d="M12 216 V196 M24 216 V196 M266 216 V196 M278 216 V196 M290 216 V196 M324 216 V196 M336 216 V196 M348 216 V196 M10 202 H92 M266 202 H350"/>
+    `),
+  },
+  {
+    id: "la-bag",
+    lesson: "School",
+    title: "School Bag & Books",
+    titleSi: "පාසල් බෑගය සහ පොත්",
+    svgDataUrl: makeLineArtSvg(`
+      <rect x="132" y="28" width="20" height="72" rx="3"/><path d="M132 42 H140 M132 56 H138 M132 70 H140 M132 84 H138"/>
+      <polygon points="168,30 182,30 182,84 175,96 168,84"/><path d="M168 42 H182"/>
+      <rect x="200" y="34" width="38" height="62" rx="4"/><path d="M208 48 H230 M208 60 H226"/>
+      <rect x="92" y="74" width="176" height="156" rx="28"/>
+      <path d="M144 74 V50 C144 36 216 36 216 50 V74"/>
+      <path d="M92 126 Q180 144 268 126"/>
+      <rect x="122" y="148" width="116" height="62" rx="12"/><path d="M122 170 H238"/><circle cx="180" cy="188" r="10"/><polygon points="180,181 182,186 187,186 183,189 184,194 180,191 176,194 177,189 173,186 178,186"/>
+      <rect x="68" y="146" width="24" height="58" rx="10"/><rect x="268" y="146" width="24" height="58" rx="10"/>
+      <path d="M108 134 V142 M252 134 V142"/>
+      <rect x="28" y="218" width="44" height="12" rx="3"/><rect x="288" y="206" width="48" height="24" rx="4"/><path d="M294 214 H330"/>
+    `),
+  },
+  {
+    id: "la-butterfly",
+    lesson: "Animals",
+    title: "Garden Butterfly",
+    titleSi: "සමනලයා",
+    svgDataUrl: makeLineArtSvg(`
+      <ellipse cx="180" cy="126" rx="11" ry="62"/><path d="M170 100 H190 M169 118 H191 M170 136 H190 M172 154 H188"/>
+      <circle cx="180" cy="54" r="13"/><circle cx="175" cy="51" r="2"/><circle cx="185" cy="51" r="2"/>
+      <path d="M174 42 C164 26 146 20 138 28 M186 42 C196 26 214 20 222 28"/><circle cx="137" cy="29" r="4"/><circle cx="223" cy="29" r="4"/>
+      <path d="M169 86 C112 22 44 64 68 122 C82 146 132 134 169 124"/>
+      <path d="M191 86 C248 22 316 64 292 122 C278 146 228 134 191 124"/>
+      <path d="M169 128 C118 132 80 176 106 206 C132 230 162 198 171 168"/>
+      <path d="M191 128 C242 132 280 176 254 206 C228 230 198 198 189 168"/>
+      <circle cx="116" cy="92" r="18"/><circle cx="116" cy="92" r="8"/><circle cx="88" cy="108" r="8"/>
+      <circle cx="244" cy="92" r="18"/><circle cx="244" cy="92" r="8"/><circle cx="272" cy="108" r="8"/>
+      <ellipse cx="132" cy="176" rx="14" ry="18" transform="rotate(-24 132 176)"/>
+      <ellipse cx="228" cy="176" rx="14" ry="18" transform="rotate(24 228 176)"/>
+      <circle cx="52" cy="204" r="7"/><circle cx="42" cy="196" r="6"/><circle cx="62" cy="196" r="6"/><circle cx="46" cy="212" r="6"/><circle cx="58" cy="212" r="6"/><path d="M52 218 V242"/>
+      <circle cx="308" cy="212" r="6"/><circle cx="299" cy="205" r="5"/><circle cx="317" cy="205" r="5"/><circle cx="302" cy="220" r="5"/><circle cx="314" cy="220" r="5"/><path d="M308 225 V242"/>
+    `),
+  },
+  {
+    id: "la-flower",
+    lesson: "Plants",
+    title: "Blooming Flower Pot",
+    titleSi: "මල් පෝච්චිය",
+    svgDataUrl: makeLineArtSvg(`
+      <path d="M126 164 H234 L218 232 H142 Z"/><rect x="116" y="150" width="128" height="16" rx="5"/>
+      <path d="M138 190 Q180 202 222 190"/><path d="M142 212 Q180 222 218 212"/>
+      <path d="M180 150 V86 M180 150 C148 134 128 112 122 92 M180 150 C212 134 232 112 238 92"/>
+      <path d="M180 132 C152 124 140 138 164 142 Z M180 120 C208 112 220 126 196 130 Z"/>
+      <circle cx="180" cy="68" r="14"/><circle cx="180" cy="40" r="15"/><circle cx="204" cy="54" r="15"/><circle cx="204" cy="82" r="15"/><circle cx="180" cy="96" r="15"/><circle cx="156" cy="82" r="15"/><circle cx="156" cy="54" r="15"/>
+      <circle cx="114" cy="84" r="9"/><circle cx="114" cy="66" r="9"/><circle cx="130" cy="75" r="9"/><circle cx="130" cy="93" r="9"/><circle cx="114" cy="102" r="9"/><circle cx="98" cy="93" r="9"/><circle cx="98" cy="75" r="9"/>
+      <circle cx="246" cy="84" r="9"/><circle cx="246" cy="66" r="9"/><circle cx="262" cy="75" r="9"/><circle cx="262" cy="93" r="9"/><circle cx="246" cy="102" r="9"/><circle cx="230" cy="93" r="9"/><circle cx="230" cy="75" r="9"/>
+      <path d="M108 132 C84 124 78 140 100 146 Z M252 132 C276 124 282 140 260 146 Z"/>
+    `),
+  },
+  {
+    id: "la-boat",
+    lesson: "Water",
+    title: "Sailboat on Ocean Waves",
+    titleSi: "රුවල් බෝට්ටුව",
+    svgDataUrl: makeLineArtSvg(`
+      <circle cx="292" cy="52" r="22"/><path d="M292 18 V24 M292 80 V86 M258 52 H264 M320 52 H326 M268 28 L273 33 M311 71 L316 76"/>
+      <path d="M46 68 C32 68 30 50 46 48 C52 34 78 36 84 48 C98 50 98 68 82 68 Z"/>
+      <path d="M112 78 C118 70 124 70 130 78 C136 70 142 70 148 78"/>
+      <path d="M180 42 V154"/><polygon points="180,44 212,56 180,68"/>
+      <polygon points="174,64 174,148 106,148"/><polygon points="186,74 252,148 186,148"/>
+      <path d="M76 154 H284 L256 196 H104 Z"/><path d="M90 170 H270"/>
+      <circle cx="136" cy="182" r="5"/><circle cx="180" cy="182" r="5"/><circle cx="224" cy="182" r="5"/>
+      <path d="M22 206 Q54 190 86 206 T150 206 T214 206 T278 206 T342 206"/>
+      <path d="M16 226 Q54 210 92 226 T168 226 T244 226 T320 226 T348 226"/>
+    `),
+  },
+  {
+    id: "la-bus",
+    lesson: "Transport",
+    title: "School Bus",
+    titleSi: "පාසල් බස් රථය",
+    svgDataUrl: makeLineArtSvg(`
+      <path d="M46 64 C32 64 32 48 48 46 C54 32 76 34 82 46 C96 48 96 64 82 64 Z"/>
+      <path d="M44 102 Q44 82 68 82 H284 Q314 82 318 118 V176 H44 Z"/>
+      <rect x="64" y="100" width="44" height="36" rx="6"/><rect x="120" y="100" width="44" height="36" rx="6"/><rect x="176" y="100" width="44" height="36" rx="6"/>
+      <rect x="234" y="100" width="32" height="76" rx="4"/><path d="M250 100 V176"/>
+      <path d="M276 100 H304 Q310 100 312 136 H276 Z"/>
+      <path d="M44 150 H234 M276 150 H318"/>
+      <rect x="308" y="156" width="12" height="12" rx="3"/><rect x="38" y="156" width="8" height="14" rx="2"/>
+      <circle cx="104" cy="180" r="24"/><circle cx="104" cy="180" r="11"/>
+      <circle cx="264" cy="180" r="24"/><circle cx="264" cy="180" r="11"/>
+      <line x1="16" y1="206" x2="344" y2="206"/>
+      <path d="M32 224 H64 M104 224 H136 M176 224 H208 M248 224 H280 M320 224 H340"/>
+    `),
+  },
+  {
+    id: "la-fruit",
+    lesson: "Food",
+    title: "Fresh Fruit Basket",
+    titleSi: "පළතුරු කූඩය",
+    svgDataUrl: makeLineArtSvg(`
+      <path d="M88 134 C88 46 272 46 272 134"/><path d="M98 134 C98 62 262 62 262 134"/>
+      <path d="M114 134 C104 106 122 86 144 96 C158 84 176 100 166 134"/>
+      <path d="M144 96 V82 M146 86 C154 74 166 76 164 88 Z"/>
+      <path d="M174 134 C166 96 196 76 218 98 C232 114 224 134 214 134"/>
+      <path d="M196 86 C206 72 222 76 216 90 Z"/>
+      <circle cx="236" cy="116" r="10"/><circle cx="250" cy="118" r="9"/><circle cx="242" cy="128" r="9"/>
+      <circle cx="102" cy="122" r="14"/>
+      <path d="M68 134 H292 L262 214 H98 Z"/>
+      <path d="M78 156 H282 M86 178 H274 M94 198 H266"/>
+      <path d="M112 134 L126 214 M156 134 L162 214 M204 134 L198 214 M248 134 L234 214"/>
+    `),
+  },
+  {
+    id: "la-rainbow",
+    lesson: "Sky",
+    title: "Sun, Clouds & Rainbow",
+    titleSi: "හිරු, වලාකුළු සහ දේදුන්න",
+    svgDataUrl: makeLineArtSvg(`
+      <path d="M56 184 A124 124 0 0 1 304 184"/>
+      <path d="M76 184 A104 104 0 0 1 284 184"/>
+      <path d="M96 184 A84 84 0 0 1 264 184"/>
+      <path d="M116 184 A64 64 0 0 1 244 184"/>
+      <path d="M136 184 A44 44 0 0 1 224 184"/>
+      <circle cx="292" cy="54" r="24"/><circle cx="284" cy="49" r="2"/><circle cx="300" cy="49" r="2"/><path d="M283 60 Q292 68 301 60"/>
+      <path d="M292 18 V24 M292 84 V90 M256 54 H262 M322 54 H328 M266 28 L271 33 M313 75 L318 80 M266 80 L271 75 M313 33 L318 28"/>
+      <path d="M36 206 C18 206 16 178 36 176 C44 156 78 156 86 176 C108 178 106 206 86 206 Z"/>
+      <path d="M268 206 C250 206 248 178 268 176 C276 156 310 156 318 176 C340 178 338 206 318 206 Z"/>
+      <polygon points="180,34 184,46 196,46 186,53 190,65 180,58 170,65 174,53 164,46 176,46"/>
+      <polygon points="62,78 65,86 73,86 66,91 69,99 62,94 55,99 58,91 51,86 59,86"/>
+      <polygon points="222,74 225,82 233,82 226,87 229,95 222,90 215,95 218,87 211,82 219,82"/>
+    `),
+  },
 ];
+
+function loadImg(src?: string): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function createOutlineStamp(
+  drawFn: (ctx: CanvasRenderingContext2D, size: number) => void,
+  size: number
+): HTMLCanvasElement {
+  const s = Math.max(96, Math.min(300, Math.round(size)));
+  const c = document.createElement("canvas");
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, s, s);
+  drawFn(ctx, s);
+
+  const d = ctx.getImageData(0, 0, s, s).data;
+  const gray = new Float32Array(s * s);
+  for (let i = 0; i < s * s; i++) {
+    gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  }
+  const out = ctx.createImageData(s, s);
+  const thresh = 28;
+  for (let y = 1; y < s - 1; y++) {
+    for (let x = 1; x < s - 1; x++) {
+      const idx = y * s + x;
+      const gx =
+        -gray[(y - 1) * s + (x - 1)] + gray[(y - 1) * s + (x + 1)] -
+        2 * gray[y * s + (x - 1)] + 2 * gray[y * s + (x + 1)] -
+        gray[(y + 1) * s + (x - 1)] + gray[(y + 1) * s + (x + 1)];
+      const gy =
+        -gray[(y - 1) * s + (x - 1)] - 2 * gray[(y - 1) * s + x] - gray[(y - 1) * s + (x + 1)] +
+        gray[(y + 1) * s + (x - 1)] + 2 * gray[(y + 1) * s + x] + gray[(y + 1) * s + (x + 1)];
+      const mag = Math.sqrt(gx * gx + gy * gy);
+      const val = mag > thresh ? Math.max(15, 255 - Math.round((mag - thresh) * 4.5)) : 255;
+      const o = idx * 4;
+      out.data[o] = val;
+      out.data[o + 1] = val;
+      out.data[o + 2] = val;
+      out.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return c;
+}
 
 export function ColouringLibraryScreen({
   isTrial,
@@ -82,6 +278,18 @@ export function ColouringLibraryScreen({
           // safe fallback
         }
       }
+
+      // Preload all real images used in this sheet
+      const uniqueSrcs = Array.from(
+        new Set(sheet.items.map((it) => it.imageSrc || "").filter(Boolean))
+      );
+      const imgMap = new Map<string, HTMLImageElement | null>();
+      await Promise.all(
+        uniqueSrcs.map(async (src) => {
+          imgMap.set(src, await loadImg(src));
+        })
+      );
+
       const wPx = 1240;
       const hPx = 1754;
       const c = document.createElement("canvas");
@@ -119,9 +327,9 @@ export function ColouringLibraryScreen({
       const startY = pad + 178;
       const availW = wPx - pad * 2;
       const availH = hPx - startY - pad - 44;
-      const gap = 22;
+      const gap = 24;
       const cellW = (availW - gap * (cols - 1)) / cols;
-      const cellH = Math.min(360, (availH - gap * (rows - 1)) / rows);
+      const cellH = Math.min(390, (availH - gap * (rows - 1)) / rows);
       const totalGridH = rows * cellH + (rows - 1) * gap;
       const gridTop = startY + (availH - totalGridH) / 2;
 
@@ -132,7 +340,7 @@ export function ColouringLibraryScreen({
         const y = gridTop + row * (cellH + gap);
 
         ctx.save();
-        ctx.fillStyle = bwMode ? "#ffffff" : "#f8fafc";
+        ctx.fillStyle = bwMode ? "#ffffff" : "#ffffff";
         ctx.strokeStyle = showCutGuides ? "#64748b" : accent;
         ctx.lineWidth = showCutGuides ? 3 : 3.5;
         if (showCutGuides) ctx.setLineDash([12, 9]);
@@ -142,24 +350,50 @@ export function ColouringLibraryScreen({
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const emojiPx = Math.min(cellW * 0.48, cellH * (showLabels ? 0.5 : 0.65));
-        ctx.save();
-        if (bwMode) ctx.filter = "grayscale(100%) contrast(1.25)";
-        ctx.font = `${Math.round(emojiPx)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(item.emoji, x + cellW / 2, y + cellH * (showLabels ? 0.41 : 0.5));
-        ctx.restore();
+        const picBox = Math.min(cellW * 0.78, cellH * (showLabels ? 0.62 : 0.78));
+        const picCx = x + cellW / 2;
+        const picCy = y + cellH * (showLabels ? 0.39 : 0.5);
+        const loadedImg = item.imageSrc ? imgMap.get(item.imageSrc) : null;
+
+        const drawGraphic = (tctx: CanvasRenderingContext2D, s: number, cx: number, cy: number) => {
+          tctx.save();
+          tctx.globalAlpha = 1;
+          tctx.fillStyle = "#0f172a";
+          if (loadedImg) {
+            const aspect = loadedImg.naturalWidth / Math.max(1, loadedImg.naturalHeight);
+            let dw = s;
+            let dh = s;
+            if (aspect > 1) dh = dw / aspect;
+            else dw = dh * aspect;
+            tctx.drawImage(loadedImg, cx - dw / 2, cy - dh / 2, dw, dh);
+          } else {
+            tctx.font = `${Math.round(s * 0.72)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+            tctx.textAlign = "center";
+            tctx.textBaseline = "middle";
+            tctx.fillText(item.emoji, cx, cy);
+          }
+          tctx.restore();
+        };
+
+        if (bwMode) {
+          const outline = createOutlineStamp(
+            (octx, s) => drawGraphic(octx, s * 0.88, s / 2, s / 2),
+            picBox
+          );
+          ctx.drawImage(outline, picCx - picBox / 2, picCy - picBox / 2, picBox, picBox);
+        } else {
+          drawGraphic(ctx, picBox, picCx, picCy);
+        }
 
         if (showLabels) {
           ctx.textAlign = "center";
           ctx.textBaseline = "top";
           ctx.font = `700 22px ${fontStack}`;
           ctx.fillStyle = "#0f172a";
-          ctx.fillText(item.labelSi, x + cellW / 2, y + cellH * 0.72, cellW - 22);
+          ctx.fillText(item.labelSi, x + cellW / 2, y + cellH * 0.74, cellW - 22);
           ctx.font = `600 17px ${fontStack}`;
           ctx.fillStyle = "#475569";
-          ctx.fillText(item.labelEn, x + cellW / 2, y + cellH * 0.84, cellW - 22);
+          ctx.fillText(item.labelEn, x + cellW / 2, y + cellH * 0.85, cellW - 22);
         }
         ctx.restore();
       });
@@ -299,7 +533,7 @@ export function ColouringLibraryScreen({
           </p>
           <h1 className="text-xl font-extrabold mt-0.5">වර්ණ පින්තූර පුස්තකාලය · Picture Library</h1>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            {ENVIRONMENT_SHEETS.length} unique Sri Lankan Environment cutout sheets + line-art colouring pages + Photo → Outline converter
+            {ENVIRONMENT_SHEETS.length} unique Sri Lankan Environment cutout sheets (with real studio photos &amp; custom art) + upgraded line-art colouring pages + Photo → Outline converter
           </p>
         </div>
 
@@ -335,6 +569,9 @@ export function ColouringLibraryScreen({
               <div className="relative flex-1 min-w-[240px] max-w-md">
                 <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 top-2.5" />
                 <input
+                  id="env-search"
+                  name="envSearch"
+                  aria-label="Search Environment picture sheets"
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -344,16 +581,16 @@ export function ColouringLibraryScreen({
               </div>
 
               <div className="flex flex-wrap items-center gap-4 text-xs">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
-                  B&amp;W Colouring mode
+                <label htmlFor="env-bw" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                  <input id="env-bw" name="bwMode" type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
+                  B&amp;W Outline mode
                 </label>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
+                <label htmlFor="env-labels" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                  <input id="env-labels" name="showLabels" type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
                   Show Sinhala/EN labels
                 </label>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
+                <label htmlFor="env-cut" className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                  <input id="env-cut" name="showCutGuides" type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
                   Dashed cut lines
                 </label>
               </div>
@@ -395,15 +632,24 @@ export function ColouringLibraryScreen({
                   {sheet.items.slice(0, 6).map((it, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg bg-slate-50 border border-slate-200/80 py-2 text-center"
+                      className="rounded-lg bg-slate-50/70 border border-slate-200/80 py-1.5 px-1 text-center flex flex-col items-center justify-center min-h-[58px]"
                     >
-                      <span
-                        className={`text-2xl leading-none block ${bwMode ? "grayscale contrast-125" : ""}`}
-                      >
-                        {it.emoji}
-                      </span>
+                      {it.imageSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={it.imageSrc}
+                          alt={it.labelEn}
+                          className={`w-10 h-10 object-contain rounded ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
+                        />
+                      ) : (
+                        <span
+                          className={`text-2xl leading-none block ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
+                        >
+                          {it.emoji}
+                        </span>
+                      )}
                       {showLabels && (
-                        <span className="block text-[9px] font-bold text-slate-700 truncate px-1 mt-0.5">
+                        <span className="block w-full text-[9px] font-bold text-slate-700 truncate mt-0.5">
                           {it.labelSi}
                         </span>
                       )}
@@ -435,10 +681,10 @@ export function ColouringLibraryScreen({
                   <button
                     type="button"
                     onClick={() => exportEnvPdf(sheet)}
-                    className="px-2.5 py-1.5 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] font-bold cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] font-bold inline-flex items-center gap-1 cursor-pointer"
                     title="Download A4 PDF"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5" /> PDF
                   </button>
                   <button
                     type="button"
@@ -462,7 +708,7 @@ export function ColouringLibraryScreen({
               key={sheet.id}
               className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3"
             >
-              <div className="bg-white rounded-xl border border-slate-200 p-2 h-36 flex items-center justify-center">
+              <div className="bg-white rounded-xl border border-slate-200 p-2 h-40 flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={sheet.svgDataUrl} alt={sheet.title} className="max-h-full max-w-full object-contain" />
               </div>
@@ -473,18 +719,26 @@ export function ColouringLibraryScreen({
                 <p className="text-xs font-bold mt-1">{sheet.title}</p>
                 <p className="text-[11px] text-[var(--muted)]">{sheet.titleSi}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-1.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setPreviewLine(sheet)}
-                  className="flex-1 py-1.5 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                  className="flex-1 py-1.5 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5" /> Preview
                 </button>
                 <button
                   type="button"
+                  onClick={() => renderAndPrintImage(sheet.svgDataUrl, sheet.title, true)}
+                  className="px-2.5 py-1.5 rounded-xl border border-[var(--primary-blue)] text-[var(--primary-blue)] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  title="Download A4 PDF"
+                >
+                  <Download className="w-3.5 h-3.5" /> PDF
+                </button>
+                <button
+                  type="button"
                   onClick={() => renderAndPrintImage(sheet.svgDataUrl, sheet.title, false)}
-                  className="flex-1 py-1.5 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                  className="flex-1 py-1.5 rounded-xl bg-[var(--primary-blue)] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" /> Print
                 </button>
@@ -507,6 +761,8 @@ export function ColouringLibraryScreen({
             <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--primary-blue)] text-white text-xs font-bold cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Upload photo
               <input
+                id="converter-upload"
+                name="converterUpload"
                 type="file"
                 accept="image/*"
                 className="sr-only"
@@ -536,10 +792,12 @@ export function ColouringLibraryScreen({
               <div className="space-y-3 text-xs">
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span className="font-semibold">Line detail threshold</span>
+                    <label htmlFor="converter-threshold" className="font-semibold">Line detail threshold</label>
                     <span className="font-mono">{edgeThreshold}</span>
                   </div>
                   <input
+                    id="converter-threshold"
+                    name="edgeThreshold"
                     type="range"
                     min={15}
                     max={95}
@@ -592,23 +850,48 @@ export function ColouringLibraryScreen({
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="border-b pb-3 mb-4">
+            <div className="border-b pb-3 mb-3 pr-8">
               <p className="text-xs font-bold uppercase" style={{ color: previewEnv.accent }}>
                 {previewEnv.grade} · {previewEnv.lessonSi} ({previewEnv.lessonEn})
               </p>
               <h3 className="text-lg font-extrabold">
                 {previewEnv.titleSi} — {previewEnv.titleEn}
               </h3>
+              <div className="flex flex-wrap gap-4 mt-2.5 text-xs text-slate-700 font-semibold">
+                <label htmlFor="modal-bw" className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="modal-bw" type="checkbox" checked={bwMode} onChange={(e) => setBwMode(e.target.checked)} />
+                  B&amp;W Outline (PDF/Print uses true edges)
+                </label>
+                <label htmlFor="modal-labels" className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="modal-labels" type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
+                  Show labels
+                </label>
+                <label htmlFor="modal-cut" className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="modal-cut" type="checkbox" checked={showCutGuides} onChange={(e) => setShowCutGuides(e.target.checked)} />
+                  Dashed cut lines
+                </label>
+              </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-2">
               {previewEnv.items.map((it, idx) => (
                 <div
                   key={idx}
-                  className={`rounded-xl bg-slate-50 border p-4 text-center ${
+                  className={`rounded-xl bg-white border p-3.5 text-center flex flex-col items-center justify-center ${
                     showCutGuides ? "border-dashed border-slate-400" : "border-slate-200"
                   }`}
                 >
-                  <span className={`text-5xl block ${bwMode ? "grayscale contrast-125" : ""}`}>{it.emoji}</span>
+                  {it.imageSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={it.imageSrc}
+                      alt={it.labelEn}
+                      className={`w-24 h-24 object-contain rounded ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}
+                    />
+                  ) : (
+                    <span className={`text-5xl block my-3 ${bwMode ? "grayscale contrast-150 brightness-110" : ""}`}>
+                      {it.emoji}
+                    </span>
+                  )}
                   {showLabels && (
                     <>
                       <p className="text-xs font-bold mt-2">{it.labelSi}</p>

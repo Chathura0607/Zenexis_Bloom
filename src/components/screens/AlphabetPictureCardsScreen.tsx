@@ -45,6 +45,80 @@ function loadImg(src?: string): Promise<HTMLImageElement | null> {
   });
 }
 
+/**
+ * Splits off the first character for accent coloring ONLY when doing so cannot
+ * break an Indic grapheme cluster (e.g. Sinhala කු/කැ/කෝ or Tamil கா/வீ/மீ).
+ */
+function canHighlightLeadingLetter(word: string, letter: string, lang: AlphaCardLang): boolean {
+  if (!word || !letter) return false;
+  if (lang === "en") {
+    return word.toLowerCase().startsWith(letter.toLowerCase());
+  }
+  if (!word.startsWith(letter)) return false;
+  const nextChar = word.codePointAt(letter.length);
+  if (nextChar === undefined) return false;
+  // Sinhala combining vowel signs / virama / zwj
+  if (nextChar >= 0x0d80 && nextChar <= 0x0dff && (nextChar === 0x0dca || (nextChar >= 0x0dcf && nextChar <= 0x0ddf) || nextChar === 0x0df2 || nextChar === 0x0df3 || nextChar === 0x0d82 || nextChar === 0x0d83)) {
+    return false;
+  }
+  // Tamil combining vowel signs / pulli
+  if (nextChar >= 0x0bbe && nextChar <= 0x0bcd) return false;
+  // Zero-width joiner / non-joiner / combining diacritics
+  if (nextChar === 0x200d || nextChar === 0x200c || (nextChar >= 0x0300 && nextChar <= 0x036f)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Converts a drawn picture or emoji onto an offscreen canvas and extracts
+ * crisp black line-art outlines on a pure white background for colouring cards.
+ */
+function renderOutlineStamp(
+  drawFn: (ctx: CanvasRenderingContext2D, size: number) => void,
+  size: number
+): HTMLCanvasElement {
+  const s = Math.max(96, Math.min(260, Math.round(size)));
+  const srcCanvas = document.createElement("canvas");
+  srcCanvas.width = s;
+  srcCanvas.height = s;
+  const sctx = srcCanvas.getContext("2d");
+  if (!sctx) return srcCanvas;
+  sctx.fillStyle = "#ffffff";
+  sctx.fillRect(0, 0, s, s);
+  drawFn(sctx, s);
+
+  const imgData = sctx.getImageData(0, 0, s, s);
+  const d = imgData.data;
+  const gray = new Float32Array(s * s);
+  for (let i = 0; i < s * s; i++) {
+    gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  }
+  const out = sctx.createImageData(s, s);
+  const thresh = 28;
+  for (let y = 1; y < s - 1; y++) {
+    for (let x = 1; x < s - 1; x++) {
+      const idx = y * s + x;
+      const gx =
+        -gray[(y - 1) * s + (x - 1)] + gray[(y - 1) * s + (x + 1)] -
+        2 * gray[y * s + (x - 1)] + 2 * gray[y * s + (x + 1)] -
+        gray[(y + 1) * s + (x - 1)] + gray[(y + 1) * s + (x + 1)];
+      const gy =
+        -gray[(y - 1) * s + (x - 1)] - 2 * gray[(y - 1) * s + x] - gray[(y - 1) * s + (x + 1)] +
+        gray[(y + 1) * s + (x - 1)] + 2 * gray[(y + 1) * s + x] + gray[(y + 1) * s + (x + 1)];
+      const mag = Math.sqrt(gx * gx + gy * gy);
+      const val = mag > thresh ? Math.max(15, 255 - Math.round((mag - thresh) * 4.5)) : 255;
+      const o = idx * 4;
+      out.data[o] = val;
+      out.data[o + 1] = val;
+      out.data[o + 2] = val;
+      out.data[o + 3] = 255;
+    }
+  }
+  sctx.putImageData(out, 0, 0);
+  return srcCanvas;
+}
+
 export function AlphabetPictureCardsScreen({
   isTrial,
   onRequestUpgrade,
@@ -167,11 +241,11 @@ export function AlphabetPictureCardsScreen({
         }
       }
 
-      // Preload all custom uploaded images
+      // Preload all custom + bundled real images
       const uniqueSrcs = Array.from(
         new Set(
           cardsToRender
-            .flatMap((c) => getItemsFor(c).map((it) => it.customSrc || ""))
+            .flatMap((c) => getItemsFor(c).map((it) => it.customSrc || it.imageSrc || ""))
             .filter(Boolean)
         )
       );
@@ -189,7 +263,6 @@ export function AlphabetPictureCardsScreen({
       const availW = pageW - margin * 2;
       const availH = pageH - margin * 2;
 
-      // Grid shape per A4 sheet
       let cols = 2;
       let rows = 2;
       if (cardsPerA4 === 1) {
@@ -234,19 +307,21 @@ export function AlphabetPictureCardsScreen({
           const row = Math.floor(idx / cols);
           const x = margin + col * (cellW + gap);
           const y = margin + row * (cellH + gap);
-          const rad = roundedCorners ? Math.min(cellW, cellH) * 0.055 : 0;
+          const rad = roundedCorners ? Math.min(cellW, cellH) * 0.048 : 0;
 
           ctx.save();
+          ctx.globalAlpha = 1;
+
           // Card Base Fill
           ctx.fillStyle = isBw ? "#ffffff" : cardBg;
           ctx.beginPath();
           ctx.roundRect(x, y, cellW, cellH, rad);
           ctx.fill();
 
-          // Decorative dots for pastel / colourful
+          // Decorative corner dots for pastel / colourful
           if (tpl.id === "pastel" || tpl.id === "colourful") {
-            ctx.fillStyle = `${ringColor}28`;
-            const dotR = Math.max(3, Math.min(cellW, cellH) * 0.015);
+            ctx.fillStyle = `${ringColor}30`;
+            const dotR = Math.max(3, Math.min(cellW, cellH) * 0.014);
             [
               [x + dotR * 3.5, y + dotR * 3.5],
               [x + cellW - dotR * 3.5, y + dotR * 3.5],
@@ -259,8 +334,11 @@ export function AlphabetPictureCardsScreen({
             });
           }
 
+          // Reset fillStyle immediately after translucent corner dots!
+          ctx.fillStyle = "#0f172a";
+
           // Cutting Border
-          ctx.strokeStyle = showDottedBorder ? (isBw ? "#475569" : "#94a3b8") : ringColor;
+          ctx.strokeStyle = showDottedBorder ? (isBw ? "#334155" : "#94a3b8") : ringColor;
           ctx.lineWidth = Math.max(1.8, pxPerMm * 0.35);
           if (showDottedBorder) ctx.setLineDash([pxPerMm * 2.0, pxPerMm * 1.4]);
           ctx.beginPath();
@@ -268,68 +346,122 @@ export function AlphabetPictureCardsScreen({
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Reserve bottom handwriting strip on Tracing template
-          const traceStripH = isTrace ? cellH * 0.19 : 0;
-          const bodyH = cellH - traceStripH;
-          const pad = Math.min(cellW, bodyH) * 0.06;
+          // ── Non-overlapping 3-Band Card Geometry ──────────────────────
+          // Top row (2 pictures) | Dedicated Center Letter Band | Bottom row (2 pictures) | [Optional Tracing Strip]
+          const pad = Math.min(cellW, cellH) * 0.045;
+          const traceStripH = isTrace ? cellH * 0.21 : 0;
+          const innerH = cellH - pad * 2 - traceStripH;
+          const scaleFactor = 0.85 + (letterScale - 42) / 220; // ~0.85 to ~1.16
+          const maxBadgeRByWidth = cellW * 0.19;
+          const centerBandH = Math.min(
+            innerH * 0.30,
+            Math.max(innerH * 0.21, innerH * 0.24 * scaleFactor)
+          );
+          const badgeR = Math.min(maxBadgeRByWidth, centerBandH * 0.44);
+          const rowGap = Math.max(4, innerH * 0.02);
+          const rowH = (innerH - centerBandH - rowGap * 2) / 2;
+          const innerW = cellW - pad * 2;
+          const colGap = Math.max(4, innerW * 0.03);
+          const qW = (innerW - colGap) / 2;
 
-          // 2×2 Picture Grid surrounding central circle badge
+          // Horizontal guide line across center band behind the badge
+          const centerY = y + pad + rowH + rowGap + centerBandH / 2;
+          ctx.strokeStyle = isBw ? "#94a3b8" : `${ringColor}40`;
+          ctx.lineWidth = Math.max(1.2, pxPerMm * 0.28);
+          ctx.beginPath();
+          ctx.moveTo(x + pad * 1.4, centerY);
+          ctx.lineTo(x + cellW - pad * 1.4, centerY);
+          ctx.stroke();
+
+          // Render 4 Picture Slots strictly inside Row 1 & Row 2
           const items = getItemsFor(card).slice(0, 4);
-          const qW = (cellW - pad * 2) / 2;
-          const qH = (bodyH - pad * 2) / 2;
-
           items.forEach((it, qIdx) => {
             const qc = qIdx % 2;
             const qr = Math.floor(qIdx / 2);
-            const qx = x + pad + qc * qW;
-            const qy = y + pad + qr * qH;
+            const qx = x + pad + qc * (qW + colGap);
+            const qy = qr === 0 ? y + pad : y + pad + rowH + rowGap + centerBandH + rowGap;
 
-            // Optional soft bubble tile on colourful template
-            if (tpl.id === "colourful") {
-              ctx.fillStyle = "rgba(255,255,255,0.85)";
-              ctx.beginPath();
-              ctx.roundRect(qx + 4, qy + 4, qW - 8, qH - 8, Math.min(qW, qH) * 0.12);
-              ctx.fill();
-            }
-
-            const picSize = Math.min(qW, qH) * 0.56;
-            const picCx = qx + qW / 2;
-            const picCy = qy + qH * 0.42;
-
-            const customImg = it.customSrc ? imgMap.get(it.customSrc) : null;
+            // Soft tile card behind each picture
             ctx.save();
-            if (isBw) ctx.filter = "grayscale(100%) contrast(1.2)";
-            if (customImg) {
-              const aspect = customImg.naturalWidth / Math.max(1, customImg.naturalHeight);
-              let dw = picSize;
-              let dh = picSize;
-              if (aspect > 1) dh = dw / aspect;
-              else dw = dh * aspect;
-              ctx.drawImage(customImg, picCx - dw / 2, picCy - dh / 2, dw, dh);
+            ctx.globalAlpha = 1;
+            const tileBg = isBw
+              ? "#ffffff"
+              : tpl.id === "colourful"
+              ? "rgba(255,255,255,0.92)"
+              : tpl.id === "minimal"
+              ? "#f8fafc"
+              : "rgba(255,255,255,0.88)";
+            ctx.fillStyle = tileBg;
+            ctx.strokeStyle = isBw ? "#cbd5e1" : `${ringColor}24`;
+            ctx.lineWidth = Math.max(1, pxPerMm * 0.22);
+            ctx.beginPath();
+            ctx.roundRect(qx, qy, qW, rowH, Math.min(qW, rowH) * 0.12);
+            ctx.fill();
+            ctx.stroke();
+
+            const captionReserve = rowH * 0.27;
+            const picAreaH = rowH - captionReserve - 4;
+            const picSize = Math.min(qW * 0.84, picAreaH * 0.90);
+            const picCx = qx + qW / 2;
+            const picCy = qy + 4 + picAreaH / 2;
+
+            const chosenSrc = it.customSrc || it.imageSrc || "";
+            const loadedImg = chosenSrc ? imgMap.get(chosenSrc) : null;
+
+            const drawGraphic = (targetCtx: CanvasRenderingContext2D, targetSize: number, ox: number, oy: number) => {
+              targetCtx.save();
+              targetCtx.globalAlpha = 1;
+              targetCtx.fillStyle = "#0f172a";
+              if (loadedImg) {
+                const aspect = loadedImg.naturalWidth / Math.max(1, loadedImg.naturalHeight);
+                let dw = targetSize;
+                let dh = targetSize;
+                if (aspect > 1) dh = dw / aspect;
+                else dw = dh * aspect;
+                targetCtx.drawImage(loadedImg, ox - dw / 2, oy - dh / 2, dw, dh);
+              } else {
+                targetCtx.font = `${Math.round(targetSize * 0.86)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+                targetCtx.textAlign = "center";
+                targetCtx.textBaseline = "middle";
+                targetCtx.fillText(it.emoji, ox, oy);
+              }
+              targetCtx.restore();
+            };
+
+            if (isBw) {
+              const outline = renderOutlineStamp(
+                (octx, s) => drawGraphic(octx, s * 0.88, s / 2, s / 2),
+                picSize * 1.15
+              );
+              ctx.drawImage(outline, picCx - picSize / 2, picCy - picSize / 2, picSize, picSize);
             } else {
-              ctx.font = `${Math.round(picSize * 0.88)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(it.emoji, picCx, picCy);
+              // Subtle white plate clip so JPGs blend seamlessly into card tiles
+              if (loadedImg) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(picCx - picSize / 2, picCy - picSize / 2, picSize, picSize, Math.min(12, picSize * 0.1));
+                ctx.clip();
+                drawGraphic(ctx, picSize, picCx, picCy);
+                ctx.restore();
+              } else {
+                drawGraphic(ctx, picSize, picCx, picCy);
+              }
             }
-            ctx.restore();
 
-            // Word caption with highlighted initial character
+            // Word caption strictly inside bottom band of its slot — zero overlap!
             const word = it.word || "";
-            const wordPx = Math.max(10, Math.min(qH * 0.16, qW * 0.145));
+            const wordPx = Math.max(9.5, Math.min(rowH * 0.18, qW * 0.145));
             ctx.font = `700 ${wordPx}px ${fontStack}`;
-            ctx.textBaseline = "top";
-            const wy = qy + qH * 0.74;
-            const maxWordW = qW * 0.9;
-            const totalW = Math.min(maxWordW, ctx.measureText(word).width);
-            const firstMatch =
-              word.toLowerCase().startsWith(card.letter.toLowerCase()) ? card.letter.length : 0;
+            ctx.textBaseline = "middle";
+            const wy = qy + rowH - captionReserve * 0.48;
+            const maxWordW = qW * 0.90;
+            const measured = ctx.measureText(word).width;
 
-            if (firstMatch > 0 && ctx.measureText(word).width <= maxWordW) {
-              const head = word.slice(0, firstMatch);
-              const tail = word.slice(firstMatch);
+            if (canHighlightLeadingLetter(word, card.letter, lang) && measured <= maxWordW) {
+              const head = word.slice(0, card.letter.length);
+              const tail = word.slice(card.letter.length);
               const hw = ctx.measureText(head).width;
-              const startX = picCx - totalW / 2;
+              const startX = picCx - measured / 2;
               ctx.textAlign = "left";
               ctx.fillStyle = isBw ? "#0f172a" : highlightColor;
               ctx.fillText(head, startX, wy);
@@ -340,26 +472,27 @@ export function AlphabetPictureCardsScreen({
               ctx.fillStyle = "#1e293b";
               ctx.fillText(word, picCx, wy, maxWordW);
             }
+            ctx.restore();
           });
 
-          // Central Circular Letter Badge
-          const badgeR = Math.min(cellW, bodyH) * (0.14 + (letterScale - 32) / 680);
+          // Central Circular Letter Badge in its own dedicated center band
           const bcx = x + cellW / 2;
-          const bcy = y + bodyH / 2;
+          const bcy = centerY;
 
           ctx.save();
+          ctx.globalAlpha = 1;
           ctx.shadowColor = "rgba(15, 23, 42, 0.12)";
-          ctx.shadowBlur = Math.max(6, badgeR * 0.25);
-          ctx.shadowOffsetY = Math.max(2, badgeR * 0.08);
-          ctx.fillStyle = isBw ? "#f8fafc" : tpl.ringBg;
+          ctx.shadowBlur = Math.max(5, badgeR * 0.22);
+          ctx.shadowOffsetY = Math.max(1.5, badgeR * 0.06);
+          ctx.fillStyle = isBw ? "#ffffff" : tpl.ringBg;
           ctx.beginPath();
           ctx.arc(bcx, bcy, badgeR, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
           ctx.strokeStyle = isBw ? "#0f172a" : ringColor;
-          ctx.lineWidth = Math.max(2.2, badgeR * 0.09);
-          if (isTrace) ctx.setLineDash([badgeR * 0.18, badgeR * 0.12]);
+          ctx.lineWidth = Math.max(2.0, badgeR * 0.095);
+          if (isTrace) ctx.setLineDash([badgeR * 0.18, badgeR * 0.11]);
           ctx.beginPath();
           ctx.arc(bcx, bcy, badgeR, 0, Math.PI * 2);
           ctx.stroke();
@@ -369,75 +502,122 @@ export function AlphabetPictureCardsScreen({
             lang === "en" && showLower && card.lower
               ? `${card.letter}${card.lower}`
               : card.letter;
-          const lPx = badgeR * (displayLetter.length > 1 ? 0.85 : 1.15);
+          const lPx = badgeR * (displayLetter.length > 1 ? 0.84 : 1.08);
           ctx.font = `700 ${lPx}px ${fontStack}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
 
           if (isTrace) {
-            ctx.fillStyle = "#e2e8f0";
-            ctx.strokeStyle = ringColor;
-            ctx.lineWidth = Math.max(1.4, lPx * 0.032);
-            ctx.setLineDash([Math.max(2, lPx * 0.06), Math.max(2, lPx * 0.05)]);
-            ctx.fillText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.65);
-            ctx.strokeText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.65);
-            ctx.setLineDash([]);
+            // Soft solid guide fill + fine dotted rim so Indic letters stay legible
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.55);
+            if (lang === "en") {
+              ctx.strokeStyle = ringColor;
+              ctx.lineWidth = Math.max(1.2, lPx * 0.03);
+              ctx.setLineDash([Math.max(2, lPx * 0.06), Math.max(2, lPx * 0.05)]);
+              ctx.strokeText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.55);
+              ctx.setLineDash([]);
+            } else {
+              ctx.strokeStyle = ringColor;
+              ctx.lineWidth = Math.max(0.9, lPx * 0.018);
+              ctx.strokeText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.55);
+            }
           } else {
             ctx.fillStyle = isBw ? "#0f172a" : highlightColor;
-            ctx.fillText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.65);
+            ctx.fillText(displayLetter, bcx, bcy + lPx * 0.03, badgeR * 1.55);
           }
 
+          // Phonetic pill placed cleanly TO THE RIGHT of the circular badge (zero collision with tails!)
           if (showPhonetic && card.phonetic) {
-            ctx.font = `600 ${Math.max(10, badgeR * 0.28)}px "Inter", sans-serif`;
-            ctx.fillStyle = "#64748b";
-            ctx.fillText(`/${card.phonetic}/`, bcx, bcy + badgeR * 0.68);
+            const pText = `/${card.phonetic}/`;
+            const pFontPx = Math.max(9, badgeR * 0.34);
+            ctx.font = `700 ${pFontPx}px "Inter", sans-serif`;
+            const pw = ctx.measureText(pText).width + pFontPx * 1.1;
+            const ph = pFontPx * 1.65;
+            const px = Math.min(x + cellW - pad - pw, bcx + badgeR + Math.max(6, badgeR * 0.22));
+            const py = bcy - ph / 2;
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = isBw ? "#64748b" : `${ringColor}80`;
+            ctx.lineWidth = Math.max(1, pxPerMm * 0.22);
+            ctx.beginPath();
+            ctx.roundRect(px, py, pw, ph, ph / 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = isBw ? "#0f172a" : ringColor;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(pText, px + pw / 2, bcy + 0.5);
           }
 
           // Bottom Handwriting Practice Strip (only on Letter Tracing Card!)
           if (isTrace) {
-            const sy = y + bodyH;
-            const sh = traceStripH * 0.82;
+            const sy = y + cellH - pad - traceStripH * 0.88;
+            const sh = traceStripH * 0.86;
             const sx = x + pad;
             const sw = cellW - pad * 2;
             ctx.fillStyle = "#f8fafc";
-            ctx.fillRect(sx, sy, sw, sh);
-
-            // Top, middle dashed, bottom handwriting guide lines
-            ctx.strokeStyle = "#94a3b8";
+            ctx.strokeStyle = "#cbd5e1";
             ctx.lineWidth = Math.max(1, pxPerMm * 0.2);
             ctx.beginPath();
-            ctx.moveTo(sx, sy + sh * 0.18);
-            ctx.lineTo(sx + sw, sy + sh * 0.18);
+            ctx.roundRect(sx, sy, sw, sh, Math.min(10, sh * 0.14));
+            ctx.fill();
+            ctx.stroke();
+
+            // Clip inside strip so no tall/wide Indic glyph ever spills outside!
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(sx + 2, sy + 2, sw - 4, sh - 4, Math.min(8, sh * 0.12));
+            ctx.clip();
+
+            // Top, middle dashed, bottom handwriting rules
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = Math.max(0.9, pxPerMm * 0.18);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy + sh * 0.20);
+            ctx.lineTo(sx + sw, sy + sh * 0.20);
             ctx.moveTo(sx, sy + sh * 0.82);
             ctx.lineTo(sx + sw, sy + sh * 0.82);
             ctx.stroke();
 
-            ctx.setLineDash([pxPerMm * 1.5, pxPerMm * 1.5]);
+            ctx.setLineDash([pxPerMm * 1.4, pxPerMm * 1.4]);
             ctx.strokeStyle = "#cbd5e1";
             ctx.beginPath();
-            ctx.moveTo(sx, sy + sh * 0.5);
-            ctx.lineTo(sx + sw, sy + sh * 0.5);
+            ctx.moveTo(sx, sy + sh * 0.51);
+            ctx.lineTo(sx + sw, sy + sh * 0.51);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Trace guide letters across the line
-            const slots = cardsPerA4 === 1 ? 6 : 5;
+            const traceGlyph =
+              lang === "en" && showLower && card.lower
+                ? `${card.letter}${card.lower}`
+                : card.letter;
+            const slots = cardsPerA4 === 1 ? 5 : traceGlyph.length > 1 ? 4 : 4;
             const step = sw / slots;
-            const gPx = sh * 0.56;
+            // Start with target height, then shrink to fit widest glyph inside 68% of slot width
+            let gPx = sh * 0.50;
             ctx.font = `700 ${gPx}px ${fontStack}`;
+            const rawGlyphW = ctx.measureText(traceGlyph).width;
+            if (rawGlyphW > step * 0.68) {
+              gPx *= (step * 0.68) / Math.max(1, rawGlyphW);
+              ctx.font = `700 ${gPx}px ${fontStack}`;
+            }
+
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             for (let sIdx = 0; sIdx < slots; sIdx++) {
               const gx = sx + step * sIdx + step / 2;
               const gy = sy + sh * 0.52;
-              ctx.fillStyle = sIdx === 0 ? "#cbd5e1" : "#f1f5f9";
-              ctx.strokeStyle = "#64748b";
-              ctx.lineWidth = Math.max(1, gPx * 0.03);
-              ctx.setLineDash([2.5, 2.5]);
-              ctx.fillText(card.letter, gx, gy);
-              ctx.strokeText(card.letter, gx, gy);
-              ctx.setLineDash([]);
+              ctx.fillStyle = sIdx === 0 ? "#94a3b8" : "#d8dee9";
+              ctx.fillText(traceGlyph, gx, gy);
+              if (lang === "en") {
+                ctx.strokeStyle = "#64748b";
+                ctx.lineWidth = Math.max(0.8, gPx * 0.025);
+                ctx.setLineDash([2.2, 2.2]);
+                ctx.strokeText(traceGlyph, gx, gy);
+                ctx.setLineDash([]);
+              }
             }
+            ctx.restore();
           }
 
           ctx.restore();
@@ -575,6 +755,13 @@ export function AlphabetPictureCardsScreen({
     }
   };
 
+  const titleSuffix =
+    lang === "si"
+      ? "අකුරු හා පින්තූර"
+      : lang === "ta"
+      ? "எழுத்துப் பட அட்டைகள்"
+      : "A–Z Phonics";
+
   return (
     <div className="space-y-4">
       {/* Header Bar */}
@@ -584,7 +771,7 @@ export function AlphabetPictureCardsScreen({
             TRILINGUAL PRESCHOOL FLASHCARDS · 7 TEMPLATES
           </p>
           <h1 className="text-xl font-extrabold mt-0.5">
-            Alphabet Picture Cards · අකුරු හා පින්තූර
+            Alphabet Picture Cards · {titleSuffix}
           </h1>
         </div>
 
@@ -726,8 +913,10 @@ export function AlphabetPictureCardsScreen({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
               <div>
-                <label className="block text-[var(--muted)] mb-1">Cards per A4</label>
+                <label htmlFor="alpha-per-page" className="block text-[var(--muted)] mb-1">Cards per A4</label>
                 <select
+                  id="alpha-per-page"
+                  name="cardsPerA4"
                   value={cardsPerA4}
                   onChange={(e) => {
                     setCardsPerA4(Number(e.target.value) as typeof cardsPerA4);
@@ -743,8 +932,10 @@ export function AlphabetPictureCardsScreen({
                 </select>
               </div>
               <div>
-                <label className="block text-[var(--muted)] mb-1">Orientation</label>
+                <label htmlFor="alpha-orientation" className="block text-[var(--muted)] mb-1">Orientation</label>
                 <select
+                  id="alpha-orientation"
+                  name="orientation"
                   value={orientation}
                   onChange={(e) => setOrientation(e.target.value as "portrait" | "landscape")}
                   className="w-full h-9 rounded-xl border border-[var(--line-blue)] bg-[var(--surface-input)] px-2"
@@ -754,8 +945,10 @@ export function AlphabetPictureCardsScreen({
                 </select>
               </div>
               <div>
-                <label className="block text-[var(--muted)] mb-1">Export Scope</label>
+                <label htmlFor="alpha-scope" className="block text-[var(--muted)] mb-1">Export Scope</label>
                 <select
+                  id="alpha-scope"
+                  name="exportScope"
                   value={exportScope}
                   onChange={(e) => {
                     setExportScope(e.target.value as typeof exportScope);
@@ -771,8 +964,10 @@ export function AlphabetPictureCardsScreen({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-center">
               <div className="sm:col-span-2">
-                <label className="block text-[var(--muted)] mb-1">Letter Size ({letterScale})</label>
+                <label htmlFor="alpha-letter-scale" className="block text-[var(--muted)] mb-1">Letter Size ({letterScale})</label>
                 <input
+                  id="alpha-letter-scale"
+                  name="letterScale"
                   type="range"
                   min={42}
                   max={110}
@@ -787,23 +982,23 @@ export function AlphabetPictureCardsScreen({
 
             <div className="flex flex-wrap gap-4 pt-1">
               <ColorWell label="Ring" value={ringColor} onChange={setRingColor} compact />
-              <label className="inline-flex items-center gap-1.5 cursor-pointer self-center">
-                <input type="checkbox" checked={showDottedBorder} onChange={(e) => setShowDottedBorder(e.target.checked)} />
+              <label htmlFor="alpha-dotted" className="inline-flex items-center gap-1.5 cursor-pointer self-center">
+                <input id="alpha-dotted" name="showDottedBorder" type="checkbox" checked={showDottedBorder} onChange={(e) => setShowDottedBorder(e.target.checked)} />
                 Dotted cut border
               </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer self-center">
-                <input type="checkbox" checked={roundedCorners} onChange={(e) => setRoundedCorners(e.target.checked)} />
+              <label htmlFor="alpha-rounded" className="inline-flex items-center gap-1.5 cursor-pointer self-center">
+                <input id="alpha-rounded" name="roundedCorners" type="checkbox" checked={roundedCorners} onChange={(e) => setRoundedCorners(e.target.checked)} />
                 Rounded corners
               </label>
               {lang === "en" && (
-                <label className="inline-flex items-center gap-1.5 cursor-pointer self-center">
-                  <input type="checkbox" checked={showLower} onChange={(e) => setShowLower(e.target.checked)} />
+                <label htmlFor="alpha-lower" className="inline-flex items-center gap-1.5 cursor-pointer self-center">
+                  <input id="alpha-lower" name="showLower" type="checkbox" checked={showLower} onChange={(e) => setShowLower(e.target.checked)} />
                   Pair lowercase (Aa)
                 </label>
               )}
               {lang !== "en" && (
-                <label className="inline-flex items-center gap-1.5 cursor-pointer self-center">
-                  <input type="checkbox" checked={showPhonetic} onChange={(e) => setShowPhonetic(e.target.checked)} />
+                <label htmlFor="alpha-phonetic" className="inline-flex items-center gap-1.5 cursor-pointer self-center">
+                  <input id="alpha-phonetic" name="showPhonetic" type="checkbox" checked={showPhonetic} onChange={(e) => setShowPhonetic(e.target.checked)} />
                   Show sound (/a/)
                 </label>
               )}
@@ -814,53 +1009,67 @@ export function AlphabetPictureCardsScreen({
           <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line-blue)] p-4 space-y-3 text-xs">
             <p className="font-bold">Edit 4 Words &amp; Pictures for &ldquo;{activeCard.letter}&rdquo;</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {activeItems.map((it, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] space-y-2"
-                >
-                  <div className="flex items-center gap-2">
-                    {it.customSrc ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={it.customSrc} alt="" className="w-9 h-9 rounded-lg object-cover border" />
-                    ) : (
+              {activeItems.map((it, idx) => {
+                const shownSrc = it.customSrc || it.imageSrc;
+                return (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] space-y-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      {shownSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={shownSrc} alt={it.word} className="w-10 h-10 rounded-lg object-contain bg-white border border-[var(--line-blue)] p-0.5 shrink-0" />
+                      ) : (
+                        <input
+                          id={`alpha-emoji-${idx}`}
+                          name={`emoji-${idx}`}
+                          aria-label={`Emoji for word ${idx + 1}`}
+                          type="text"
+                          value={it.emoji}
+                          onChange={(e) => updateItem(idx, { emoji: e.target.value, imageSrc: undefined })}
+                          className="w-10 h-10 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] text-center text-lg shrink-0"
+                          title="Change icon/emoji"
+                        />
+                      )}
                       <input
+                        id={`alpha-word-${idx}`}
+                        name={`word-${idx}`}
+                        aria-label={`Word ${idx + 1}`}
                         type="text"
-                        value={it.emoji}
-                        onChange={(e) => updateItem(idx, { emoji: e.target.value })}
-                        className="w-10 h-9 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] text-center text-lg"
-                        title="Change icon/emoji"
+                        value={it.word}
+                        onChange={(e) => updateItem(idx, { word: e.target.value })}
+                        className="flex-1 min-w-0 h-10 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] px-2.5 font-semibold"
                       />
-                    )}
-                    <input
-                      type="text"
-                      value={it.word}
-                      onChange={(e) => updateItem(idx, { word: e.target.value })}
-                      className="flex-1 h-9 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] px-2.5 font-semibold"
-                    />
+                    </div>
+                    <div className="flex items-center justify-between text-[10.5px]">
+                      <label className="inline-flex items-center gap-1 text-[var(--primary-blue)] font-bold cursor-pointer">
+                        <Upload className="w-3 h-3" /> Upload photo
+                        <input
+                          id={`alpha-upload-${idx}`}
+                          name={`upload-${idx}`}
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleUploadSlotPhoto(idx, e)}
+                          className="sr-only"
+                        />
+                      </label>
+                      {it.customSrc && (
+                        <button
+                          type="button"
+                          onClick={() => updateItem(idx, { customSrc: undefined })}
+                          className="text-rose-600 font-semibold cursor-pointer"
+                        >
+                          Reset photo
+                        </button>
+                      )}
+                      {!it.customSrc && it.imageSrc && (
+                        <span className="text-[10px] font-semibold text-emerald-700">Real picture</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[10.5px]">
-                    <label className="inline-flex items-center gap-1 text-[var(--primary-blue)] font-bold cursor-pointer">
-                      <Upload className="w-3 h-3" /> Upload photo
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleUploadSlotPhoto(idx, e)}
-                        className="sr-only"
-                      />
-                    </label>
-                    {it.customSrc && (
-                      <button
-                        type="button"
-                        onClick={() => updateItem(idx, { customSrc: undefined })}
-                        className="text-rose-600 font-semibold cursor-pointer"
-                      >
-                        Reset icon
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
             {activeCard.extras.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -869,7 +1078,14 @@ export function AlphabetPictureCardsScreen({
                   <button
                     key={i}
                     type="button"
-                    onClick={() => updateItem(i % 4, { word: ex.word, emoji: ex.emoji, customSrc: undefined })}
+                    onClick={() =>
+                      updateItem(i % 4, {
+                        word: ex.word,
+                        emoji: ex.emoji,
+                        imageSrc: ex.imageSrc,
+                        customSrc: undefined,
+                      })
+                    }
                     className="px-2 py-1 rounded-lg bg-[var(--surface-input)] border border-[var(--line-blue)] text-[11px] cursor-pointer hover:border-[var(--primary-blue)]"
                   >
                     {ex.emoji} {ex.word}
@@ -896,6 +1112,7 @@ export function AlphabetPictureCardsScreen({
                   type="button"
                   disabled={pageIdx === 0}
                   onClick={() => goPage(pageIdx - 1)}
+                  aria-label="Previous page"
                   className="p-1 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -907,6 +1124,7 @@ export function AlphabetPictureCardsScreen({
                   type="button"
                   disabled={pageIdx >= pageCount - 1}
                   onClick={() => goPage(pageIdx + 1)}
+                  aria-label="Next page"
                   className="p-1 rounded-lg border border-[var(--line-blue)] bg-[var(--surface)] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -915,7 +1133,7 @@ export function AlphabetPictureCardsScreen({
             )}
           </div>
 
-          <div className="rounded-2xl bg-slate-200/70 dark:bg-slate-900/60 border border-[var(--line-blue)] p-3 sm:p-4 flex flex-col items-center relative">
+          <div className="rounded-2xl bg-[var(--surface-input)] border border-[var(--line-blue)] p-3 sm:p-4 flex flex-col items-center relative">
             {rendering && (
               <span className="absolute top-5 right-5 z-10 px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
                 Updating preview...
@@ -926,7 +1144,7 @@ export function AlphabetPictureCardsScreen({
               className="w-full max-w-[600px] h-auto rounded-lg shadow-xl bg-white"
               style={{ aspectRatio: `${sheetWMm} / ${sheetHMm}` }}
             />
-            <p className="no-print text-[10.5px] text-[var(--muted)] mt-2 text-center">
+            <p className="no-print text-[11px] font-medium text-[var(--muted)] mt-2.5 text-center">
               Exact A4 {orientation} live canvas preview — downloaded PDF, PNG &amp; Print match 100%
             </p>
           </div>
