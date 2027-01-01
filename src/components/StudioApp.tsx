@@ -26,6 +26,7 @@ import {
 import { BookshopLogoIcon, StudioMarkIcon } from "./BrandMark";
 import { FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
 import { A4PrintStudioScreen } from "./screens/A4PrintStudioScreen";
+import { AlphabetPictureCardsScreen } from "./screens/AlphabetPictureCardsScreen";
 import { BatchCsvStickersScreen } from "./screens/BatchCsvStickersScreen";
 import { BlankFillableScreen } from "./screens/BlankFillableScreen";
 import { CertificatesScreen } from "./screens/CertificatesScreen";
@@ -56,6 +57,7 @@ import { WorksheetMakerScreen } from "./screens/WorksheetMakerScreen";
 import {
   ArrowLeft,
   Award,
+  Blocks,
   BookOpen,
   Briefcase,
   Camera,
@@ -340,7 +342,10 @@ export function StudioApp() {
     },
     {
       label: t.groups.learning,
-      items: [{ id: "worksheet-maker", label: t.nav.worksheetMaker, icon: BookOpen }],
+      items: [
+        { id: "alphabet-cards", label: t.nav.alphabetCards, icon: Blocks },
+        { id: "worksheet-maker", label: t.nav.worksheetMaker, icon: BookOpen },
+      ],
     },
     {
       label: t.groups.library,
@@ -731,6 +736,13 @@ export function StudioApp() {
                 changeActiveDesign(d);
                 navigate("a4-print-studio");
               }}
+            />
+          )}
+
+          {activeNav === "alphabet-cards" && (
+            <AlphabetPictureCardsScreen
+              isTrial={isTrial}
+              onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
 
