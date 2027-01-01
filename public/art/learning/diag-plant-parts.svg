@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420">
+  <rect width="600" height="420" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- Soil cross-section -->
+  <rect x="2" y="294" width="596" height="124" rx="0" fill="#92400e"/>
+  <path d="M2 294 Q150 282 300 294 T598 294 L598 308 L2 308 Z" fill="#16a34a"/>
+  <!-- Roots underground -->
+  <g fill="none" stroke="#fef3c7" stroke-linecap="round">
+    <path d="M300 296 C298 334 304 366 300 402" stroke-width="7"/>
+    <path d="M298 322 C266 332 238 352 214 378" stroke-width="4.5"/>
+    <path d="M262 340 C248 362 246 378 242 396" stroke-width="2.5"/>
+    <path d="M302 328 C338 338 366 356 388 384" stroke-width="4.5"/>
+    <path d="M342 344 C354 366 354 382 358 398" stroke-width="2.5"/>
+    <path d="M298 358 C272 374 260 388 250 404" stroke-width="3"/>
+    <path d="M302 364 C328 378 340 390 350 404" stroke-width="3"/>
+  </g>
+  <!-- Main green stem -->
+  <path d="M293 296 C294 220 295 152 300 84 C305 152 306 220 307 296 Z" fill="#15803d" stroke="#14532d" stroke-width="2.5"/>
+  <!-- Branches -->
+  <path d="M296 224 C264 202 238 192 212 186" fill="none" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+  <path d="M304 198 C338 178 364 170 392 164" fill="none" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+  <path d="M296 146 C268 130 246 120 226 112" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M304 132 C332 114 356 106 378 98" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+  <!-- Leaves -->
+  <path d="M234 192 C192 174 166 190 156 214 C192 224 224 212 234 192 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.2"/>
+  <path d="M234 192 L172 208" stroke="#14532d" stroke-width="1.6"/>
+  <path d="M366 170 C408 152 436 168 446 194 C408 202 378 190 366 170 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.2"/>
+  <path d="M366 170 L428 188" stroke="#14532d" stroke-width="1.6"/>
+  <path d="M252 124 C216 98 186 106 178 130 C210 146 240 140 252 124 Z" fill="#4ade80" stroke="#14532d" stroke-width="2"/>
+  <!-- Buds -->
+  <ellipse cx="384" cy="96" rx="8" ry="13" transform="rotate(28 384 96)" fill="#fde047" stroke="#15803d" stroke-width="2"/>
+  <!-- Fruit (bright red tomato-like fruit) -->
+  <circle cx="206" cy="218" r="22" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+  <path d="M206 196 L200 188 M206 196 L212 188 M206 196 L206 184" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="198" cy="210" r="4" fill="#fca5a5"/>
+  <!-- Bright yellow flower on top -->
+  <g transform="translate(300,76)">
+    <circle cx="0" cy="-22" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="21" cy="-7" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="13" cy="18" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="-13" cy="18" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="-21" cy="-7" r="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="0" cy="0" r="12" fill="#ea580c" stroke="#9a3412" stroke-width="2"/>
+  </g>
+</svg>

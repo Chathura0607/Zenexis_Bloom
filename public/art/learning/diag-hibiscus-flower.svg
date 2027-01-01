@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420">
+  <rect width="600" height="420" rx="16" fill="#fffdf5" stroke="#cbd5e1" stroke-width="2"/>
+  <!-- Stem & receptacle -->
+  <path d="M292 396 C292 350 294 316 296 292 L304 292 C306 316 308 350 308 396 Z" fill="#15803d" stroke="#14532d" stroke-width="2.5"/>
+  <!-- Leaf -->
+  <path d="M292 356 C242 350 210 326 196 304 C228 296 268 312 293 342 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+  <path d="M292 346 L216 314" stroke="#14532d" stroke-width="2"/>
+  <!-- Sepals (green calyx) -->
+  <path d="M296 292 C264 298 232 288 214 270 C244 268 272 276 292 284 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.2"/>
+  <path d="M304 292 C336 298 368 288 386 270 C356 268 328 276 308 284 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.2"/>
+  <!-- Left & Right vibrant hibiscus petals (cross-section open view) -->
+  <path d="M286 274 C180 264 118 202 126 142 C136 96 196 86 238 122 C266 148 282 200 288 256 Z" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+  <path d="M284 266 C230 228 182 178 164 134" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.6"/>
+  <path d="M286 262 C250 212 216 154 206 116" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.6"/>
+  <path d="M314 274 C420 264 482 202 474 142 C464 96 404 86 362 122 C334 148 318 200 312 256 Z" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+  <path d="M316 266 C370 228 418 178 436 134" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.6"/>
+  <path d="M314 262 C350 212 384 154 394 116" fill="none" stroke="#ea580c" stroke-width="2" opacity="0.6"/>
+  <!-- Back center petal -->
+  <path d="M262 248 C222 176 238 106 300 94 C362 106 378 176 338 248 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2.5"/>
+  <!-- Ovary cross-section (swollen green bulb with ovules) -->
+  <ellipse cx="300" cy="256" rx="28" ry="38" fill="#86efac" stroke="#14532d" stroke-width="3"/>
+  <ellipse cx="300" cy="256" rx="18" ry="27" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
+  <!-- Ovules inside ovary -->
+  <circle cx="294" cy="240" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="306" cy="240" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="294" cy="254" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="306" cy="254" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="294" cy="268" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <circle cx="306" cy="268" r="4.5" fill="#fef08a" stroke="#15803d" stroke-width="1.4"/>
+  <!-- Style tube rising from ovary -->
+  <rect x="294" y="66" width="12" height="154" rx="5" fill="#fde047" stroke="#a16207" stroke-width="2.2"/>
+  <!-- Anthers & filaments (stamens around upper style) -->
+  <g stroke="#b91c1c" stroke-width="2.2">
+    <line x1="294" y1="112" x2="262" y2="104"/><line x1="294" y1="128" x2="256" y2="124"/>
+    <line x1="294" y1="146" x2="260" y2="146"/><line x1="294" y1="164" x2="266" y2="170"/>
+    <line x1="306" y1="112" x2="338" y2="104"/><line x1="306" y1="128" x2="344" y2="124"/>
+    <line x1="306" y1="146" x2="340" y2="146"/><line x1="306" y1="164" x2="334" y2="170"/>
+  </g>
+  <g fill="#facc15" stroke="#b45309" stroke-width="1.5">
+    <ellipse cx="258" cy="103" rx="7" ry="4.5"/><ellipse cx="252" cy="124" rx="7" ry="4.5"/>
+    <ellipse cx="256" cy="146" rx="7" ry="4.5"/><ellipse cx="262" cy="171" rx="7" ry="4.5"/>
+    <ellipse cx="342" cy="103" rx="7" ry="4.5"/><ellipse cx="348" cy="124" rx="7" ry="4.5"/>
+    <ellipse cx="344" cy="146" rx="7" ry="4.5"/><ellipse cx="338" cy="171" rx="7" ry="4.5"/>
+  </g>
+  <!-- 5 Crimson velvet stigma pads at top -->
+  <circle cx="282" cy="60" r="8" fill="#be123c" stroke="#881337" stroke-width="1.8"/>
+  <circle cx="294" cy="52" r="8" fill="#e11d48" stroke="#881337" stroke-width="1.8"/>
+  <circle cx="306" cy="52" r="8" fill="#e11d48" stroke="#881337" stroke-width="1.8"/>
+  <circle cx="318" cy="60" r="8" fill="#be123c" stroke="#881337" stroke-width="1.8"/>
+  <circle cx="300" cy="62" r="8" fill="#f43f5e" stroke="#881337" stroke-width="1.8"/>
+</svg>

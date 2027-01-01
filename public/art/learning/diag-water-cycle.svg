@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420">
+  <rect width="600" height="420" rx="16" fill="#e0f2fe" stroke="#93c5fd" stroke-width="2"/>
+  <!-- Sun -->
+  <circle cx="96" cy="82" r="36" fill="#facc15" stroke="#d97706" stroke-width="2.5"/>
+  <g stroke="#f59e0b" stroke-width="4" stroke-linecap="round">
+    <line x1="96" y1="28" x2="96" y2="38"/><line x1="96" y1="126" x2="96" y2="136"/>
+    <line x1="42" y1="82" x2="52" y2="82"/><line x1="140" y1="82" x2="150" y2="82"/>
+    <line x1="58" y1="44" x2="65" y2="51"/><line x1="127" y1="113" x2="134" y2="120"/>
+    <line x1="58" y1="120" x2="65" y2="113"/><line x1="127" y1="51" x2="134" y2="44"/>
+  </g>
+  <!-- White fluffy cloud (condensation) -->
+  <path d="M236 112 C210 112 204 80 232 76 C244 46 292 46 306 72 C336 70 344 112 312 112 Z" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+  <!-- Dark rain cloud -->
+  <path d="M406 118 C378 118 372 82 402 78 C416 44 470 44 486 74 C520 72 528 118 492 118 Z" fill="#64748b" stroke="#334155" stroke-width="2.5"/>
+  <!-- Rain drops -->
+  <g fill="#0284c7">
+    <path d="M412 132 Q418 144 412 152 Q406 144 412 132 Z"/>
+    <path d="M442 146 Q448 158 442 166 Q436 158 442 146 Z"/>
+    <path d="M472 134 Q478 146 472 154 Q466 146 472 134 Z"/>
+    <path d="M426 174 Q432 186 426 194 Q420 186 426 174 Z"/>
+    <path d="M460 176 Q466 188 460 196 Q454 188 460 176 Z"/>
+  </g>
+  <!-- Green hills / mountains -->
+  <polygon points="336,336 456,192 598,336" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+  <polygon points="274,336 378,224 484,336" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+  <!-- River winding down -->
+  <path d="M430 264 C408 286 380 302 326 322 C292 334 268 338 256 348 L314 358 C344 338 386 318 424 294 Z" fill="#38bdf8"/>
+  <!-- Sea / ocean -->
+  <rect x="2" y="330" width="596" height="88" fill="#0284c7"/>
+  <path d="M2 332 Q50 320 100 332 T200 332 T300 332 T400 332 T500 332 T598 332" fill="none" stroke="#bae6fd" stroke-width="4"/>
+  <!-- Ground bank -->
+  <polygon points="294,330 598,330 598,418 352,418" fill="#166534"/>
+  <!-- Evaporation wavy arrows rising -->
+  <g fill="none" stroke="#0369a1" stroke-width="3.5" stroke-linecap="round">
+    <path d="M128 310 C116 276 144 252 132 216 C126 196 138 176 148 158"/>
+    <path d="M174 310 C162 276 190 252 178 216 C172 196 184 176 198 154"/>
+    <path d="M218 310 C206 276 234 252 222 216 C216 196 226 176 238 154"/>
+  </g>
+  <polygon points="148,150 138,162 154,166" fill="#0369a1"/>
+  <polygon points="198,146 188,158 204,162" fill="#0369a1"/>
+  <polygon points="238,146 228,158 244,162" fill="#0369a1"/>
+  <!-- Horizontal cloud drift arrow -->
+  <line x1="334" y1="90" x2="372" y2="90" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="382,90 368,82 368,98" fill="#334155"/>
+</svg>
