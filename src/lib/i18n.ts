@@ -42,6 +42,7 @@ export const UI_COPY: Record<
       certificates: string;
       numberPlates: string;
       worksheetMaker: string;
+      alphabetCards: string;
       recentDesigns: string;
       savedDesigns: string;
       pngAssets: string;
@@ -108,6 +109,7 @@ export const UI_COPY: Record<
       certificates: "සහතික පත්‍ර",
       numberPlates: "අංක තහඩු",
       worksheetMaker: "ළමා ඉගෙනුම් සහ වැඩපත්‍රිකා",
+      alphabetCards: "අකුරු හා පින්තූර කාඩ්පත්",
       recentDesigns: "මෑත නිර්මාණ",
       savedDesigns: "සුරකින ලද නිර්මාණ",
       pngAssets: "PNG රූප එකතුව",
@@ -173,6 +175,7 @@ export const UI_COPY: Record<
       certificates: "Certificates",
       numberPlates: "Number plates",
       worksheetMaker: "Kids Learning & Worksheet Maker",
+      alphabetCards: "Alphabet Picture Cards",
       recentDesigns: "Recent designs",
       savedDesigns: "Saved designs",
       pngAssets: "PNG assets",
@@ -238,6 +241,7 @@ export const UI_COPY: Record<
       certificates: "சான்றிதழ்கள்",
       numberPlates: "எண் தகடுகள்",
       worksheetMaker: "குழந்தைகள் கற்றல் & பயிற்சித்தாள்",
+      alphabetCards: "எழுத்து பட அட்டைகள்",
       recentDesigns: "சமீபத்திய வடிவமைப்புகள்",
       savedDesigns: "சேமித்த வடிவமைப்புகள்",
       pngAssets: "PNG படங்கள்",

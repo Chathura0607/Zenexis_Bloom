@@ -17,6 +17,7 @@ export type NavSectionId =
   | "certificates"
   | "number-plates"
   | "worksheet-maker"
+  | "alphabet-cards"
   | "recent-designs"
   | "saved-designs"
   | "png-assets"
