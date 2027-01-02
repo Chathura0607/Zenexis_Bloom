@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { getBrandConfig } from "@/lib/accounts";
 import { getOrCreateDeviceId } from "@/lib/device";
 import { UI_COPY } from "@/lib/i18n";
+import { isProOnlyNav } from "@/lib/pricing";
 import { getSettings, idbDelete, idbGetAll, idbPut, saveSettings } from "@/lib/storage";
 import { FEATURED_TEMPLATES, createDesignFromTemplate } from "@/lib/templates";
 import {
@@ -119,7 +120,7 @@ export function StudioApp() {
 
   // Modals
   const [trialWelcomeOpen, setTrialWelcomeOpen] = useState(false);
-  const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; reason?: string; defaultTier?: "pro" | "personal" }>({ open: false });
   const [authChecking, setAuthChecking] = useState(true);
   const [activationNotice, setActivationNotice] = useState("");
 
@@ -318,6 +319,20 @@ export function StudioApp() {
 
   const t = UI_COPY[settings.language];
   const isTrial = session.role === "trial";
+  const isPersonal = session.role === "full" && session.tier === "personal";
+
+  const navigateWithTierCheck = (next: NavSectionId) => {
+    if (isPersonal && isProOnlyNav(next)) {
+      setUpgradeModal({
+        open: true,
+        defaultTier: "pro",
+        reason: "Bookshop Pro required for Certificates, CVs, Letters, Notices, Passport Photos & Shop Tools",
+      });
+      setMobileMenuOpen(false);
+      return;
+    }
+    navigate(next);
+  };
 
   const NAV_GROUPS: {
     label: string;
@@ -336,8 +351,8 @@ export function StudioApp() {
         { id: "photo-labels", label: t.nav.photoLabels, icon: Camera },
         { id: "school-logo-labels", label: t.nav.schoolLogoLabels, icon: Award },
         { id: "blank-fillable", label: t.nav.blankFillable, icon: PenTool },
-        { id: "certificates", label: t.nav.certificates, icon: FileBadge2 },
-        { id: "number-plates", label: t.nav.numberPlates, icon: Car },
+        { id: "certificates", label: t.nav.certificates, icon: FileBadge2, locked: isPersonal },
+        { id: "number-plates", label: t.nav.numberPlates, icon: Car, locked: isPersonal },
       ],
     },
     {
@@ -354,10 +369,10 @@ export function StudioApp() {
         { id: "saved-designs", label: t.nav.savedDesigns, icon: FolderHeart },
         { id: "png-assets", label: t.nav.pngAssets, icon: ImageIcon },
         { id: "colouring-library", label: t.nav.colouringLibrary, icon: Palette },
-        { id: "past-papers", label: t.nav.pastPapers, icon: FileSpreadsheet, locked: isTrial },
-        { id: "grade-6-9-papers", label: t.nav.grade69Papers, icon: GraduationCap, locked: isTrial },
-        { id: "cv-builder", label: t.nav.cvBuilder, icon: Briefcase },
-        { id: "documents-forms", label: t.nav.documentsForms, icon: FileText },
+        { id: "past-papers", label: t.nav.pastPapers, icon: FileSpreadsheet, locked: isTrial || isPersonal },
+        { id: "grade-6-9-papers", label: t.nav.grade69Papers, icon: GraduationCap, locked: isTrial || isPersonal },
+        { id: "cv-builder", label: t.nav.cvBuilder, icon: Briefcase, locked: isPersonal },
+        { id: "documents-forms", label: t.nav.documentsForms, icon: FileText, locked: isPersonal },
       ],
     },
     {
@@ -368,19 +383,21 @@ export function StudioApp() {
           id: "batch-csv-stickers",
           label: settings.language === "si" ? "CSV බැච් ස්ටිකර්" : settings.language === "ta" ? "CSV தொகுதி" : "Batch CSV Stickers",
           icon: FileSpreadsheet,
+          locked: isPersonal,
         },
-        { id: "notice-templates", label: t.nav.noticeTemplates, icon: Megaphone },
-        { id: "passport-photo", label: t.nav.passportPhoto, icon: Camera },
+        { id: "notice-templates", label: t.nav.noticeTemplates, icon: Megaphone, locked: isPersonal },
+        { id: "passport-photo", label: t.nav.passportPhoto, icon: Camera, locked: isPersonal },
         {
           id: "order-tracker",
           label: t.nav.orderTracker,
           icon: ClipboardList,
+          locked: isPersonal,
           badge: orders.filter((o) => o.status !== "delivered").length
             ? String(orders.filter((o) => o.status !== "delivered").length)
             : undefined,
         },
         { id: "sinhala-hodiya", label: t.nav.sinhalaHodiya, icon: Languages },
-        { id: "custom-print-studio", label: t.nav.customPrintStudio, icon: Wand2 },
+        { id: "custom-print-studio", label: t.nav.customPrintStudio, icon: Wand2, locked: isPersonal },
       ],
     },
     {
@@ -427,7 +444,7 @@ export function StudioApp() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => navigate(item.id)}
+                    onClick={() => navigateWithTierCheck(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[var(--primary-blue)] text-white font-semibold shadow-xs"
@@ -487,20 +504,37 @@ export function StudioApp() {
       <div className="main-column">
         {/* Account Utility Bar */}
         <div className="no-print bg-[var(--surface)] border-b border-[var(--line-blue)] px-4 sm:px-7 py-1.5 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-[var(--ink)]">{session.displayName}</span>
             <span className="px-2 py-0.5 rounded-full bg-[var(--surface-input)] border border-[var(--line-blue)] font-mono font-bold">
               {session.username}
             </span>
+            {session.role === "full" && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                  isPersonal
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                    : "bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30"
+                }`}
+              >
+                {isPersonal ? "PERSONAL" : "PRO"} · {session.maxDevices === 2 ? "2 Dev" : "1 Dev"}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3">
-            {isTrial && (
+            {(isTrial || isPersonal) && (
               <button
                 type="button"
-                onClick={() => setUpgradeModal({ open: true, reason: "Activate Full Access" })}
+                onClick={() =>
+                  setUpgradeModal({
+                    open: true,
+                    defaultTier: "pro",
+                    reason: isPersonal ? "Upgrade to Bookshop Pro" : "View Plans & Activate Key",
+                  })
+                }
                 className="text-[var(--primary-blue)] font-bold hover:underline cursor-pointer"
               >
-                Activate Key
+                {isPersonal ? "Upgrade to Pro" : "Plans & Activate"}
               </button>
             )}
             <button
@@ -522,15 +556,15 @@ export function StudioApp() {
           <div className="no-print trial-notice">
             <div className="trial-marquee-track">
               <span>
-                🎉 {t.trialBannerPrefix} Full Access (PDF, A4 Print & Past Papers): Rs.{" "}
-                {brand.promoPrice.toLocaleString()} · WhatsApp: {brand.phone}
+                🎉 {t.trialBannerPrefix} Personal from Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Bookshop Pro Rs.{" "}
+                {brand.monthlyPrice.toLocaleString()}/mo or Rs. {brand.yearlyPrice.toLocaleString()}/yr · WhatsApp: {brand.phone}
               </span>
               <span>
-                🌸 නොමිලේ අත්හදා බැලීමේ කාලය — ස්ටිකර් නිර්මාණය කර පරීක්ෂා කළ හැකිය. සම්පූර්ණ මුද්‍රණ පහසුකම් සඳහා රු.{" "}
-                {brand.promoPrice.toLocaleString()} ({brand.phone})
+                🌸 නොමිලේ අත්හදා බැලීමේ කාලය — Personal (ගුරුවරුන්/දෙමාපියන්) Rs.{" "}
+                {brand.personalYearlyPrice.toLocaleString()}/yr · Bookshop Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
               </span>
               <span>
-                ✨ இலவச சோதனை முறை — முழு அச்சு மற்றும் PDF வசதிக்கு Rs. {brand.promoPrice.toLocaleString()} ({brand.phone})
+                ✨ இலவச சோதனை முறை — Personal Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
               </span>
             </div>
           </div>
@@ -607,7 +641,7 @@ export function StudioApp() {
               brand={brand}
               language={settings.language}
               recentDesigns={savedDesigns}
-              onNavigate={navigate}
+              onNavigate={navigateWithTierCheck}
               onCreateSticker={(mode, tpl) => {
                 const baseTpl =
                   tpl ||
@@ -636,7 +670,7 @@ export function StudioApp() {
               canUndo={undoStack.length > 0}
               onSaveDesign={handleSaveDesign}
               onSaveTemplate={handleSaveTemplate}
-              onNavigate={navigate}
+              onNavigate={navigateWithTierCheck}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
@@ -728,7 +762,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "batch-csv-stickers" && (
+          {activeNav === "batch-csv-stickers" && !isPersonal && (
             <BatchCsvStickersScreen
               isTrial={isTrial}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
@@ -844,7 +878,7 @@ export function StudioApp() {
             />
           )}
 
-          {(activeNav === "past-papers" || activeNav === "grade-6-9-papers") && (
+          {(activeNav === "past-papers" || activeNav === "grade-6-9-papers") && !isPersonal && (
             <PastPapersScreen
               mode={activeNav === "grade-6-9-papers" ? "grade-6-9" : "past-papers"}
               isTrial={isTrial}
@@ -852,7 +886,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "cv-builder" && (
+          {activeNav === "cv-builder" && !isPersonal && (
             <CvBuilderScreen
               savedCvs={savedCvs}
               isTrial={isTrial}
@@ -868,7 +902,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "documents-forms" && (
+          {activeNav === "documents-forms" && !isPersonal && (
             <DocumentsFormsScreen
               savedDocs={savedDocs}
               isTrial={isTrial}
@@ -894,7 +928,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "notice-templates" && (
+          {activeNav === "notice-templates" && !isPersonal && (
             <NoticeTemplatesScreen
               savedNotices={savedNotices}
               isTrial={isTrial}
@@ -910,14 +944,14 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "passport-photo" && (
+          {activeNav === "passport-photo" && !isPersonal && (
             <PassportPhotoScreen
               isTrial={isTrial}
               onRequestUpgrade={(reason) => setUpgradeModal({ open: true, reason })}
             />
           )}
 
-          {activeNav === "order-tracker" && (
+          {activeNav === "order-tracker" && !isPersonal && (
             <OrderTrackerScreen
               orders={orders}
               brandName={brand.brandName}
@@ -939,7 +973,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "custom-print-studio" && (
+          {activeNav === "custom-print-studio" && !isPersonal && (
             <CustomPrintStudioScreen
               savedCustomPrints={savedCustomPrints}
               isTrial={isTrial}
@@ -985,7 +1019,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "certificates" && (
+          {activeNav === "certificates" && !isPersonal && (
             <CertificatesScreen
               language={settings.language}
               isTrial={isTrial}
@@ -993,7 +1027,7 @@ export function StudioApp() {
             />
           )}
 
-          {activeNav === "number-plates" && (
+          {activeNav === "number-plates" && !isPersonal && (
             <NumberPlatesScreen
               language={settings.language}
               isTrial={isTrial}
@@ -1041,6 +1075,7 @@ export function StudioApp() {
       <FullAccessModal
         brand={brand}
         deviceId={session.deviceId}
+        defaultTier={upgradeModal.defaultTier || "pro"}
         open={upgradeModal.open}
         reason={upgradeModal.reason}
         onClose={() => setUpgradeModal({ open: false })}

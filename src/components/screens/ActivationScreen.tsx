@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { getOrCreateDeviceId } from "@/lib/device";
 import { AppLanguage, BrandConfig, ThemeMode, UserSession } from "@/lib/types";
-import { Check, Copy, Languages, Loader2, MessageCircle, Moon, ShieldCheck, Sun } from "lucide-react";
+import { PricingCardsPanel } from "../PricingCardsPanel";
+import { Check, Copy, Languages, Loader2, MessageCircle, Moon, ShieldCheck, Sun, Tag, X } from "lucide-react";
 
 interface ActivationScreenProps {
   brand: BrandConfig;
@@ -27,6 +28,7 @@ const COPY: Record<
     codePlaceholder: string;
     activateBtn: string;
     activating: string;
+    plansBtn: string;
     whatsappBtn: string;
     trialBtn: string;
     footerHint: string;
@@ -42,9 +44,10 @@ const COPY: Record<
     codePlaceholder: "ඔබට ලැබුණු Activation code එක මෙහි paste කරන්න...",
     activateBtn: "Activate",
     activating: "පරීක්ෂා කරමින්...",
+    plansBtn: "මිල ගණන් බලන්න · View Plans & Prices",
     whatsappBtn: "WhatsApp හරහා Device ID එවන්න",
     trialBtn: "නොමිලේ අත්හදා බලන්න (Free Trial)",
-    footerHint: "ඔබගේ නිර්මාණ. ඔබගේ පොත්හල. ඔබගේ උපාංගයේම.",
+    footerHint: "ඔබගේ නිර්මාණ. ඔබගේ පොත්හල. 1 License = 1 Device.",
   },
   en: {
     titlePrefix: "Activate",
@@ -56,9 +59,10 @@ const COPY: Record<
     codePlaceholder: "Paste your signed activation code here...",
     activateBtn: "Activate",
     activating: "Verifying...",
+    plansBtn: "View Plans & Prices",
     whatsappBtn: "Send Device ID on WhatsApp",
     trialBtn: "Try Free Demo",
-    footerHint: "Your designs. Your bookshop. Locked to your device.",
+    footerHint: "Your designs. Your bookshop. 1 License = 1 Device.",
   },
   ta: {
     titlePrefix: "செயல்படுத்தவும்",
@@ -70,6 +74,7 @@ const COPY: Record<
     codePlaceholder: "உங்கள் Activation code ஐ இங்கே ஒட்டவும்...",
     activateBtn: "Activate",
     activating: "சரிபார்க்கிறது...",
+    plansBtn: "திட்டங்கள் & விலைகள் · View Plans",
     whatsappBtn: "WhatsApp மூலம் Device ID அனுப்பவும்",
     trialBtn: "இலவசமாக முயற்சிக்கவும்",
     footerHint: "உங்கள் வடிவமைப்புகள். உங்கள் புத்தகக்கடை.",
@@ -92,6 +97,7 @@ export function ActivationScreen({
   const [error, setError] = useState(initialError || "");
   const [submitting, setSubmitting] = useState(false);
   const [trialLoading, setTrialLoading] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
 
   useEffect(() => {
     setError(initialError || "");
@@ -178,7 +184,7 @@ export function ActivationScreen({
       <div className="pointer-events-none absolute -top-40 -left-40 w-[480px] h-[480px] rounded-full bg-blue-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 w-[520px] h-[520px] rounded-full bg-emerald-500/10 blur-3xl" />
 
-      <div className="relative z-10 w-full max-w-[420px] rounded-2xl border border-[#243652] bg-[#14233b]/95 p-6 shadow-2xl backdrop-blur-xs">
+      <div className="relative z-10 w-full max-w-[430px] rounded-2xl border border-[#243652] bg-[#14233b]/95 p-6 shadow-2xl backdrop-blur-xs">
         {/* Top controls */}
         <div className="flex items-center justify-between gap-2 mb-5">
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#324a6e] bg-[#1b2d49] px-2.5 py-1.5">
@@ -191,15 +197,9 @@ export function ActivationScreen({
               onChange={(e) => onChangeLanguage(e.target.value as AppLanguage)}
               className="bg-transparent text-xs font-semibold text-slate-100 outline-none cursor-pointer"
             >
-              <option value="si" className="bg-[#14233b] text-white">
-                සිංහල
-              </option>
-              <option value="en" className="bg-[#14233b] text-white">
-                English
-              </option>
-              <option value="ta" className="bg-[#14233b] text-white">
-                தமிழ்
-              </option>
+              <option value="si" className="bg-[#14233b] text-white">සිංහල</option>
+              <option value="en" className="bg-[#14233b] text-white">English</option>
+              <option value="ta" className="bg-[#14233b] text-white">தமிழ்</option>
             </select>
           </div>
 
@@ -207,6 +207,7 @@ export function ActivationScreen({
             type="button"
             onClick={onToggleTheme}
             title="Toggle studio theme"
+            aria-label="Toggle theme"
             className="inline-flex items-center gap-1 rounded-lg border border-[#324a6e] bg-[#1b2d49] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-[#23395b] cursor-pointer"
           >
             {theme === "dark" ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5" />}
@@ -214,21 +215,24 @@ export function ActivationScreen({
         </div>
 
         {/* Heading */}
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-tight text-white">
+        <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-white">
           {language === "si" ? `${brand.brandName} ${c.titlePrefix}` : `${c.titlePrefix} ${brand.brandName}`}
         </h1>
         <p className="text-[13px] text-slate-300/90 mt-1.5 mb-5">{c.subtitle}</p>
 
         <form onSubmit={handleActivate} className="space-y-3.5">
-          {/* Device ID */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">{c.deviceIdLabel}</label>
-            <div className="w-full rounded-xl border border-[#2c3f5a] bg-[#0e151f] px-3.5 py-3 font-mono text-[12.5px] font-bold text-slate-100 break-all select-all">
+            <label htmlFor="activation-device-id" className="block text-xs font-semibold text-slate-300 mb-1.5">
+              {c.deviceIdLabel}
+            </label>
+            <div
+              id="activation-device-id"
+              className="w-full rounded-xl border border-[#2c3f5a] bg-[#0e151f] px-3.5 py-3 font-mono text-[12.5px] font-bold text-slate-100 break-all select-all"
+            >
               {deviceId || "Generating Device ID..."}
             </div>
           </div>
 
-          {/* Copy Button */}
           <button
             type="button"
             onClick={handleCopy}
@@ -239,14 +243,13 @@ export function ActivationScreen({
             <span>{copied ? c.copiedBtn : c.copyBtn}</span>
           </button>
 
-          {/* Activation code textarea */}
           <div>
             <label htmlFor="activation-code-input" className="block text-xs font-semibold text-slate-300 mb-1.5">
               {c.codeLabel}
             </label>
             <textarea
               id="activation-code-input"
-              rows={5}
+              rows={4}
               value={code}
               onChange={(e) => {
                 setCode(e.target.value);
@@ -258,7 +261,6 @@ export function ActivationScreen({
             />
           </div>
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={submitting || !deviceId || !code.trim()}
@@ -268,7 +270,6 @@ export function ActivationScreen({
             <span>{submitting ? c.activating : c.activateBtn}</span>
           </button>
 
-          {/* Error banner */}
           {error && (
             <div className="rounded-xl bg-[#fae8e8] border border-[#f2c4c4] px-3.5 py-2.5 text-[12.5px] font-medium text-[#b43636]">
               {error}
@@ -278,6 +279,15 @@ export function ActivationScreen({
 
         {/* Secondary actions */}
         <div className="mt-4 pt-4 border-t border-[#243652] space-y-2.5">
+          <button
+            type="button"
+            onClick={() => setPlansOpen(true)}
+            className="w-full h-10 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/40 text-blue-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <Tag className="w-4 h-4" />
+            <span>{c.plansBtn}</span>
+          </button>
+
           {whatsappUrl && (
             <a
               href={whatsappUrl}
@@ -307,6 +317,30 @@ export function ActivationScreen({
 
         <p className="mt-4 text-center text-[11px] text-slate-400">{c.footerHint}</p>
       </div>
+
+      {/* Pricing Plans Modal */}
+      {plansOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-4">
+          <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-blue)] p-5 sm:p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setPlansOpen(false)}
+              aria-label="Close pricing"
+              className="absolute right-4 top-4 p-1.5 rounded-lg hover:bg-[var(--surface-input)] text-[var(--muted)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
+              {brand.brandName.toUpperCase()} · PRICING PLANS
+            </p>
+            <h2 className="text-xl font-extrabold mt-0.5 mb-1">Choose Your Plan</h2>
+            <p className="text-xs text-[var(--muted)] mb-4">
+              Click any plan to send your selected tier, duration, device count &amp; Device ID directly on WhatsApp.
+            </p>
+            <PricingCardsPanel brand={brand} deviceId={deviceId} defaultTier="pro" compact />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
