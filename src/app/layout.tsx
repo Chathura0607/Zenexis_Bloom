@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { ContentShield } from "@/components/ContentShield";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Zenexis Bloom | Stationery & Creative Studio",
+  title: "Zenexis Bloom | CREATIVE STUDIO",
   description:
-    "Sri Lankan bookshop creative studio for name stickers, notebook covers, A4 print sheets, worksheets, CVs, documents, and notices.",
+    "Sri Lankan bookshop creative studio for name stickers, notebook covers, alphabet cards, worksheets, certificates, CVs, number plates, documents, and A4 print sheets.",
+  authors: [{ name: "Chathura Lakmina" }],
+  creator: "Chathura Lakmina",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
-      { url: "/bookshop-icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     shortcut: "/favicon.ico",
     apple: "/apple-icon.png",
@@ -16,7 +20,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1f63b9",
+  themeColor: "#0a2a6b",
+  width: "device-width",
+  initialScale: 1,
 };
 
 const GOOGLE_FONTS_URL =
@@ -33,7 +39,10 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <ContentShield />
+        {children}
+      </body>
     </html>
   );
 }

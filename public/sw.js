@@ -1,10 +1,15 @@
-const CACHE_NAME = "zenexis-bloom-v1";
+const CACHE_NAME = "zenexis-bloom-v2";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/favicon.ico",
   "/icon-192.png",
   "/icon-512.png",
-  "/bookshop-icon.svg",
+  "/icon-maskable-512.png",
+  "/brand/zenexis-icon.png",
+  "/brand/zenexis-logo.png",
+  "/brand/zenexis-logo-light.png",
+  "/brand/zenexis-mark.png",
+  "/brand/zenexis-mark-light.png",
   "/emblem-lk.svg",
 ];
 
@@ -39,13 +44,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   // Never cache API calls, admin auth, or cross-origin requests
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) {
     return;
   }
 
-  // Cache-first for static art, SVG emblems, icons, and Next.js hashed assets
+  // Cache-first for static art, brand assets, SVG emblems, icons, and Next.js hashed assets
   if (
     url.pathname.startsWith("/art/") ||
+    url.pathname.startsWith("/brand/") ||
     url.pathname.startsWith("/_next/static/") ||
     STATIC_ASSETS.includes(url.pathname)
   ) {
