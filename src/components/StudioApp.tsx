@@ -562,17 +562,21 @@ export function StudioApp() {
         {isTrial && (
           <div className="no-print trial-notice">
             <div className="trial-marquee-track">
-              <span>
-                🎉 {t.trialBannerPrefix} Personal from Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Bookshop Pro Rs.{" "}
-                {brand.monthlyPrice.toLocaleString()}/mo or Rs. {brand.yearlyPrice.toLocaleString()}/yr · WhatsApp: {brand.phone}
-              </span>
-              <span>
-                🌸 නොමිලේ අත්හදා බැලීමේ කාලය — Personal (ගුරුවරුන්/දෙමාපියන්) Rs.{" "}
-                {brand.personalYearlyPrice.toLocaleString()}/yr · Bookshop Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
-              </span>
-              <span>
-                ✨ இலவச சோதனை முறை — Personal Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
-              </span>
+              {[0, 1].map((dup) => (
+                <React.Fragment key={dup}>
+                  <span>
+                    🎉 {t.trialBannerPrefix} Personal from Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Bookshop Pro Rs.{" "}
+                    {brand.monthlyPrice.toLocaleString()}/mo or Rs. {brand.yearlyPrice.toLocaleString()}/yr · WhatsApp: {brand.phone}
+                  </span>
+                  <span>
+                    🌸 නොමිලේ අත්හදා බැලීමේ කාලය — Personal (ගුරුවරුන්/දෙමාපියන්) Rs.{" "}
+                    {brand.personalYearlyPrice.toLocaleString()}/yr · Bookshop Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
+                  </span>
+                  <span>
+                    ✨ இலவச சோதனை முறை — Personal Rs. {brand.personalMonthlyPrice.toLocaleString()}/mo · Pro Rs. {brand.yearlyPrice.toLocaleString()}/yr ({brand.phone})
+                  </span>
+                </React.Fragment>
+              ))}
             </div>
           </div>
         )}
@@ -1055,7 +1059,7 @@ export function StudioApp() {
         </main>
 
         {/* Footer */}
-        <footer className="no-print border-t border-[var(--line-blue)] bg-[var(--surface)] px-4 sm:px-6 lg:px-8 py-4 pb-6 pr-20 text-xs text-[var(--muted)] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <footer className="no-print border-t border-[var(--line-blue)] bg-[var(--surface)] px-4 sm:px-6 lg:px-8 py-4 pb-6 pr-24 sm:pr-24 lg:pr-28 text-xs text-[var(--muted)] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <StudioMarkIcon className="w-8 h-8 shrink-0" />
             <div className="min-w-0">

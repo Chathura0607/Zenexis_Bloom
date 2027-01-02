@@ -303,7 +303,7 @@ export function SupportFabModal({ brand }: { brand: BrandConfig }) {
         onClick={() => setOpen(true)}
         title="Support / WhatsApp"
         aria-label="WhatsApp Support"
-        className="fixed bottom-4 right-4 z-40 w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+        className="fixed bottom-3 right-3 z-40 w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
       >
         <MessageCircle className="w-5 h-5" />
       </button>

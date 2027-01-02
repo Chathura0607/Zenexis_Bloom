@@ -87,9 +87,9 @@ export function createDefaultPlateLines(
     ];
   }
   return [
-    { id: "wp", label: "WP", text: "WP", font: "Arial", color, bold: true, fontSize: 112, widthPct: 14, x: 20, y: 50 },
-    { id: "abc", label: "ABC", text: "ABC", font: "Arial", color, bold: true, fontSize: 170, widthPct: 26, x: 44, y: 50 },
-    { id: "dash", label: "–", text: "-", font: "Arial", color, bold: true, fontSize: 142, widthPct: 7, x: 61, y: 50 },
-    { id: "num", label: "1234", text: "1234", font: "Arial", color, bold: true, fontSize: 170, widthPct: 31, x: 80, y: 50 },
+    { id: "wp", label: "WP", text: "WP", font: "Arial", color, bold: true, fontSize: 112, widthPct: 14, x: 19.5, y: 50 },
+    { id: "abc", label: "ABC", text: "ABC", font: "Arial", color, bold: true, fontSize: 170, widthPct: 26, x: 43, y: 50 },
+    { id: "dash", label: "–", text: "-", font: "Arial", color, bold: true, fontSize: 142, widthPct: 7, x: 59.5, y: 50 },
+    { id: "num", label: "1234", text: "1234", font: "Arial", color, bold: true, fontSize: 170, widthPct: 31, x: 79.5, y: 50 },
   ];
 }
