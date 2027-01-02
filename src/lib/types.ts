@@ -35,6 +35,9 @@ export type NavSectionId =
   | "order-tracker"
   | "settings";
 
+export type LicenseTier = "pro" | "personal";
+export type LicenseDuration = "lifetime" | "yearly" | "monthly" | "trial";
+
 export interface BrandConfig {
   brandName: string;
   tagline: string;
@@ -45,6 +48,13 @@ export interface BrandConfig {
   email: string;
   regularPrice: number;
   promoPrice: number;
+  monthlyPrice: number;
+  yearlyPrice: number;
+  lifetimePrice: number;
+  personalMonthlyPrice: number;
+  personalYearlyPrice: number;
+  personalLifetimePrice: number;
+  extraDevicePct: number;
   enableTrialMode: boolean;
 }
 
@@ -52,9 +62,11 @@ export interface UserSession {
   username: string;
   displayName: string;
   role: "trial" | "full" | "admin";
+  tier?: LicenseTier;
+  maxDevices?: number;
   storageSuffix: string;
   deviceId?: string;
-  plan?: "lifetime" | "yearly" | "monthly" | "trial";
+  plan?: LicenseDuration;
   expiresAt?: string | null;
   licenseId?: string;
   activatedKey?: string;

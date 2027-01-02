@@ -10,8 +10,15 @@ export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   phone: "071 112 0945",
   whatsapp: "94711120945",
   email: "support@zenexisbloom.lk",
-  regularPrice: 3499,
-  promoPrice: 750,
+  regularPrice: 9500,
+  promoPrice: 2900,
+  monthlyPrice: 490,
+  yearlyPrice: 2900,
+  lifetimePrice: 7500,
+  personalMonthlyPrice: 245,
+  personalYearlyPrice: 1450,
+  personalLifetimePrice: 3750,
+  extraDevicePct: 50,
   enableTrialMode: true,
 };
 
