@@ -43,6 +43,8 @@ export interface BrandConfig {
   tagline: string;
   studioCredit: string;
   developerName: string;
+  developerPhone?: string;
+  developerEmail?: string;
   phone: string;
   whatsapp: string;
   email: string;

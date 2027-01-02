@@ -102,7 +102,9 @@ export async function ensureSchema(): Promise<void> {
         )
       `;
 
-      // Idempotent pricing columns for existing app_settings table
+      // Idempotent pricing & developer contact columns for existing app_settings table
+      await sql`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS developer_phone TEXT NOT NULL DEFAULT '0770464448'`;
+      await sql`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS developer_email TEXT NOT NULL DEFAULT 'chathuulakmina@gmail.com'`;
       await sql`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS monthly_price INTEGER NOT NULL DEFAULT 490`;
       await sql`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS yearly_price INTEGER NOT NULL DEFAULT 2900`;
       await sql`ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS lifetime_price INTEGER NOT NULL DEFAULT 7500`;
@@ -114,6 +116,7 @@ export async function ensureSchema(): Promise<void> {
       await sql`
         INSERT INTO app_settings (
           id, brand_name, tagline, studio_credit, developer_name,
+          developer_phone, developer_email,
           phone, whatsapp, email, regular_price, promo_price,
           monthly_price, yearly_price, lifetime_price,
           personal_monthly_price, personal_yearly_price, personal_lifetime_price,
@@ -125,6 +128,8 @@ export async function ensureSchema(): Promise<void> {
           ${DEFAULT_BRAND_CONFIG.tagline},
           ${DEFAULT_BRAND_CONFIG.studioCredit},
           ${DEFAULT_BRAND_CONFIG.developerName},
+          ${DEFAULT_BRAND_CONFIG.developerPhone || "0770464448"},
+          ${DEFAULT_BRAND_CONFIG.developerEmail || "chathuulakmina@gmail.com"},
           ${DEFAULT_BRAND_CONFIG.phone},
           ${DEFAULT_BRAND_CONFIG.whatsapp},
           ${DEFAULT_BRAND_CONFIG.email},
@@ -142,7 +147,7 @@ export async function ensureSchema(): Promise<void> {
         ON CONFLICT (id) DO NOTHING
       `;
 
-      // Replace untouched dummy placeholder phone/WhatsApp if present
+      // Replace untouched dummy placeholder phone/WhatsApp/developer credit if present
       await sql`
         UPDATE app_settings
         SET
@@ -151,6 +156,19 @@ export async function ensureSchema(): Promise<void> {
           updated_at = NOW()
         WHERE id = 'global'
           AND (phone = '077 000 0000' OR whatsapp = '94770000000')
+      `;
+
+      await sql`
+        UPDATE app_settings
+        SET
+          tagline = 'CREATIVE STUDIO',
+          studio_credit = 'CREATIVE STUDIO',
+          developer_name = 'Chathura Lakmina',
+          developer_phone = '0770464448',
+          developer_email = 'chathuulakmina@gmail.com',
+          updated_at = NOW()
+        WHERE id = 'global'
+          AND (developer_name = 'Zenexis Bloom Studio' OR studio_credit = 'Zenexis Creative Labs')
       `;
 
       // Migrate untouched old placeholder 3499 / 750 pricing to Option A defaults
@@ -210,6 +228,8 @@ export interface DbBrandRow {
   tagline: string;
   studio_credit: string;
   developer_name: string;
+  developer_phone: string;
+  developer_email: string;
   phone: string;
   whatsapp: string;
   email: string;
@@ -231,6 +251,7 @@ export async function fetchBrandConfigFromDb(): Promise<BrandConfig> {
   const rows = (await sql`
     SELECT
       brand_name, tagline, studio_credit, developer_name,
+      developer_phone, developer_email,
       phone, whatsapp, email, regular_price, promo_price,
       monthly_price, yearly_price, lifetime_price,
       personal_monthly_price, personal_yearly_price, personal_lifetime_price,
@@ -248,6 +269,8 @@ export async function fetchBrandConfigFromDb(): Promise<BrandConfig> {
     tagline: r.tagline,
     studioCredit: r.studio_credit,
     developerName: r.developer_name,
+    developerPhone: r.developer_phone || DEFAULT_BRAND_CONFIG.developerPhone,
+    developerEmail: r.developer_email || DEFAULT_BRAND_CONFIG.developerEmail,
     phone: r.phone,
     whatsapp: r.whatsapp,
     email: r.email,

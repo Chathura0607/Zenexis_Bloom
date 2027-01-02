@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { BrandConfig, LicenseTier, UserSession } from "@/lib/types";
 import { getSavedDeviceId } from "@/lib/device";
-import { StudioMarkIcon } from "./BrandMark";
+import { StudioMarkIcon, ZenexisLogo } from "./BrandMark";
 import { PricingCardsPanel } from "./PricingCardsPanel";
 import { Check, CheckCircle2, Copy, KeyRound, Loader2, Lock, Mail, MessageCircle, Phone, Sparkles, X } from "lucide-react";
 
@@ -29,12 +29,13 @@ export function AboutModal({
           <X className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-3 mb-4">
-          <StudioMarkIcon className="w-11 h-11" />
+          <StudioMarkIcon className="w-12 h-12 shrink-0" />
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand)]">
-              {brand.studioCredit}
+            <ZenexisLogo className="h-5 w-auto mb-0.5" />
+            <h3 className="text-base font-extrabold leading-tight">{brand.brandName}</h3>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--brand)]">
+              CREATIVE STUDIO
             </p>
-            <h3 className="text-lg font-bold">{brand.brandName}</h3>
           </div>
         </div>
         <p className="text-sm text-[var(--muted)] leading-relaxed mb-4">
@@ -42,19 +43,44 @@ export function AboutModal({
           notebook covers, A4 print sheets, alphabet picture cards, Environment cutout sheets, kids worksheets, CVs,
           official letters, certificates, passport photos, and notices.
         </p>
-        <div className="space-y-2 text-sm border-t border-[var(--line-blue)] pt-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[var(--brand)]" />
-            <span className="font-medium">{brand.developerName}</span>
+        <div className="space-y-3 text-xs border-t border-[var(--line-blue)] pt-4">
+          <div className="rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] p-3 space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--brand)]">Developer</p>
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <Sparkles className="w-4 h-4 text-[var(--brand)]" />
+              <span>{brand.developerName || "Chathura Lakmina"}</span>
+            </div>
+            <a
+              href={`tel:${(brand.developerPhone || "0770464448").replace(/\s+/g, "")}`}
+              className="flex items-center gap-2 text-[var(--primary-blue)] hover:underline font-medium"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>{brand.developerPhone || "0770464448"}</span>
+            </a>
+            <a
+              href={`mailto:${brand.developerEmail || "chathuulakmina@gmail.com"}`}
+              className="flex items-center gap-2 text-[var(--primary-blue)] hover:underline font-medium"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>{brand.developerEmail || "chathuulakmina@gmail.com"}</span>
+            </a>
           </div>
-          <a href={`tel:${brand.phone.replace(/\s+/g, "")}`} className="flex items-center gap-2 text-[var(--primary-blue)] hover:underline">
-            <Phone className="w-4 h-4" />
-            <span>{brand.phone}</span>
-          </a>
-          <a href={`mailto:${brand.email}`} className="flex items-center gap-2 text-[var(--primary-blue)] hover:underline">
-            <Mail className="w-4 h-4" />
-            <span>{brand.email}</span>
-          </a>
+          <div className="rounded-xl bg-[var(--surface-input)] border border-[var(--line-blue)] p-3 space-y-1.5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+              Sales &amp; License Support
+            </p>
+            <a
+              href={`tel:${brand.phone.replace(/\s+/g, "")}`}
+              className="flex items-center gap-2 text-[var(--ink)] hover:text-[var(--primary-blue)] hover:underline font-semibold"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+              <span>WhatsApp / Call: {brand.phone}</span>
+            </a>
+            <a href={`mailto:${brand.email}`} className="flex items-center gap-2 text-[var(--muted)] hover:underline">
+              <Mail className="w-3.5 h-3.5" />
+              <span>{brand.email}</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -276,9 +302,10 @@ export function SupportFabModal({ brand }: { brand: BrandConfig }) {
         type="button"
         onClick={() => setOpen(true)}
         title="Support / WhatsApp"
-        className="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+        aria-label="WhatsApp Support"
+        className="fixed bottom-4 right-4 z-40 w-11 h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
       >
-        <MessageCircle className="w-6 h-6" />
+        <MessageCircle className="w-5 h-5" />
       </button>
 
       {open && (

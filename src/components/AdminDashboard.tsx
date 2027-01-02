@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BrandConfig, LicenseTier } from "@/lib/types";
 import { DEFAULT_BRAND_CONFIG } from "@/lib/accounts";
 import { calculatePlanPrice } from "@/lib/pricing";
+import { StudioMarkIcon, ZenexisLogo } from "./BrandMark";
 import {
   Activity,
   AlertTriangle,
@@ -14,7 +15,6 @@ import {
   Check,
   Copy,
   Download,
-  KeyRound,
   Loader2,
   LogOut,
   MessageCircle,
@@ -26,7 +26,6 @@ import {
   Search,
   Settings,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
   Users,
   X,
@@ -524,13 +523,13 @@ export function AdminDashboard() {
     return (
       <div className="min-h-screen bg-[#0c1524] text-slate-100 flex items-center justify-center p-4">
         <div className="w-full max-w-sm rounded-2xl border border-[#243652] bg-[#132138] p-6 shadow-2xl">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center">
-              <KeyRound className="w-5 h-5" />
-            </div>
+          <div className="flex items-center gap-3 mb-5">
+            <StudioMarkIcon className="w-11 h-11 shrink-0" />
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Zenexis Bloom</p>
-              <h1 className="text-lg font-extrabold">Admin Console</h1>
+              <ZenexisLogo variant="light" className="h-5 w-auto mb-0.5" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-300">
+                {brand.brandName} · Admin Console
+              </p>
             </div>
           </div>
 
@@ -588,9 +587,7 @@ export function AdminDashboard() {
       <header className="sticky top-0 z-20 border-b border-[#203049] bg-[#101c2f]/95 backdrop-blur-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            <StudioMarkIcon className="w-9 h-9 shrink-0" />
             <div>
               <h1 className="text-base font-extrabold leading-tight">{brand.brandName} · License Admin</h1>
               <p className="text-[11px] text-slate-400">Signed in as {adminUser}</p>
@@ -1243,6 +1240,40 @@ export function AdminDashboard() {
                   onChange={(e) => setBrand({ ...brand, email: e.target.value })}
                   className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
                 />
+              </div>
+              <div className="sm:col-span-2 border-t border-[#203049] pt-3 mt-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-2">Developer Credit</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-slate-300 mb-1">Developer Name</label>
+                    <input
+                      type="text"
+                      value={brand.developerName}
+                      onChange={(e) => setBrand({ ...brand, developerName: e.target.value })}
+                      className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 mb-1">Developer Phone</label>
+                    <input
+                      type="text"
+                      value={brand.developerPhone || ""}
+                      onChange={(e) => setBrand({ ...brand, developerPhone: e.target.value })}
+                      placeholder="0770464448"
+                      className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 mb-1">Developer Email</label>
+                    <input
+                      type="email"
+                      value={brand.developerEmail || ""}
+                      onChange={(e) => setBrand({ ...brand, developerEmail: e.target.value })}
+                      placeholder="chathuulakmina@gmail.com"
+                      className="w-full h-9 rounded-xl border border-[#2c4163] bg-[#0d1624] px-3 outline-none"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 

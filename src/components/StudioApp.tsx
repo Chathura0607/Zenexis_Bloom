@@ -24,8 +24,8 @@ import {
   StickerTemplate,
   UserSession,
 } from "@/lib/types";
-import { BookshopLogoIcon, StudioMarkIcon } from "./BrandMark";
-import { FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
+import { BookshopLogoIcon, StudioMarkIcon, ZenexisLogo } from "./BrandMark";
+import { AboutModal, FullAccessModal, SupportFabModal, TrialWelcomeModal } from "./Modals";
 import { A4PrintStudioScreen } from "./screens/A4PrintStudioScreen";
 import { AlphabetPictureCardsScreen } from "./screens/AlphabetPictureCardsScreen";
 import { BatchCsvStickersScreen } from "./screens/BatchCsvStickersScreen";
@@ -120,6 +120,7 @@ export function StudioApp() {
 
   // Modals
   const [trialWelcomeOpen, setTrialWelcomeOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [upgradeModal, setUpgradeModal] = useState<{ open: boolean; reason?: string; defaultTier?: "pro" | "personal" }>({ open: false });
   const [authChecking, setAuthChecking] = useState(true);
   const [activationNotice, setActivationNotice] = useState("");
@@ -413,17 +414,23 @@ export function StudioApp() {
     <div className="flex flex-col h-full">
       {/* Brand */}
       <div className="flex items-center justify-between gap-2 px-2 pb-4 border-b border-[var(--line-blue)]">
-        <div className="flex items-center gap-2.5">
-          <BookshopLogoIcon className="w-8 h-8 shrink-0" />
-          <div>
-            <p className="text-sm font-extrabold leading-tight">{brand.brandName}</p>
-            <p className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[var(--brand)]">CREATIVE STUDIO</p>
+        <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <BookshopLogoIcon className="w-8 h-8 shrink-0" />
+            <div className="min-w-0">
+              <ZenexisLogo className="h-5 w-auto max-w-[120px]" />
+              <p className="text-[11px] font-extrabold leading-tight mt-0.5 truncate">{brand.brandName}</p>
+            </div>
           </div>
+          <p className="text-[9.5px] font-bold tracking-[0.16em] uppercase text-[var(--brand)] pl-10">
+            CREATIVE STUDIO
+          </p>
         </div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1 rounded-lg hover:bg-[var(--surface-input)]"
+          aria-label="Close menu"
+          className="lg:hidden p-1 rounded-lg hover:bg-[var(--surface-input)] shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -635,7 +642,7 @@ export function StudioApp() {
         </header>
 
         {/* Active Screen Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-7 pb-24 max-w-[1600px] w-full mx-auto">
           {activeNav === "home" && (
             <HomeScreen
               brand={brand}
@@ -1048,22 +1055,59 @@ export function StudioApp() {
         </main>
 
         {/* Footer */}
-        <footer className="no-print border-t border-[var(--line-blue)] bg-[var(--surface)] px-6 py-4 text-xs text-[var(--muted)] flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <StudioMarkIcon className="w-7 h-7" />
-            <div>
-              <p className="font-bold text-[var(--ink)]">{brand.brandName} Stationery / CREATIVE STUDIO</p>
-              <p className="text-[11px]">© 2026 {brand.developerName}</p>
+        <footer className="no-print border-t border-[var(--line-blue)] bg-[var(--surface)] px-4 sm:px-6 lg:px-8 py-4 pb-6 pr-20 text-xs text-[var(--muted)] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <StudioMarkIcon className="w-8 h-8 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-extrabold text-[var(--ink)]">{brand.brandName}</span>
+                <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[var(--brand)]">
+                  CREATIVE STUDIO
+                </span>
+              </div>
+              <p className="text-[11px] mt-0.5">
+                © 2027 {brand.brandName} · Developed by{" "}
+                <strong className="text-[var(--ink)]">{brand.developerName || "Chathura Lakmina"}</strong>
+              </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <span>{brand.phone}</span>
-            <span>{brand.email}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+            <a
+              href={`tel:${(brand.developerPhone || "0770464448").replace(/\s+/g, "")}`}
+              className="hover:text-[var(--primary-blue)] font-semibold"
+              title="Developer Contact"
+            >
+              Dev: {brand.developerPhone || "0770464448"}
+            </a>
+            <a
+              href={`mailto:${brand.developerEmail || "chathuulakmina@gmail.com"}`}
+              className="hover:text-[var(--primary-blue)]"
+            >
+              {brand.developerEmail || "chathuulakmina@gmail.com"}
+            </a>
+            <span className="hidden sm:inline opacity-40">|</span>
+            <a
+              href={`https://wa.me/${(brand.whatsapp || "94711120945").replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-emerald-600 font-semibold"
+            >
+              Support: {brand.phone}
+            </a>
+            <button
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="text-[var(--primary-blue)] font-bold hover:underline cursor-pointer"
+            >
+              About
+            </button>
           </div>
         </footer>
       </div>
 
       {/* Modals & Support FAB */}
+      <AboutModal brand={brand} open={aboutOpen} onClose={() => setAboutOpen(false)} />
+
       <TrialWelcomeModal
         brand={brand}
         username={session.username}

@@ -4,9 +4,11 @@ const BRAND_CONFIG_KEY = "zenexis-brand-config:global";
 
 export const DEFAULT_BRAND_CONFIG: BrandConfig = {
   brandName: "Zenexis Bloom",
-  tagline: "STATIONERY · CREATIVE STUDIO",
-  studioCredit: "Zenexis Creative Labs",
-  developerName: "Zenexis Bloom Studio",
+  tagline: "CREATIVE STUDIO",
+  studioCredit: "CREATIVE STUDIO",
+  developerName: "Chathura Lakmina",
+  developerPhone: "0770464448",
+  developerEmail: "chathuulakmina@gmail.com",
   phone: "071 112 0945",
   whatsapp: "94711120945",
   email: "support@zenexisbloom.lk",

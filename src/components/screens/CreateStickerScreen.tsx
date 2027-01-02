@@ -812,9 +812,17 @@ export function CreateStickerScreen({
                 )}
               </div>
 
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
-                <strong>Tip · Type it just as they do:</strong> Switch Text input mode to <em>Singlish to Sinhala</em> and type{" "}
-                <code className="px-1 rounded bg-black/10">ganithaya</code> or <code className="px-1 rounded bg-black/10">kavindu</code>!
+              <div
+                className="p-3 rounded-xl text-xs border"
+                style={{
+                  backgroundColor: "rgba(245, 158, 11, 0.14)",
+                  borderColor: "rgba(217, 119, 6, 0.5)",
+                  color: "var(--ink)",
+                }}
+              >
+                <strong className="text-amber-700 dark:text-amber-300">Tip · Type it just as they do:</strong> Switch Text input mode to <em>Singlish to Sinhala</em> and type{" "}
+                <code className="px-1.5 py-0.5 rounded font-semibold" style={{ backgroundColor: "rgba(180, 83, 9, 0.14)" }}>ganithaya</code> or{" "}
+                <code className="px-1.5 py-0.5 rounded font-semibold" style={{ backgroundColor: "rgba(180, 83, 9, 0.14)" }}>kavindu</code>!
               </div>
 
               <div className="flex gap-2 pt-2">
