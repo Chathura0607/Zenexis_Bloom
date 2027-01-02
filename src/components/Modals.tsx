@@ -199,7 +199,7 @@ export function FullAccessModal({
           <X className="w-4 h-4" />
         </button>
 
-        <div className="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto mb-2">
+        <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto mb-2 shadow-sm">
           <Lock className="w-5 h-5" />
         </div>
         <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">

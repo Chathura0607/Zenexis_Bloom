@@ -13,7 +13,7 @@ interface PricingCardsPanelProps {
 }
 
 const PRO_HIGHLIGHTS = [
-  "All Stickers, Covers, Alphabet & Real-Photo රූප කොළ",
+  "All Stickers, Alphabet & Real-Photo Sheets",
   "92 Certificates + SL Number Plates",
   "60 CV Templates + 32 Trilingual Letters",
   "24 Notice Posters + Passport Photo Sheets",
@@ -137,8 +137,8 @@ export function PricingCardsPanel({
                   {p.id === "yearly" && <span className="text-[11px] text-[var(--muted)]">/yr</span>}
                 </div>
                 {maxDevices === 2 ? (
-                  <p className="text-[10.5px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">
-                    Base Rs. {calc.basePrice.toLocaleString("en-LK")} + 2nd Dev Rs. {calc.extraDeviceFee.toLocaleString("en-LK")}
+                  <p className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold mt-0.5 leading-tight">
+                    Rs. {calc.basePrice.toLocaleString("en-LK")} + 2nd Dev Rs. {calc.extraDeviceFee.toLocaleString("en-LK")}
                   </p>
                 ) : p.id === "yearly" ? (
                   <p className="text-[10.5px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
@@ -177,7 +177,7 @@ export function PricingCardsPanel({
               : "Bookshop Pro includes everything:"}
           </p>
           <span className="text-[10px] font-semibold text-[var(--muted)]">
-            1 License = {maxDevices} PC · Multi-device sharing auto-blocks
+            1 License = {maxDevices} {maxDevices === 1 ? "PC" : "PCs"} · Multi-device sharing auto-blocks
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
