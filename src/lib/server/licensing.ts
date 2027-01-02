@@ -1,13 +1,16 @@
 import crypto from "node:crypto";
 
 export type LicensePlan = "lifetime" | "yearly" | "monthly" | "trial";
-export type LicenseStatus = "active" | "revoked" | "expired";
+export type LicenseTier = "pro" | "personal";
+export type LicenseStatus = "active" | "revoked" | "expired" | "temp_blocked";
 
 export interface LicensePayload {
   v: 1;
   lid: string;
   did: string;
   plan: LicensePlan;
+  tier?: LicenseTier;
+  maxDev?: 1 | 2;
   iat: number; // unix seconds
   exp: number | null; // unix seconds or null for lifetime
 }
@@ -69,6 +72,8 @@ export function signLicenseCode(params: {
   licenseId: string;
   deviceId: string;
   plan: LicensePlan;
+  tier?: LicenseTier;
+  maxDevices?: 1 | 2;
   issuedAt?: Date;
   expiresAt?: Date | null;
 }): string {
@@ -78,6 +83,8 @@ export function signLicenseCode(params: {
     lid: params.licenseId,
     did,
     plan: params.plan,
+    tier: params.tier || "pro",
+    maxDev: params.maxDevices === 2 ? 2 : 1,
     iat: Math.floor((params.issuedAt?.getTime() ?? Date.now()) / 1000),
     exp: params.expiresAt ? Math.floor(params.expiresAt.getTime() / 1000) : null,
   };
@@ -89,7 +96,12 @@ export function signLicenseCode(params: {
 
 export type VerifyCodeResult =
   | { ok: true; payload: LicensePayload }
-  | { ok: false; error: string; code: "FORMAT" | "SIGNATURE" | "PAYLOAD" | "DEVICE_MISMATCH" | "EXPIRED" };
+  | {
+      ok: false;
+      error: string;
+      code: "FORMAT" | "SIGNATURE" | "PAYLOAD" | "DEVICE_MISMATCH" | "EXPIRED";
+      payload?: LicensePayload;
+    };
 
 export function verifyLicenseCode(rawCode: string, deviceId: string): VerifyCodeResult {
   const cleaned = rawCode.replace(/\s+/g, "");
@@ -128,6 +140,8 @@ export function verifyLicenseCode(rawCode: string, deviceId: string): VerifyCode
       lid: decoded.lid,
       did: normalizeDeviceId(decoded.did),
       plan: decoded.plan,
+      tier: decoded.tier === "personal" ? "personal" : "pro",
+      maxDev: decoded.maxDev === 2 ? 2 : 1,
       iat: decoded.iat,
       exp: typeof decoded.exp === "number" ? decoded.exp : null,
     };
@@ -135,17 +149,19 @@ export function verifyLicenseCode(rawCode: string, deviceId: string): VerifyCode
     return { ok: false, error: "Invalid license payload.", code: "PAYLOAD" };
   }
 
+  if (payload.exp !== null && payload.exp * 1000 < Date.now()) {
+    return { ok: false, error: "This activation code has expired.", code: "EXPIRED", payload };
+  }
+
   const normalizedClientDid = normalizeDeviceId(deviceId);
   if (!normalizedClientDid || payload.did !== normalizedClientDid) {
+    // Include verified payload so caller can check 2-device allowance or record multi-device violation
     return {
       ok: false,
       error: "This activation code is bound to a different Device ID.",
       code: "DEVICE_MISMATCH",
+      payload,
     };
-  }
-
-  if (payload.exp !== null && payload.exp * 1000 < Date.now()) {
-    return { ok: false, error: "This activation code has expired.", code: "EXPIRED" };
   }
 
   return { ok: true, payload };

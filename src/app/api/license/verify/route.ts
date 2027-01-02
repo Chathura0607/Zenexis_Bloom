@@ -11,7 +11,10 @@ interface LicenseRow {
   customer_name: string;
   shop_name: string;
   device_id: string;
+  secondary_device_id: string;
+  max_devices: number;
   plan: "lifetime" | "yearly" | "monthly" | "trial";
+  tier: "pro" | "personal";
   status: string;
   expires_at: string | null;
 }
@@ -57,6 +60,8 @@ export async function POST(req: NextRequest) {
           username: "Free Trial",
           displayName: `${brand.brandName} Free Trial`,
           role: "trial",
+          tier: "pro",
+          maxDevices: 1,
           storageSuffix: `trial-${devSession.did.slice(-8).toLowerCase()}`,
           deviceId: devSession.did,
           plan: "trial",
@@ -78,7 +83,9 @@ export async function POST(req: NextRequest) {
     await ensureSchema();
     const sql = getSql();
     const rows = (await sql`
-      SELECT id, customer_name, shop_name, device_id, plan, status, expires_at
+      SELECT
+        id, customer_name, shop_name, device_id, secondary_device_id,
+        max_devices, plan, tier, status, expires_at
       FROM licenses
       WHERE id = ${devSession.lid}
       LIMIT 1
@@ -94,17 +101,44 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
-    if (normalizeDeviceId(lic.device_id) !== devSession.did) {
+    const primaryDid = normalizeDeviceId(lic.device_id);
+    const secondaryDid = normalizeDeviceId(lic.secondary_device_id || "");
+    const maxDevices = Number(lic.max_devices) >= 2 ? 2 : 1;
+    const isAuthorizedDevice =
+      devSession.did === primaryDid || (maxDevices >= 2 && Boolean(secondaryDid) && devSession.did === secondaryDid);
+
+    if (!isAuthorizedDevice) {
       await logAuditEvent({
         licenseId: lic.id,
         deviceId: devSession.did,
         eventType: "verify_revoked",
-        detail: "Device ID no longer matches DB record",
+        detail: "Device ID no longer matches registered primary/secondary device",
         ip,
         userAgent,
       });
       const res = NextResponse.json(
         { active: false, reason: "This license was transferred to a different device." },
+        { status: 403 }
+      );
+      clearDeviceSessionCookie(res);
+      return res;
+    }
+
+    if (lic.status === "temp_blocked") {
+      await logAuditEvent({
+        licenseId: lic.id,
+        deviceId: devSession.did,
+        eventType: "verify_blocked",
+        detail: "Locked out temporarily blocked multi-device license",
+        ip,
+        userAgent,
+      });
+      const res = NextResponse.json(
+        {
+          active: false,
+          reason:
+            "This license is temporarily blocked due to multi-device use. Contact support on WhatsApp to unblock or upgrade to 2 devices (+50%).",
+        },
         { status: 403 }
       );
       clearDeviceSessionCookie(res);
@@ -160,6 +194,8 @@ export async function POST(req: NextRequest) {
         username: lic.shop_name || lic.customer_name,
         displayName: lic.shop_name ? `${lic.shop_name} (${lic.customer_name})` : lic.customer_name,
         role: lic.plan === "trial" ? "trial" : "full",
+        tier: lic.tier === "personal" ? "personal" : "pro",
+        maxDevices,
         storageSuffix: lic.id.toLowerCase(),
         deviceId: devSession.did,
         plan: lic.plan,

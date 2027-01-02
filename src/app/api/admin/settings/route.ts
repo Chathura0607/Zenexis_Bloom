@@ -6,6 +6,11 @@ import { BrandConfig } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+const toInt = (val: unknown, fallback: number) => {
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : fallback;
+};
+
 export async function GET(req: NextRequest) {
   const admin = getAdminSession(req);
   if (!admin) {
@@ -34,6 +39,7 @@ export async function PATCH(req: NextRequest) {
     await ensureSchema();
     const current = await fetchBrandConfigFromDb();
 
+    const yearlyPrice = toInt(body.yearlyPrice, current.yearlyPrice);
     const next: BrandConfig = {
       brandName: (body.brandName ?? current.brandName).trim() || current.brandName,
       tagline: (body.tagline ?? current.tagline).trim() || current.tagline,
@@ -42,8 +48,15 @@ export async function PATCH(req: NextRequest) {
       phone: (body.phone ?? current.phone).trim(),
       whatsapp: (body.whatsapp ?? current.whatsapp).replace(/[^0-9]/g, ""),
       email: (body.email ?? current.email).trim(),
-      regularPrice: Number.isFinite(Number(body.regularPrice)) ? Number(body.regularPrice) : current.regularPrice,
-      promoPrice: Number.isFinite(Number(body.promoPrice)) ? Number(body.promoPrice) : current.promoPrice,
+      regularPrice: toInt(body.regularPrice, current.regularPrice),
+      promoPrice: toInt(body.promoPrice, yearlyPrice),
+      monthlyPrice: toInt(body.monthlyPrice, current.monthlyPrice),
+      yearlyPrice,
+      lifetimePrice: toInt(body.lifetimePrice, current.lifetimePrice),
+      personalMonthlyPrice: toInt(body.personalMonthlyPrice, current.personalMonthlyPrice),
+      personalYearlyPrice: toInt(body.personalYearlyPrice, current.personalYearlyPrice),
+      personalLifetimePrice: toInt(body.personalLifetimePrice, current.personalLifetimePrice),
+      extraDevicePct: Math.min(200, toInt(body.extraDevicePct, current.extraDevicePct)),
       enableTrialMode: typeof body.enableTrialMode === "boolean" ? body.enableTrialMode : current.enableTrialMode,
     };
 
@@ -60,6 +73,13 @@ export async function PATCH(req: NextRequest) {
         email = ${next.email},
         regular_price = ${next.regularPrice},
         promo_price = ${next.promoPrice},
+        monthly_price = ${next.monthlyPrice},
+        yearly_price = ${next.yearlyPrice},
+        lifetime_price = ${next.lifetimePrice},
+        personal_monthly_price = ${next.personalMonthlyPrice},
+        personal_yearly_price = ${next.personalYearlyPrice},
+        personal_lifetime_price = ${next.personalLifetimePrice},
+        extra_device_pct = ${next.extraDevicePct},
         enable_trial_mode = ${next.enableTrialMode},
         updated_at = NOW()
       WHERE id = 'global'
@@ -67,7 +87,7 @@ export async function PATCH(req: NextRequest) {
 
     await logAuditEvent({
       eventType: "settings_update",
-      detail: `Updated global brand & trial settings (trial=${next.enableTrialMode}) by ${admin.u}`,
+      detail: `Updated pricing/brand settings (Pro: ${next.monthlyPrice}/${next.yearlyPrice}/${next.lifetimePrice}, Personal: ${next.personalMonthlyPrice}/${next.personalYearlyPrice}/${next.personalLifetimePrice}, 2nd dev: +${next.extraDevicePct}%) by ${admin.u}`,
       ip,
       userAgent,
     });

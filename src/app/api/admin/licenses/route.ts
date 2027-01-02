@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/server/adminAuth";
 import { ensureSchema, getSql, logAuditEvent } from "@/lib/server/db";
 import {
   LicensePlan,
+  LicenseTier,
   computeExpiryFromPlan,
   isValidDeviceId,
   normalizeDeviceId,
@@ -28,7 +29,6 @@ export async function GET(req: NextRequest) {
     const search = (url.searchParams.get("q") || "").trim().toLowerCase();
     const status = (url.searchParams.get("status") || "all").toLowerCase();
 
-    // Auto-mark expired licenses before listing
     await sql`
       UPDATE licenses
       SET status = 'expired', updated_at = NOW()
@@ -38,19 +38,33 @@ export async function GET(req: NextRequest) {
     const rows = (await sql`
       SELECT
         id, customer_name, shop_name, phone, whatsapp, email,
-        device_id, plan, status, activation_code,
+        device_id, secondary_device_id, max_devices, conflict_device_id,
+        blocked_reason, blocked_at, plan, tier, status, activation_code,
         issued_at, expires_at, activated_at, last_seen_at,
         activation_count, last_ip, last_user_agent, notes,
         created_at, updated_at
       FROM licenses
-      ORDER BY created_at DESC
+      ORDER BY
+        CASE WHEN status = 'temp_blocked' THEN 0 ELSE 1 END,
+        created_at DESC
     `) as Record<string, unknown>[];
 
     const filtered = rows.filter((r) => {
       if (status !== "all" && status !== "pending" && r.status !== status) return false;
       if (status === "pending" && (r.status !== "active" || r.activated_at)) return false;
       if (!search) return true;
-      const hay = [r.customer_name, r.shop_name, r.phone, r.whatsapp, r.email, r.device_id, r.notes]
+      const hay = [
+        r.customer_name,
+        r.shop_name,
+        r.phone,
+        r.whatsapp,
+        r.email,
+        r.device_id,
+        r.secondary_device_id,
+        r.conflict_device_id,
+        r.tier,
+        r.notes,
+      ]
         .map((v) => String(v || "").toLowerCase())
         .join(" ");
       return hay.includes(search);
@@ -61,6 +75,7 @@ export async function GET(req: NextRequest) {
       active: rows.filter((r) => r.status === "active").length,
       activatedDevices: rows.filter((r) => r.status === "active" && Boolean(r.activated_at)).length,
       pendingActivation: rows.filter((r) => r.status === "active" && !r.activated_at).length,
+      tempBlocked: rows.filter((r) => r.status === "temp_blocked").length,
       revoked: rows.filter((r) => r.status === "revoked").length,
       expired: rows.filter((r) => r.status === "expired").length,
     };
@@ -89,6 +104,8 @@ export async function POST(req: NextRequest) {
       email?: string;
       deviceId?: string;
       plan?: LicensePlan;
+      tier?: LicenseTier;
+      maxDevices?: number;
       expiresAt?: string | null;
       notes?: string;
     };
@@ -101,7 +118,9 @@ export async function POST(req: NextRequest) {
     const deviceId = normalizeDeviceId(body.deviceId || "");
     const plan: LicensePlan = ALLOWED_PLANS.includes(body.plan as LicensePlan)
       ? (body.plan as LicensePlan)
-      : "lifetime";
+      : "yearly";
+    const tier: LicenseTier = body.tier === "personal" ? "personal" : "pro";
+    const maxDevices: 1 | 2 = Number(body.maxDevices) >= 2 ? 2 : 1;
     const notes = (body.notes || "").trim();
 
     if (!customerName) {
@@ -135,6 +154,8 @@ export async function POST(req: NextRequest) {
       licenseId,
       deviceId,
       plan,
+      tier,
+      maxDevices,
       issuedAt,
       expiresAt,
     });
@@ -142,7 +163,7 @@ export async function POST(req: NextRequest) {
     const rows = (await sql`
       INSERT INTO licenses (
         id, customer_name, shop_name, phone, whatsapp, email,
-        device_id, plan, status, activation_code, issued_at, expires_at, notes
+        device_id, plan, tier, max_devices, status, activation_code, issued_at, expires_at, notes
       )
       VALUES (
         ${licenseId},
@@ -153,6 +174,8 @@ export async function POST(req: NextRequest) {
         ${email},
         ${deviceId},
         ${plan},
+        ${tier},
+        ${maxDevices},
         'active',
         ${activationCode},
         ${issuedAt.toISOString()},
@@ -161,7 +184,8 @@ export async function POST(req: NextRequest) {
       )
       RETURNING
         id, customer_name, shop_name, phone, whatsapp, email,
-        device_id, plan, status, activation_code,
+        device_id, secondary_device_id, max_devices, conflict_device_id,
+        blocked_reason, blocked_at, plan, tier, status, activation_code,
         issued_at, expires_at, activated_at, last_seen_at,
         activation_count, last_ip, last_user_agent, notes,
         created_at, updated_at
@@ -171,7 +195,7 @@ export async function POST(req: NextRequest) {
       licenseId,
       deviceId,
       eventType: "admin_issue",
-      detail: `Issued ${plan} license for ${customerName}${shopName ? ` (${shopName})` : ""} by ${admin.u}`,
+      detail: `Issued ${tier.toUpperCase()} ${plan} (${maxDevices} dev) license for ${customerName}${shopName ? ` (${shopName})` : ""} by ${admin.u}`,
       ip,
       userAgent,
     });

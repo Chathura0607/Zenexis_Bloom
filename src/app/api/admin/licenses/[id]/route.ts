@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/server/adminAuth";
 import { ensureSchema, getSql, logAuditEvent } from "@/lib/server/db";
 import {
   LicensePlan,
+  LicenseTier,
   computeExpiryFromPlan,
   isValidDeviceId,
   normalizeDeviceId,
@@ -17,7 +18,11 @@ interface LicenseRow {
   customer_name: string;
   shop_name: string;
   device_id: string;
+  secondary_device_id: string;
+  conflict_device_id: string;
+  max_devices: number;
   plan: LicensePlan;
+  tier: LicenseTier;
   status: string;
   expires_at: string | null;
 }
@@ -36,7 +41,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     const sql = getSql();
 
     const rows = (await sql`
-      SELECT id, customer_name, shop_name, device_id, plan, status, expires_at
+      SELECT
+        id, customer_name, shop_name, device_id, secondary_device_id,
+        conflict_device_id, max_devices, plan, tier, status, expires_at
       FROM licenses
       WHERE id = ${id}
       LIMIT 1
@@ -48,9 +55,20 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     }
 
     const body = (await req.json()) as {
-      action?: "revoke" | "reactivate" | "transfer" | "extend" | "update" | "reissue";
+      action?:
+        | "revoke"
+        | "reactivate"
+        | "unblock"
+        | "approve_second_device"
+        | "reset_devices"
+        | "transfer"
+        | "extend"
+        | "update"
+        | "reissue";
       newDeviceId?: string;
       plan?: LicensePlan;
+      tier?: LicenseTier;
+      maxDevices?: number;
       expiresAt?: string | null;
       customerName?: string;
       shopName?: string;
@@ -61,6 +79,8 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     };
 
     const action = body.action || "update";
+    const curTier: LicenseTier = current.tier === "personal" ? "personal" : "pro";
+    const curMax: 1 | 2 = Number(current.max_devices) >= 2 ? 2 : 1;
 
     if (action === "revoke") {
       const updated = (await sql`
@@ -79,6 +99,89 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return NextResponse.json({ license: updated[0] });
     }
 
+    if (action === "unblock") {
+      const updated = (await sql`
+        UPDATE licenses
+        SET
+          status = 'active',
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
+          updated_at = NOW()
+        WHERE id = ${id}
+        RETURNING *
+      `) as Record<string, unknown>[];
+      await logAuditEvent({
+        licenseId: id,
+        deviceId: current.device_id,
+        eventType: "admin_unblock",
+        detail: `Unblocked multi-device temp block by ${admin.u}`,
+        ip,
+        userAgent,
+      });
+      return NextResponse.json({ license: updated[0] });
+    }
+
+    if (action === "approve_second_device") {
+      const approvedSecond = normalizeDeviceId(current.conflict_device_id || current.secondary_device_id || "");
+      const expiresAt = current.expires_at ? new Date(current.expires_at) : null;
+      const newCode = signLicenseCode({
+        licenseId: id,
+        deviceId: current.device_id,
+        plan: current.plan,
+        tier: curTier,
+        maxDevices: 2,
+        expiresAt,
+      });
+      const updated = (await sql`
+        UPDATE licenses
+        SET
+          max_devices = 2,
+          secondary_device_id = ${approvedSecond},
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
+          status = 'active',
+          activation_code = ${newCode},
+          updated_at = NOW()
+        WHERE id = ${id}
+        RETURNING *
+      `) as Record<string, unknown>[];
+      await logAuditEvent({
+        licenseId: id,
+        deviceId: approvedSecond || current.device_id,
+        eventType: "admin_approve_2nd_device",
+        detail: `Approved 2nd device (${approvedSecond || "pending"}) & upgraded to 2-device license by ${admin.u}`,
+        ip,
+        userAgent,
+      });
+      return NextResponse.json({ license: updated[0] });
+    }
+
+    if (action === "reset_devices") {
+      const updated = (await sql`
+        UPDATE licenses
+        SET
+          secondary_device_id = '',
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
+          status = 'active',
+          updated_at = NOW()
+        WHERE id = ${id}
+        RETURNING *
+      `) as Record<string, unknown>[];
+      await logAuditEvent({
+        licenseId: id,
+        deviceId: current.device_id,
+        eventType: "admin_reset_devices",
+        detail: `Cleared secondary/conflict devices & unblocked by ${admin.u}`,
+        ip,
+        userAgent,
+      });
+      return NextResponse.json({ license: updated[0] });
+    }
+
     if (action === "reactivate") {
       const nextExpiresAt =
         current.expires_at && new Date(current.expires_at).getTime() < Date.now()
@@ -90,12 +193,17 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         licenseId: id,
         deviceId: current.device_id,
         plan: current.plan,
+        tier: curTier,
+        maxDevices: curMax,
         expiresAt: nextExpiresAt,
       });
       const updated = (await sql`
         UPDATE licenses
         SET
           status = 'active',
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
           expires_at = ${nextExpiresAt ? nextExpiresAt.toISOString() : null},
           activation_code = ${newCode},
           updated_at = NOW()
@@ -129,12 +237,18 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         licenseId: id,
         deviceId: newDid,
         plan: current.plan,
+        tier: curTier,
+        maxDevices: curMax,
         expiresAt,
       });
       const updated = (await sql`
         UPDATE licenses
         SET
           device_id = ${newDid},
+          secondary_device_id = '',
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
           activation_code = ${newCode},
           activated_at = NULL,
           status = 'active',
@@ -155,17 +269,26 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
     if (action === "extend" || action === "reissue") {
       const nextPlan = body.plan || current.plan;
+      const nextTier: LicenseTier = body.tier === "personal" ? "personal" : body.tier === "pro" ? "pro" : curTier;
+      const nextMax: 1 | 2 = body.maxDevices !== undefined ? (Number(body.maxDevices) >= 2 ? 2 : 1) : curMax;
       const expiresAt = computeExpiryFromPlan(nextPlan, body.expiresAt);
       const newCode = signLicenseCode({
         licenseId: id,
         deviceId: current.device_id,
         plan: nextPlan,
+        tier: nextTier,
+        maxDevices: nextMax,
         expiresAt,
       });
       const updated = (await sql`
         UPDATE licenses
         SET
           plan = ${nextPlan},
+          tier = ${nextTier},
+          max_devices = ${nextMax},
+          conflict_device_id = '',
+          blocked_reason = '',
+          blocked_at = NULL,
           expires_at = ${expiresAt ? expiresAt.toISOString() : null},
           activation_code = ${newCode},
           status = 'active',
@@ -177,7 +300,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         licenseId: id,
         deviceId: current.device_id,
         eventType: "admin_extend",
-        detail: `Updated plan to ${nextPlan} (exp: ${expiresAt ? expiresAt.toISOString().slice(0, 10) : "lifetime"}) by ${admin.u}`,
+        detail: `Updated to ${nextTier.toUpperCase()} ${nextPlan} (${nextMax} dev, exp: ${expiresAt ? expiresAt.toISOString().slice(0, 10) : "lifetime"}) by ${admin.u}`,
         ip,
         userAgent,
       });
